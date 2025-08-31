@@ -42,6 +42,7 @@ export default function FirstYearNotes() {
             name: content.name,
             href: `${content.file_url}#toolbar=0&navpanes=0&scrollbar=0`,
             meta: content.paper_type
+            
     
 
         }))
