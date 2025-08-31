@@ -1,0 +1,172 @@
+/* Card Component Styles */
+.card {
+  background: white;
+  border-radius: 1rem;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, transparent 0%, rgba(102, 126, 234, 0.02) 50%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+.card-clickable {
+  cursor: pointer;
+}
+
+.card-clickable:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+  border-color: #d1d5db;
+}
+
+/* Card Variants */
+.card-default {
+  /* Default styling already applied above */
+}
+
+.card-elevated {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.card-elevated:hover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.15);
+}
+
+.card-outlined {
+  border: 2px solid #e5e7eb;
+  box-shadow: none;
+}
+
+.card-outlined:hover {
+  border-color: #667eea;
+  box-shadow: 0 8px 25px rgba(102, 126, 234, 0.1);
+}
+
+.card-success {
+  border-color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(16, 185, 129, 0.02) 100%);
+}
+
+.card-error {
+  border-color: #ef4444;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.05) 0%, rgba(239, 68, 68, 0.02) 100%);
+}
+
+.card-warning {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(245, 158, 11, 0.02) 100%);
+}
+
+/* Card Padding Variants */
+.card-padding-none {
+  padding: 0;
+}
+
+.card-padding-small {
+  padding: 1rem;
+}
+
+.card-padding-medium {
+  padding: 1.5rem;
+}
+
+.card-padding-large {
+  padding: 2rem;
+}
+
+/* Enhanced Responsive Design */
+@media (max-width: 768px) {
+  .card {
+    border-radius: 1rem;
+    border-width: 2px;
+  }
+  
+  .card-padding-large {
+    padding: 1.75rem;
+  }
+  
+  .card-padding-medium {
+    padding: 1.5rem;
+  }
+  
+  .card-padding-small {
+    padding: 1.125rem;
+  }
+  
+  .card-clickable:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 600px) {
+  .card {
+    border-radius: 1rem;
+    margin-bottom: 1.25rem;
+    border-width: 2px;
+  }
+  
+  .card-padding-large {
+    padding: 2rem;
+  }
+  
+  .card-padding-medium {
+    padding: 1.5rem;
+  }
+  
+  .card-padding-small {
+    padding: 1.25rem;
+  }
+  
+  .card-clickable:hover {
+    transform: translateY(-1px);
+  }
+  
+  .card-clickable:active {
+    transform: translateY(1px);
+  }
+}
+
+@media (max-width: 480px) {
+  .card-padding-large {
+    padding: 1.75rem;
+  }
+  
+  .card-padding-medium {
+    padding: 1.25rem;
+  }
+  
+  .card-padding-small {
+    padding: 1rem;
+  }
+}
+
+/* Touch improvements */
+@media (hover: none) and (pointer: coarse) {
+  .card-clickable:hover {
+    transform: none;
+  }
+  
+  .card-clickable:hover::before {
+    opacity: 0;
+  }
+  
+  .card-clickable:active {
+    transform: scale(0.98);
+  }
+}

@@ -1,0 +1,139 @@
+.checkout-card {
+  width: 100%;
+  max-width: 520px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkout-card__header {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.checkout-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #334155;
+  font-size: 0.98rem;
+}
+
+.checkout-card__row.savings span:last-child {
+  color: #059669; /* green for savings */
+  font-weight: 600;
+}
+
+.checkout-card__divider {
+  height: 1px;
+  background: #e5e7eb;
+  margin: 8px 0;
+}
+
+.checkout-card__row.total {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: #111827;
+}
+
+.free-text {
+  color: #059669;
+  font-weight: 700;
+}
+
+.coupon-section {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coupon-section__label {
+  font-size: 0.9rem;
+  color: #374151;
+  font-weight: 600;
+}
+
+.coupon-section__input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.coupon-input {
+  flex: 1;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  padding: 0 12px;
+  outline: none;
+  transition: border 0.2s ease;
+}
+
+.coupon-input:focus {
+  border-color: #2563eb;
+}
+
+.apply-btn {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 0 14px;
+  height: 40px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.coupon-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.coupon-badge {
+  border: 1px dashed #9ca3af;
+  background: #f3f4f6;
+  color: #111827;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.coupon-badge:hover {
+  background: #e5e7eb;
+}
+
+.coupon-status {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.coupon-status.success {
+  color: #10b981;
+}
+
+.coupon-status.error {
+  color: #ef4444;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .checkout-card {
+    padding: 16px;
+    max-width: 100%;
+  }
+
+  .checkout-card__row {
+    font-size: 0.95rem;
+  }
+
+  .checkout-card__row.total {
+    font-size: 1.05rem;
+  }
+}

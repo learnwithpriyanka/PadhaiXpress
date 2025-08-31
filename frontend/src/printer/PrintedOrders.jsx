@@ -68,8 +68,8 @@ const PrintedOrders = () => {
   // Printer payout helpers
   const perBookPrinterCost = (pages, pageType) => {
     const pageCount = Number(pages) || 0;
-    const rate = pageType === 'single' ? 0.90 : 0.45; // single-side vs double-side
-    return pageCount * rate + 55; // binding charge
+    const rate = pageType === 'single' ? 0.85 : 0.43; // single-side vs double-side
+    return pageCount * rate + 53; // binding charge
   };
 
   const getOrderPrinterTotals = (order) => {

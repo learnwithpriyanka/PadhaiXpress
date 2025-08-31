@@ -1,0 +1,153 @@
+/* Input Component Styles */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1.5rem;
+  width: 100%;
+}
+
+.form-label {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.01em;
+}
+
+.required-asterisk {
+  color: #ef4444;
+  margin-left: 0.25rem;
+}
+
+.form-input {
+  padding: 0.875rem 1rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 0.75rem;
+  font-size: 1rem;
+  font-family: inherit;
+  font-weight: 500;
+  background: white;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 
+    0 4px 12px rgba(0, 0, 0, 0.1),
+    0 0 0 4px rgba(102, 126, 234, 0.1);
+  transform: translateY(-2px);
+}
+
+.form-input::placeholder {
+  color: #9ca3af;
+  font-weight: 400;
+}
+
+.form-input-error {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.form-input-error:focus {
+  border-color: #ef4444;
+  box-shadow: 
+    0 4px 12px rgba(0, 0, 0, 0.1),
+    0 0 0 4px rgba(239, 68, 68, 0.1);
+}
+
+.form-error {
+  color: #ef4444;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.form-error::before {
+  content: '⚠';
+  font-size: 0.75rem;
+}
+
+/* Textarea specific styles */
+textarea.form-input {
+  resize: vertical;
+  min-height: 6rem;
+  line-height: 1.6;
+}
+
+/* Form Row for side-by-side inputs */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  
+  .form-input {
+    padding: 0.875rem 1rem;
+    font-size: 1rem;
+    min-height: 3rem;
+  }
+  
+  .form-label {
+    font-size: 1rem;
+  }
+  
+  textarea.form-input {
+    min-height: 7rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+  
+  .form-input {
+    padding: 1rem;
+    font-size: 1rem;
+    border-radius: 0.75rem;
+    min-height: 3.5rem;
+    border-width: 2px;
+  }
+  
+  .form-input:focus {
+    transform: none;
+    box-shadow: 
+      0 2px 8px rgba(0, 0, 0, 0.1),
+      0 0 0 4px rgba(102, 126, 234, 0.15);
+  }
+  
+  .form-label {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  textarea.form-input {
+    min-height: 8rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-input {
+    padding: 1rem 0.875rem;
+    min-height: 3.25rem;
+  }
+  
+  textarea.form-input {
+    min-height: 7.5rem;
+  }
+}

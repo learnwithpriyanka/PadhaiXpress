@@ -1,0 +1,40 @@
+/* Delivery Form Component */
+.delivery-form-section {
+  width: 100%;
+}
+
+.delivery-form-card {
+  background: white;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.delivery-form-card:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.form-container {
+  width: 100%;
+}
+
+/* Override form-row for this component */
+.delivery-form-section .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .delivery-form-section .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .delivery-form-card {
+    padding: 1.25rem;
+  }
+}
