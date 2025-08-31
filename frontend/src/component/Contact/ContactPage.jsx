@@ -1,7 +1,7 @@
 import React from 'react'
 import ContactMe from './ContactMe'
 import Footer from '../../Footer'   
-import './Contact.css'
+
 
 
 function ContactPage() {

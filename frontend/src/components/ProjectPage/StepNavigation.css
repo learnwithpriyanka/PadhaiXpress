@@ -1,0 +1,203 @@
+/* Step Navigation Component */
+.step-navigation {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.nav-spacer {
+  flex: 1;
+}
+
+.nav-btn {
+  min-width: 8rem;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.prev-btn {
+  margin-right: auto;
+}
+
+.next-btn,
+.submit-btn {
+  margin-left: auto;
+}
+
+.submit-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: transparent;
+}
+
+.submit-btn:hover {
+  box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+}
+
+.submit-btn:disabled {
+  background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+}
+
+/* Enhanced Responsive Design */
+@media (max-width: 768px) {
+  .step-navigation {
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top-width: 2px;
+  }
+  
+  .nav-btn {
+    min-width: 8rem;
+    font-size: 1rem;
+    min-height: 3rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .step-navigation {
+    flex-direction: column-reverse;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    align-items: stretch;
+  }
+  
+  .nav-spacer {
+    display: none;
+  }
+  
+  .nav-btn {
+    width: 100%;
+    min-width: auto;
+    font-size: 1.125rem;
+    font-weight: 700;
+    min-height: 3.5rem;
+    border-radius: 1rem;
+    touch-action: manipulation;
+  }
+  
+  .prev-btn,
+  .next-btn,
+  .submit-btn {
+    margin: 0;
+  }
+  
+  /* Primary action (Next/Submit) appears first on mobile */
+  .next-btn,
+  .submit-btn {
+    order: -1;
+  }
+  
+  .prev-btn {
+    order: 1;
+    background: transparent;
+    color: #6b7280;
+    border: 2px solid #e5e7eb;
+    font-weight: 600;
+  }
+  
+  .prev-btn:hover {
+    background: #f9fafb;
+    color: #374151;
+    transform: none;
+  }
+  
+  .submit-btn {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+    min-height: 4rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  
+  .submit-btn:hover {
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    transform: translateY(-1px);
+  }
+  
+  .submit-btn:disabled {
+    background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+}
+
+@media (max-width: 480px) {
+  .step-navigation {
+    gap: 0.875rem;
+    margin-top: 1.75rem;
+    padding-top: 1.75rem;
+  }
+  
+  .nav-btn {
+    font-size: 1rem;
+    min-height: 3.25rem;
+  }
+  
+  .submit-btn {
+    min-height: 3.75rem;
+    font-size: 1.125rem;
+  }
+}
+
+/* Touch improvements */
+@media (hover: none) and (pointer: coarse) {
+  .nav-btn:hover {
+    transform: none;
+  }
+  
+  .nav-btn:active {
+    transform: scale(0.98);
+  }
+  
+  .submit-btn:hover {
+    transform: none;
+  }
+  
+  .submit-btn:active {
+    transform: scale(0.98);
+  }
+}
+
+/* Loading state improvements */
+.nav-btn:disabled {
+  position: relative;
+}
+
+.nav-btn:disabled::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: -0.625rem 0 0 -0.625rem;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: button-spin 1s linear infinite;
+  opacity: 0;
+}
+
+.nav-btn:disabled.loading::after {
+  opacity: 1;
+}
+
+@keyframes button-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Focus improvements */
+@media (max-width: 600px) {
+  .nav-btn:focus {
+    outline: 3px solid rgba(102, 126, 234, 0.5);
+    outline-offset: 2px;
+  }
+  
+  .submit-btn:focus {
+    outline: 3px solid rgba(16, 185, 129, 0.5);
+    outline-offset: 2px;
+  }
+}

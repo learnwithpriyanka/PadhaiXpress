@@ -1,0 +1,707 @@
+/* File Upload Component */
+.file-upload-section {
+  width: 100%;
+}
+
+.file-upload-area {
+  border: 2px dashed #d1d5db;
+  border-radius: 1rem;
+  padding: 2rem;
+  text-align: center;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: #f9fafb;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.file-upload-area::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.1), transparent);
+  transition: left 0.5s ease;
+}
+
+.file-upload-area:hover {
+  border-color: #667eea;
+  background: rgba(102, 126, 234, 0.05);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
+}
+
+.file-upload-area:hover::before {
+  left: 100%;
+}
+
+.file-upload-area.has-files {
+  border-color: #10b981;
+  border-style: solid;
+  background: rgba(16, 185, 129, 0.05);
+  box-shadow: 0 8px 25px rgba(16, 185, 129, 0.1);
+}
+
+.file-input {
+  display: none;
+}
+
+.upload-label {
+  cursor: pointer;
+  display: block;
+  width: 100%;
+}
+
+.upload-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.upload-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  color: #9ca3af;
+  transition: all 0.3s ease;
+}
+
+.file-upload-area:hover .upload-icon {
+  color: #667eea;
+  transform: scale(1.1);
+}
+
+.upload-text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.upload-subtext {
+  font-size: 1rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.file-selected {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  text-align: left;
+  justify-content: center;
+}
+
+.file-icon {
+  font-size: 3rem;
+  color: #10b981;
+}
+
+.file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.file-name {
+  font-weight: 700;
+  color: #374151;
+  font-size: 1.125rem;
+}
+
+.file-size {
+  font-size: 1rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.error-message {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.75rem;
+  color: #dc2626;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.error-icon {
+  font-size: 1.25rem;
+}
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.file-card {
+  transition: all 0.3s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.file-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.file-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+  gap: 1rem;
+}
+
+.file-info .file-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  line-height: 1.3;
+  max-width: 100%;
+  display: block;
+}
+
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.separator {
+  color: #d1d5db;
+}
+
+.remove-btn {
+  flex-shrink: 0;
+}
+
+.file-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 1.5rem;
+  align-items: end;
+  width: 100%;
+  min-width: 0;
+}
+
+.file-options .option-group {
+  min-width: 0;
+  width: 100%;
+}
+
+.option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.option-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.option-select {
+  padding: 0.875rem 1rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-family: inherit;
+  font-weight: 500;
+  background: white;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  min-height: 2.75rem;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.option-select:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.option-select option {
+  padding: 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: normal;
+  word-wrap: break-word;
+}
+
+.cost-group {
+  text-align: right;
+}
+
+.cost-value {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #667eea;
+  padding: 0.75rem 0;
+}
+
+.add-more-section {
+  margin-top: 1rem;
+}
+
+.add-more-btn {
+  width: auto;
+}
+
+/* Enhanced Responsive Design - Full Width */
+@media (max-width: 1024px) {
+  .file-upload-area {
+    width: 100%;
+    padding: 2.25rem;
+  }
+  
+  .file-card {
+    width: 100%;
+    padding: 2rem;
+  }
+  
+  .file-options {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    width: 100%;
+  }
+  
+  .cost-group {
+    grid-column: 1 / -1;
+    text-align: center;
+    margin-top: 1.25rem;
+    background: rgba(102, 126, 234, 0.08);
+    padding: 1.25rem;
+    border-radius: 1rem;
+    width: 100%;
+  }
+  
+  .option-select {
+    min-height: 3.25rem;
+    font-size: 1rem;
+    padding: 1.125rem 1.25rem;
+    width: 100%;
+  }
+  
+  .option-label {
+    font-size: 1rem;
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+}
+
+@media (max-width: 768px) {
+  .file-upload-area {
+    padding: 2.5rem;
+    margin-bottom: 2.5rem;
+    border-width: 3px;
+    border-radius: 1.25rem;
+    min-height: 14rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+  
+  .upload-icon {
+    font-size: 4rem;
+    margin-bottom: 1.25rem;
+  }
+  
+  .upload-text {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+    line-height: 1.2;
+    font-weight: 800;
+  }
+  
+  .upload-subtext {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  
+  .file-selected {
+    flex-direction: column;
+    gap: 1.5rem;
+    text-align: center;
+    width: 100%;
+  }
+  
+  .file-icon {
+    font-size: 4rem;
+  }
+  
+  .file-card {
+    border-radius: 1.25rem;
+    padding: 2.25rem;
+    width: 100%;
+    border-width: 3px;
+  }
+  
+  .file-card-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2rem;
+    margin-bottom: 2.5rem;
+  }
+  
+  .file-info .file-name {
+    font-size: 1.375rem;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+    font-weight: 800;
+  }
+  
+  .file-meta {
+    font-size: 1.125rem;
+    gap: 1rem;
+    font-weight: 600;
+  }
+  
+  .file-options {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    width: 100%;
+  }
+  
+  .cost-group {
+    text-align: center;
+    background: rgba(102, 126, 234, 0.1);
+    padding: 2rem;
+    border-radius: 1.25rem;
+    margin-top: 1.5rem;
+    border: 3px solid rgba(102, 126, 234, 0.15);
+    width: 100%;
+  }
+  
+  .option-select {
+    min-height: 4rem;
+    font-size: 1.125rem;
+    border-radius: 1rem;
+    border-width: 3px;
+    padding: 1.25rem 1.5rem;
+    line-height: 1.2;
+    width: 100%;
+    font-weight: 600;
+  }
+  
+  .option-select option {
+    font-size: 1.125rem;
+    padding: 1rem;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  
+  .option-label {
+    font-size: 1.125rem;
+    margin-bottom: 1rem;
+    font-weight: 800;
+  }
+  
+  .cost-value {
+    font-size: 1.75rem;
+    padding: 0.75rem 0;
+    font-weight: 900;
+    color: #667eea;
+  }
+}
+
+@media (max-width: 600px) {
+  .file-upload-area {
+    padding: 3rem 1.25rem;
+    border-radius: 1.5rem;
+    min-height: 16rem;
+    width: 100%;
+    margin-bottom: 3rem;
+  }
+  
+  .upload-icon {
+    font-size: 5rem;
+    margin-bottom: 2rem;
+  }
+  
+  .upload-text {
+    font-size: 1.75rem;
+    margin-bottom: 1.25rem;
+    line-height: 1.1;
+    font-weight: 900;
+  }
+  
+  .upload-subtext {
+    font-size: 1.375rem;
+    line-height: 1.3;
+    font-weight: 700;
+  }
+  
+  .file-icon {
+    font-size: 5rem;
+  }
+  
+  .file-info .file-name {
+    font-size: 1.5rem;
+    margin-bottom: 1.25rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+  
+  .file-meta {
+    font-size: 1.25rem;
+    gap: 1.25rem;
+    font-weight: 700;
+  }
+  
+  .file-card {
+    padding: 2.5rem;
+    margin-bottom: 2.5rem;
+    border-radius: 1.5rem;
+    border-width: 4px;
+    width: 100%;
+  }
+  
+  .file-card-header {
+    gap: 2.5rem;
+    margin-bottom: 3rem;
+  }
+  
+  .option-group {
+    gap: 1.25rem;
+    width: 100%;
+  }
+  
+  .option-label {
+    font-size: 1.25rem;
+    font-weight: 900;
+    margin-bottom: 1rem;
+    color: #374151;
+  }
+  
+  .option-select {
+    padding: 1.5rem 1.75rem;
+    font-size: 1.25rem;
+    min-height: 4.5rem;
+    border-radius: 1.25rem;
+    border-width: 4px;
+    line-height: 1.1;
+    font-weight: 700;
+    width: 100%;
+  }
+  
+  .option-select option {
+    font-size: 1.25rem;
+    padding: 1.25rem;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  
+  .option-select:focus {
+    box-shadow: 0 0 0 5px rgba(102, 126, 234, 0.25);
+    border-color: #667eea;
+  }
+  
+  .cost-group {
+    padding: 2.25rem;
+    margin-top: 2rem;
+    border-radius: 1.5rem;
+    border: 4px solid rgba(102, 126, 234, 0.2);
+    background: rgba(102, 126, 234, 0.12);
+    width: 100%;
+  }
+  
+  .cost-value {
+    font-size: 2rem;
+    font-weight: 900;
+    color: #667eea;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+  
+  .error-message {
+    padding: 2rem;
+    font-size: 1.375rem;
+    border-radius: 1.5rem;
+    margin-bottom: 3rem;
+    line-height: 1.3;
+    width: 100%;
+  }
+  
+  .add-more-section {
+    margin-top: 2.5rem;
+    text-align: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .file-upload-area {
+    padding: 2.5rem 1rem;
+    min-height: 14rem;
+    width: 100%;
+  }
+  
+  .upload-icon {
+    font-size: 4.5rem;
+  }
+  
+  .upload-text {
+    font-size: 1.5rem;
+    line-height: 1.1;
+    font-weight: 900;
+  }
+  
+  .upload-subtext {
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-weight: 700;
+  }
+  
+  .file-card {
+    padding: 2.25rem;
+    width: 100%;
+  }
+  
+  .file-info .file-name {
+    font-size: 1.375rem;
+    line-height: 1.1;
+    font-weight: 800;
+  }
+  
+  .option-label {
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+  
+  .option-select {
+    min-height: 4.25rem;
+    font-size: 1.125rem;
+    padding: 1.375rem 1.5rem;
+    width: 100%;
+    font-weight: 700;
+  }
+  
+  .option-select option {
+    font-size: 1.125rem;
+    padding: 1.125rem;
+    font-weight: 700;
+  }
+  
+  .cost-value {
+    font-size: 1.75rem;
+    font-weight: 900;
+  }
+}
+
+/* Touch improvements and dropdown fixes */
+@media (hover: none) and (pointer: coarse) {
+  .file-upload-area:hover {
+    transform: none;
+  }
+  
+  .file-card:hover {
+    transform: none;
+  }
+  
+  .file-upload-area:active {
+    transform: scale(0.98);
+  }
+  
+  .option-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 1rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25em 1.25em;
+    padding-right: 3.5rem;
+  }
+}
+
+/* Ensure dropdown options are fully visible */
+.option-select {
+  position: relative;
+  z-index: 10;
+}
+
+.option-select:focus {
+  z-index: 20;
+}
+
+/* Better text wrapping for long file names */
+.file-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.file-name {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Ensure cost display is always visible */
+.cost-group {
+  flex-shrink: 0;
+  min-width: fit-content;
+}
+
+/* Additional spacing for very small screens - Full Width */
+@media (max-width: 360px) {
+  .file-upload-area {
+    padding: 2.25rem 0.875rem;
+    width: 100%;
+  }
+  
+  .file-card {
+    padding: 2rem 1rem;
+    width: 100%;
+  }
+  
+  .option-select {
+    font-size: 1rem;
+    min-height: 4rem;
+    padding: 1.25rem 1.125rem;
+    width: 100%;
+    font-weight: 700;
+  }
+  
+  .option-label {
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  
+  .file-info .file-name {
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+  
+  .cost-value {
+    font-size: 1.625rem;
+    font-weight: 900;
+  }
+  
+  .cost-group {
+    width: 100%;
+    padding: 2rem;
+  }
+}
