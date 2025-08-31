@@ -1,30 +1,53 @@
-import { renderYearNotes } from './renderYearNotes';
 import './SecondYearNotes.css';
+import { renderYearNotes } from './renderYearNotes';
+import React, { useEffect } from 'react';
+import { supabase } from '../../supabaseClient';
+import { useState } from 'react';
 
+export default function SecondYearNotes() {
+  const year = '2nd year';
+  const [contents, setContents] = useState([]);
+  const [grouped, setGrouped] = useState({});
 
+  useEffect(() => {
+    const fetchContents = async () => {
+      const { data } = await supabase
+        .from('notes_content')
+        .select('*')
+        .eq('year', year);
+      setContents(data || []);
+    };
+    fetchContents();
+  }, [year]);
 
-export default function SecondYearNotes(){
+  useEffect(() => {
+    // Group by subject
+    const bySubject = {};
+    contents.forEach(item => {
+      if (!bySubject[item.subject]) bySubject[item.subject] = [];
+      bySubject[item.subject].push(item);
+    });
+    setGrouped(bySubject);
+  }, [contents]);
 
-    const sections = [
-        {
-            title: 'Print statement and Java Syntax',
-            description: 'Practice the basic concepts of Java, one of the most widely used object-oriented programming languages.',
-            items: [
-                { name: 'Print Output in Java' },
-                { name: 'Print Hello World' },
-                { name: 'Identify Correct Syntax' },
-                { name: 'Print difference of 10 and 3' },
-                { name: 'Java Import Syntax' },
-                { name: 'Print String num' }
-            ]
-        },]
-    return(
-        <>
-       {renderYearNotes({
-            heading: 'First Year – Practice Sets',
-            subheading: 'Click a topic to view the list of problems.',
-            sections
-        })}
-        </>
-    );
+  // Build sections dynamically from grouped subjects
+  const sections = Object.keys(grouped).map(subject => ({
+    title: subject,
+    description: 'Prepare well for exams in less time.',
+    items: grouped[subject].map(content => ({
+      name: content.name,
+      href: `${content.file_url}#toolbar=0&navpanes=0&scrollbar=0`,
+      meta: content.paper_type,
+    })),
+  }));
+
+  return (
+    <>
+      {renderYearNotes({
+        heading: 'Second Year – Practice Sets',
+        subheading: 'Click a topic to view the list of Notes and Practice Sets.',
+        sections,
+      })}
+    </>
+  );
 }

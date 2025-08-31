@@ -58,6 +58,7 @@ import FirstYearNotes from './showpages/notes/FirstYearNotes.jsx';
 import FourthYearNotes from './showpages/notes/FourthYearNotes.jsx';
 import SecondYearNotes from './showpages/notes/SecondYearNotes.jsx';
 import ThirdYearNotes from './showpages/notes/ThirdYearNotes.jsx';
+import NotesManager from './admin/NotesManager.jsx';
 
 
 const links = [
@@ -132,6 +133,12 @@ createRoot(document.getElementById('root')).render(
             <Route path='/admin-dashboard/custom-workbooks' element={
               <PrivateRoute allowedRoles={['admin', 'printer','delivery']}>
                 <CustomWorkbookOrders />
+              </PrivateRoute>
+            } />
+
+            <Route path='/admin-dashboard/notes-manager' element={
+              <PrivateRoute allowedRoles={['admin']}>
+                <NotesManager />
               </PrivateRoute>
             } />
 

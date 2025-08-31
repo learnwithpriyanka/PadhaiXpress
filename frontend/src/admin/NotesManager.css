@@ -1,0 +1,221 @@
+/* NotesManager modern styles - LIGHT THEME (solid background) - scoped with nm- */
+
+:root {
+  /* Light palette */
+  --nm-bg: #fff7ed;            /* page background (peach-50) */
+  --nm-bg-2: #fff7ed;          /* keep same to avoid dark blending */
+  --nm-surface: #ffffff;       /* cards */
+  --nm-surface-2: #faf7f4;     /* elevated surface / subforms */
+  --nm-text: #0f172a;          /* slate-900 */
+  --nm-text-dim: #475569;      /* slate-600 */
+  --nm-primary: #2563eb;       /* blue-600 */
+  --nm-primary-600: #1d4ed8;   /* blue-700 */
+  --nm-danger: #dc2626;        /* red-600 */
+  --nm-success: #16a34a;       /* green-600 */
+  --nm-border: rgba(2, 6, 23, 0.12); /* subtle dark border */
+  --nm-shadow: 0 10px 24px rgba(2, 6, 23, 0.08);
+  --nm-radius: 14px;
+}
+
+/* Container */
+.nm-container {
+  --max-w: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  max-width: var(--max-w);
+  color: var(--nm-text);
+  min-height: 100vh;
+  /* Solid light background regardless of page theme */
+  background: var(--nm-bg);
+}
+
+.nm-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  margin: 0 0 18px 0;
+}
+
+.nm-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Top filter card */
+.nm-year-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  background: var(--nm-surface);
+  border: 1px solid var(--nm-border);
+  border-radius: var(--nm-radius);
+  box-shadow: var(--nm-shadow);
+}
+
+.nm-label {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--nm-text);
+}
+
+/* Inputs */
+.nm-select, .nm-input, .nm-file, .nm-select-inline {
+  height: 42px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--nm-text);
+  background: #ffffff;
+  border: 1px solid #e5e7eb; /* gray-200 */
+  border-radius: 10px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s, transform .05s;
+}
+
+.nm-input::placeholder { color: #94a3b8; }
+
+.nm-select:hover, .nm-input:hover, .nm-file:hover, .nm-select-inline:hover {
+  transform: translateY(-1px);
+}
+
+.nm-select:focus, .nm-input:focus, .nm-file:focus, .nm-select-inline:focus {
+  border-color: var(--nm-primary);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+.nm-actions { margin: 12px 0 6px 0; }
+
+/* Buttons */
+.nm-button {
+  appearance: none;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: var(--nm-text);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform .06s ease, background .2s, border-color .2s, color .2s, box-shadow .2s;
+}
+
+.nm-button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(2,6,23,.08); }
+.nm-button:active { transform: translateY(0); }
+
+.nm-button[disabled] { opacity: .75; cursor: not-allowed; }
+
+.nm-button--primary {
+  background: linear-gradient(180deg, var(--nm-primary), var(--nm-primary-600));
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, .25);
+}
+
+.nm-button--secondary {
+  background: #f8fafc; /* slate-50 */
+}
+
+.nm-button--danger {
+  background: var(--nm-danger);
+  border-color: rgba(0,0,0,.08);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(220, 38, 38, .25);
+}
+
+.nm-button--ghost {
+  background: transparent;
+  color: var(--nm-text);
+  border-color: rgba(2,6,23,.16);
+}
+
+.nm-button--ghost:hover { background: rgba(2,6,23,.04); }
+
+/* Cards */
+.nm-card {
+  background: var(--nm-surface);
+  border: 1px solid var(--nm-border);
+  border-radius: var(--nm-radius);
+  box-shadow: var(--nm-shadow);
+}
+
+.nm-form { padding: 16px; }
+
+.nm-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.nm-input-group { flex: 1 1 220px; }
+
+.nm-file { padding: 6px 10px; }
+
+/* Grid */
+.nm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.nm-empty {
+  grid-column: 1/-1;
+  color: var(--nm-text-dim);
+  padding: 24px;
+  text-align: center;
+  border: 1px dashed #e5e7eb;
+  border-radius: var(--nm-radius);
+  background: #ffffff;
+}
+
+.nm-subject-card { padding: 16px; }
+
+.nm-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.nm-subject-title { margin: 0; font-size: 18px; color: var(--nm-text); }
+
+.nm-card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.nm-subform {
+  margin: 12px 0 10px 0;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: var(--nm-surface-2);
+}
+
+.nm-list { margin-top: 6px; }
+
+.nm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.nm-item:last-child { border-bottom: none; }
+
+.nm-tag { font-size: 12px; color: var(--nm-text-dim); }
+
+.nm-link {
+  color: var(--nm-success);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nm-link:hover { text-decoration: underline; }
+
+/* Responsive tweaks */
+@media (max-width: 640px) {
+  .nm-year-card { flex-direction: column; align-items: stretch; }
+  .nm-card-header { align-items: flex-start; flex-direction: column; }
+}
