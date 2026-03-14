@@ -5,7 +5,6 @@ import { useCart } from '../../cartcomponent/CartContext';
 
 const Year = ({
   year = "First",
-  sem = "Odd",
   placeholder = "Search workbooks...",
   cart = []
 }) => {
@@ -22,8 +21,7 @@ const Year = ({
       let query = supabase
         .from('products')
         .select('*')
-        .eq('year', year)
-        .eq('sem', sem);
+        .eq('year', year);
 
       if (search.trim()) {
         query = query.ilike('name', `%${search}%`);
@@ -34,7 +32,7 @@ const Year = ({
       setLoading(false);
     };
     fetchProducts();
-  }, [year, sem, search]);
+  }, [year, search]);
 
   const displayedData = showAll ? products : products.slice(0, 20);
 
@@ -52,6 +50,7 @@ const Year = ({
               />
             </div>
           </div>
+          <h1>{year} Year Workbooks</h1>
 
           <div className="grid">
             {loading ? (

@@ -3,7 +3,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
+  background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%) !important;
   min-height: 80vh;
   padding: 20px;
 }

@@ -114,6 +114,8 @@ function Navbar() {
                 About 
               </Link>
             </li>
+
+            
             <li className="nav-item ">
               <Link className="nav-link active" to="contact" style={{ color: 'black' }}>
                 Contact

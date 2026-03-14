@@ -22,14 +22,11 @@ import SignInPage from './component/SignIn/SignInPage.jsx'
 import ShoppingCart from './cartcomponent/ShoppingCart.jsx';
 import { CartProvider } from './cartcomponent/CartContext';
 
-import FirstYearOddSem from './showpages/workbook/FirstYearOddSem';
-import FirstYearEvenSem from './showpages/workbook/FirstYearEvenSem';
-import SecondYearOddSem from './showpages/workbook/SecondYearOddSem';
-import SecondYearEvenSem from './showpages/workbook/SecondYearEvenSem';
-import ThirdYearOddSem from './showpages/workbook/ThirdYearOddSem';
-import ThirdYearEvenSem from './showpages/workbook/ThirdYearEvenSem';
-import FourthYearOddSem from './showpages/workbook/FourthYearOddSem';
-import FourthYearEvenSem from './showpages/workbook/FourthYearEvenSem';
+import FirstYearWorkbooks from './showpages/workbook/FirstYearWorkbooks';
+import SecondYearWorkbooks from './showpages/workbook/SecondYearWorkbooks';
+import ThirdYearWorkbooks from './showpages/workbook/ThirdYearWorkbooks';
+import FourthYearWorkbooks from './showpages/workbook/FourthYearWorkbooks';
+import WorkbookExplorer from './showpages/workbook/WorkbookExplorer.jsx';
 import Year1 from './showpages/workbook/Year1.jsx';
 import ForgotPassword from './component/signIn/ForgotPassword.jsx';
 import ProfilePage from './profile/ProfilePage.jsx';
@@ -145,15 +142,11 @@ createRoot(document.getElementById('root')).render(
             {/* navigation route */}
 
             <Route path="/workbook" element={<WorkbookPage />}>
-              <Route index element={<Year1 />} />
-              <Route path="year1/firstyearoddsem" element={<FirstYearOddSem />} />
-              <Route path="year1/firstyearevensem" element={<FirstYearEvenSem />} />
-              <Route path="year1/secondyearoddsem" element={<SecondYearOddSem />} />
-              <Route path="year1/secondyearevensem" element={<SecondYearEvenSem />} />
-              <Route path="year1/thirdyearoddsem" element={<ThirdYearOddSem />} />
-              <Route path="year1/thirdyearevensem" element={<ThirdYearEvenSem />} />
-              <Route path="year1/fourthyearoddsem" element={<FourthYearOddSem />} />
-              <Route path="year1/fourthyearevensem" element={<FourthYearEvenSem />} />
+              <Route index element={<WorkbookExplorer />} />
+              <Route path="firstyearworkbooks" element={<FirstYearWorkbooks />} />
+              <Route path="secondyearworkbooks" element={<SecondYearWorkbooks />} />
+              <Route path="thirdyearworkbooks" element={<ThirdYearWorkbooks />} />
+              <Route path="fourthyearworkbooks" element={<FourthYearWorkbooks />} />
             </Route>
             <Route path="/notes" element={<NotesPage />}></Route>
 

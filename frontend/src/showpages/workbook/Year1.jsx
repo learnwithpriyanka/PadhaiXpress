@@ -4,81 +4,66 @@ import { useNavigate } from "react-router-dom";
 
 function Year1() {
     const [year, setYear] = useState('');
-    const [semester, setSemester] = useState('');
     const navigate = useNavigate();
 
     const handleReset = () => {
         setYear('');
-        setSemester('');
     };
 
     const handleNext = () => {
-        if (year && semester) {
-            if(year === '1' && semester === '1') {
-                navigate("/workbook/year1/firstyearoddsem");
-            }else if(year === '1' && semester === '2') {
-                navigate("/workbook/year1/firstyearevensem");
-            }else if(year === '2' && semester === '1') {
-                navigate("/workbook/year1/secondyearoddsem");
-            }
-            else if(year === '2' && semester === '2') {
-                navigate("/workbook/year1/secondyearevensem");
-            }
-            else if(year === '3' && semester === '1') {
-                navigate("/workbook/year1/thirdyearoddsem");
-            }
-            else if(year === '3' && semester === '2') {
-                navigate("/workbook/year1/thirdyearevensem");
-            }
-            else if(year === '4' && semester === '1') {
-                navigate("/workbook/year1/fourthyearoddsem");
-            }
-            else if(year === '4' && semester === '2') {
-                navigate("/workbook/year1/fourthyearevensem");
+        if (year) {
+            if(year === '1') {
+                navigate("/workbook/firstyear");
+            }else if(year === '2') {
+                navigate("/workbook/secondyear");
+            }else if(year === '3') {
+                navigate("/workbook/thirdyear");
+            }else if(year === '4') {
+                navigate("/workbook/fourthyear");
             }
             else{
-            alert(`Selected Year: ${year}, Semester: ${semester}`);
+                alert(`Invalid year selected`);
             }
         } else {
-            alert('Please select both Year and Semester.');
+            alert('Please select a Year.');
         }
     };
 
     return (
-        <div className="simple-year1">
-            <div className="simple-card">
-                <h2>Select Year and Semester</h2>
-                
-                <div className="form-group">
-                    <label>Year:</label>
-                    <select
-                        value={year}
-                        onChange={(e) => setYear(e.target.value)}
-                    >
-                        <option value="">Select Year</option>
-                        <option value="1">1st Year</option>
-                        <option value="2">2nd Year</option>
-                        <option value="3">3rd Year</option>
-                        <option value="4">4th Year</option>
-                    </select>
-                </div>
+    <div className="simple-year1">
+      <div className="simple-card">
+                <h2>Select Year</h2>
 
-                <div className="form-group">
-                    <label>Semester:</label>
-                    <select
-                        value={semester}
-                        onChange={(e) => setSemester(e.target.value)}
-                    >
-                        <option value="">Select Semester</option>
-                        <option value="1">Odd Sem</option>
-                        <option value="2">Even Sem</option>
-                    </select>
-                </div>
+        <div className='workbooks-header'>
+          <Link to='/firstyearworkbooks' className='notes-1st'>
+            <button>First Year</button>
+            <h6>Explore</h6>
+            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
+          </Link>
+          
 
-                <div className="button-group">
+          <Link to='/secondyearworkbooks' className='notes-2nd'>
+            <button>Second Year</button>
+            <h6>Explore</h6>
+            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
+          </Link>
+          <Link to='/thirdyearworkbooks' className='notes-3rd'>
+            <button>Third Year</button>
+            <h6>Explore</h6>
+            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
+          </Link>
+          
+          <Link to='/fourthyearworkbooks' className='notes-4th'>
+            <button>Fourth Year</button>
+            <h6>Explore</h6>
+            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
+          </Link>
+        </div>
+
+                {/* <div className="button-group">
                     <button className="reset-btn" onClick={handleReset}>Reset</button>
                     <button className="next-btn" onClick={handleNext}>Next</button>
-                </div>
+                </div> */}
             </div>
         </div>
     );

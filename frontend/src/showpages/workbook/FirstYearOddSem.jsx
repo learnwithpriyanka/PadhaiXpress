@@ -27,7 +27,7 @@ function FirstYearOddSem() {
     return (
         <Year
             year="First"
-            sem="Odd"
+            // sem="Odd"
             placeholder="Search for First Year Odd Semester workbooks..."
             cart={cart}
             
