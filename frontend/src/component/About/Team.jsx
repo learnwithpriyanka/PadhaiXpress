@@ -76,12 +76,12 @@ function Team() {
         <div className="team">
 
            <div className="team-member-info">
-            <h3>Abhishek Kumar</h3>
-            <p><b>Data Collector </b></p>
+            <h3>Gautam Kumar</h3>
+            <p><b>Finance Department</b></p>
           </div>
           <div className="team-member">
             <img
-              src="media/image/abhishek.jpg"
+              src="media/image/Gautam.jpg"
               alt="team-member"
               className="navnit"
             />

@@ -1,0 +1,607 @@
+/* Wrapper & Container */
+.issue-manager-wrapper {
+  display: flex;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #e8edf2 100%);
+}
+
+.issue-manager-container {
+  flex: 1;
+  margin-left: 260px;
+  transition: all 0.3s ease-in-out;
+}
+
+.issue-manager-content {
+  padding: 32px;
+  margin-top: 0;
+}
+
+/* Header Section */
+.issue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+}
+
+.header-text {
+  flex: 1;
+  min-width: 250px;
+}
+
+.header-title {
+  font-size: 32px;
+  font-weight: bold;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+  line-height: 1.2;
+}
+
+.header-subtitle {
+  color: #6b7280;
+  margin: 0;
+  font-size: 16px;
+}
+
+/* Refresh Button */
+.refresh-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: white;
+  color: #2563eb;
+  border: 2px solid #dbeafe;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.refresh-button:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(37, 99, 235, 0.15);
+}
+
+.refresh-icon,
+.refresh-icon-spin {
+  flex-shrink: 0;
+}
+
+.refresh-icon-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.refresh-text {
+  display: inline;
+}
+
+/* Loading State */
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 80px 20px;
+  min-height: 400px;
+}
+
+.loading-spinner {
+  animation: spin 1s linear infinite;
+  color: #2563eb;
+}
+
+/* Empty State */
+.empty-state {
+  background: white;
+  padding: 60px 40px;
+  text-align: center;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e5e7eb;
+}
+
+.empty-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+
+.empty-title {
+  font-size: 24px;
+  font-weight: bold;
+  color: #1f2937;
+  margin: 0 0 8px 0;
+}
+
+.empty-subtitle {
+  color: #6b7280;
+  font-size: 16px;
+  margin: 0;
+}
+
+/* Issues Grid */
+.issues-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Issue Card */
+.issue-card {
+  background: white;
+  border-radius: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.issue-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.issue-card-layout {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Issue Details Section */
+.issue-details {
+  flex: 1;
+  padding: 28px;
+}
+
+.issue-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.status-badge {
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.status-open {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  color: #dc2626;
+  border: 1px solid #fecaca;
+}
+
+.status-in-progress {
+  background: linear-gradient(135deg, #fefce8 0%, #fef3c7 100%);
+  color: #ca8a04;
+  border: 1px solid #fde68a;
+}
+
+.status-resolved {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.order-id {
+  font-size: 13px;
+  color: #9ca3af;
+  font-family: 'Courier New', monospace;
+  font-weight: 600;
+  background: #f9fafb;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.issue-book-name {
+  font-size: 22px;
+  font-weight: bold;
+  color: #1f2937;
+  margin: 0 0 16px 0;
+  line-height: 1.3;
+  word-wrap: break-word;
+}
+
+.issue-type {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #dc2626;
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  border-radius: 12px;
+  border: 1px solid #fecaca;
+}
+
+.issue-description-box {
+  background: #f9fafb;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid #e5e7eb;
+}
+
+.description-label {
+  display: block;
+  font-size: 11px;
+  font-weight: bold;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.description-text {
+  color: #374151;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.issue-metadata {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  padding-top: 20px;
+  border-top: 2px solid #f3f4f6;
+}
+
+.metadata-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.metadata-label {
+  font-size: 11px;
+  font-weight: bold;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.metadata-value {
+  font-size: 14px;
+  color: #4b5563;
+  margin: 0;
+  word-wrap: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Issue Actions Section */
+.issue-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+  background: linear-gradient(135deg, #fafbfc 0%, #f3f4f6 100%);
+  border-top: 1px solid #e5e7eb;
+}
+
+.actions-label {
+  font-size: 11px;
+  font-weight: bold;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Image Preview */
+.image-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #e5e7eb;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #d1d5db;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.image-preview:hover {
+  transform: scale(1.02);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+}
+
+.preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.image-preview:hover .preview-image {
+  transform: scale(1.05);
+}
+
+.image-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: bold;
+  gap: 8px;
+}
+
+.image-preview:hover .image-overlay {
+  opacity: 1;
+}
+
+.image-placeholder {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #f3f4f6;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #9ca3af;
+  border: 2px dashed #d1d5db;
+}
+
+.placeholder-text {
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+}
+
+.action-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  font-weight: bold;
+  font-size: 14px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.action-button-progress {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: white;
+}
+
+.action-button-progress:hover {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(245, 158, 11, 0.3);
+}
+
+.action-button-resolve {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+}
+
+.action-button-resolve:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+}
+
+.action-button-resolved {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 2px solid #bbf7d0;
+  cursor: default;
+}
+
+.action-button:active:not(.action-button-resolved) {
+  transform: scale(0.98);
+}
+
+/* Responsive Design - Tablet */
+@media (max-width: 1024px) {
+  .issue-manager-container {
+    margin-left: 0;
+  }
+
+  .issue-manager-content {
+    padding: 24px;
+  }
+
+  .header-title {
+    font-size: 28px;
+  }
+
+  .issue-card-layout {
+    flex-direction: column;
+  }
+
+  .issue-actions {
+    border-top: 1px solid #e5e7eb;
+    border-left: none;
+  }
+}
+
+/* Responsive Design - Mobile */
+@media (max-width: 768px) {
+  .issue-manager-content {
+    padding: 20px;
+    margin-top: 60px;
+  }
+
+  .issue-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .header-title {
+    font-size: 24px;
+  }
+
+  .header-subtitle {
+    font-size: 14px;
+  }
+
+  .refresh-button {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 20px;
+  }
+
+  .refresh-text {
+    display: inline;
+  }
+
+  .issue-card {
+    border-radius: 20px;
+  }
+
+  .issue-details {
+    padding: 20px;
+  }
+
+  .issue-book-name {
+    font-size: 18px;
+  }
+
+  .issue-type {
+    font-size: 14px;
+    padding: 10px 14px;
+  }
+
+  .issue-description-box {
+    padding: 16px;
+  }
+
+  .description-text {
+    font-size: 14px;
+  }
+
+  .issue-metadata {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .issue-actions {
+    padding: 20px;
+  }
+
+  .action-button {
+    padding: 12px 16px;
+    font-size: 13px;
+  }
+
+  .empty-state {
+    padding: 40px 24px;
+    border-radius: 20px;
+  }
+
+  .empty-icon {
+    font-size: 48px;
+  }
+
+  .empty-title {
+    font-size: 20px;
+  }
+
+  .empty-subtitle {
+    font-size: 14px;
+  }
+}
+
+/* Responsive Design - Small Mobile */
+@media (max-width: 480px) {
+  .issue-manager-content {
+    padding: 16px;
+  }
+
+  .header-title {
+    font-size: 20px;
+  }
+
+  .issue-badges {
+    gap: 8px;
+  }
+
+  .status-badge {
+    font-size: 10px;
+    padding: 6px 12px;
+  }
+
+  .order-id {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+
+  .issue-book-name {
+    font-size: 16px;
+  }
+
+  .issue-type {
+    font-size: 13px;
+  }
+
+  .description-text {
+    font-size: 13px;
+  }
+
+  .metadata-value {
+    font-size: 13px;
+  }
+
+  .action-button {
+    font-size: 12px;
+    padding: 11px 14px;
+  }
+}
+
+/* Extra Small Devices */
+@media (max-width: 360px) {
+  .issue-manager-content {
+    padding: 12px;
+  }
+
+  .header-title {
+    font-size: 18px;
+  }
+
+  .issue-details,
+  .issue-actions {
+    padding: 16px;
+  }
+
+  .issue-book-name {
+    font-size: 15px;
+  }
+}

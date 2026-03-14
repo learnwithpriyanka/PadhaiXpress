@@ -45,6 +45,7 @@ function Year1() {
     };
 
     return (
+        
         <div className="simple-year1">
             <div className="simple-card">
                 <h2>Select Year and Semester</h2>
@@ -62,6 +63,8 @@ function Year1() {
                         <option value="4">4th Year</option>
                     </select>
                 </div>
+
+            
 
                 <div className="form-group">
                     <label>Semester:</label>

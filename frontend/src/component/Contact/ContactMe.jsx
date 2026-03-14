@@ -57,13 +57,29 @@ const ContactSection = () => {
       },
       gradient: 'from-blue-500 to-blue-600'
     },
-    {
+   
+     {
       icon: '📞',
-      title: 'Call Us',
-      description: '+91 7667761697',
+      title: 'Call Us for order related Support',
+      description: '+91 8294291858',
       action: () => window.open('tel:+917667761697'),
       gradient: 'from-green-500 to-green-600'
     },
+     {
+      icon: '📞',
+      title: 'Call Us for notes related Support',
+      description: '+91 7564917119',
+      action: () => window.open('tel:+917564917119'),
+      gradient: 'from-green-500 to-green-600'
+    },
+       {
+      icon: '📞',
+      title: 'Call Us for technical related Support',
+      description: '+91 7667761697',
+      action: () => window.open('tel:+917564917119'),
+      gradient: 'from-green-500 to-green-600'
+    },
+    
     {
       icon: '✉️',
       title: 'Email Us',

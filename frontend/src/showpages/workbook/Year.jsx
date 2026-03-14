@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabaseClient';
 import "./WorkBook.css";
 import { useCart } from '../../cartcomponent/CartContext';
+import { checkOrderStatus } from '../../utils/orderControl';
 
 const Year = ({
   year = "First",
@@ -13,8 +14,17 @@ const Year = ({
   const [products, setProducts] = useState([]);
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [orderStatus, setOrderStatus] = useState({ enabled: true, settings: null });
   
   const { addToCart, updateCartItem, removeFromCart } = useCart();
+
+  useEffect(() => {
+    const fetchStatus = async () => {
+      const status = await checkOrderStatus();
+      setOrderStatus(status);
+    };
+    fetchStatus();
+  }, []);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -52,6 +62,23 @@ const Year = ({
               />
             </div>
           </div>
+
+          {!orderStatus.enabled && (
+            <div className="order-disabled-notice" style={{
+              backgroundColor: '#fee2e2',
+              color: '#b91c1c',
+              padding: '1rem',
+              borderRadius: '8px',
+              marginBottom: '1.5rem',
+              textAlign: 'center',
+              border: '1px solid #fecaca',
+              fontWeight: '500'
+            }}>
+              {orderStatus.nextOpenTime 
+                ? `Ordering is currently disabled. We'll resume at ${orderStatus.nextOpenTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.` 
+                : (orderStatus.settings?.pause_message || 'Orders are currently disabled.')}
+            </div>
+          )}
 
           <div className="grid">
             {loading ? (
@@ -91,10 +118,12 @@ const Year = ({
                     {/* Calculate and display total price using base_price and per_page_price */}
                     <p className="card-price">
                       {wb.price !== undefined 
-                        ? `Price: ₹${(Number((wb.pages)*0.66) + 60).toFixed(2)}`
+                        ? `Price: ₹${(Number((wb.pages)*0.75) + 70).toFixed(2)}`
                         : `Price: ₹${wb.pages}`}
                     </p>
                     <p className="card-price">
+
+                
                       {wb.base_price !== undefined && wb.per_page_price !== undefined && wb.pages !== undefined
                         ? `Pages: ${wb.pages}  `
                         : `Pages: ${wb.pages}`}
@@ -126,14 +155,16 @@ const Year = ({
                       </div>
                     ) : (
                       <button
-                        className="addtocart"
+                        className={`addtocart ${!orderStatus.enabled ? 'disabled' : ''}`}
                         onClick={() => {
+                          if (!orderStatus.enabled) return;
                           console.log('Add to cart button clicked for product:', wb);
                           addToCart(wb);
                         }}
+                        disabled={!orderStatus.enabled}
                         aria-label="Add to cart"
                       >
-                        Add to Cart
+                        {orderStatus.enabled ? 'Add to Cart' : 'Orders Paused'}
                       </button>
                     )}
                   </div>

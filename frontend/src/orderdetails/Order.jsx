@@ -250,6 +250,9 @@ const Order = () => {
   return (
     <div className="order-history">
       <h2>📋 Complete Order History</h2>
+      <p style={{ marginBottom: '20px', color: '#4b5563', fontSize: '14px', backgroundColor: '#f3f4f6', padding: '10px', borderRadius: '8px', display: 'inline-block' }}>
+        📞 For any queries, contact <strong>+91 8294291858</strong>. This number is for fast resolution.
+      </p>
       {orderHistory.length > 0 ? (
         orderHistory.map((order) => {
           const status = order.normalizedStatus || normalizeStatus(order.status);
@@ -327,6 +330,16 @@ const Order = () => {
                         style={{ background: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca', padding: '6px 10px', borderRadius: 8, fontWeight: 600 }}
                       >
                         {cancelLoading[order.id] ? 'Cancelling…' : '❌ Cancel Order'}
+                      </button>
+                    )}
+                    {/* Verify Books Button for Delivered Orders */}
+                    {status === 'Delivered' && (
+                      <button 
+                        className="verify-btn" 
+                        onClick={() => navigate(`/order-verify/${order.id}`)}
+                        style={{ background: '#22c55e', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 8, fontWeight: 600 }}
+                      >
+                        ✅ Verify Books & Raise Issue
                       </button>
                     )}
                   </div>

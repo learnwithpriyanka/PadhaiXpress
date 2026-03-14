@@ -37,9 +37,9 @@ const ViewOrderDetailsPage = () => {
     const pages = Number(item.product?.pages) || 0;
     const doublePrice = perPagePrice * pages;
     if (item.page_type === 'single') {
-      return (doublePrice * 1.1)+60;
+      return (doublePrice * 1.30)+70;
     }
-    return (doublePrice *.66)+60;
+    return (doublePrice *.75)+70;
   };
   return (
     <div className="order-history" style={{ maxWidth: 800, margin: '32px auto', background: '#fff', borderRadius: 16, padding: 24 }}>

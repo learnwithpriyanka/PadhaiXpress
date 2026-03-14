@@ -2,7 +2,7 @@ import React, {useContext,useState,useRef,useEffect} from 'react'
 import './index.css'
 import './Navbar.css'; // Add a new CSS file for modern responsive styles
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from './cartcomponent/CartContext';
 import { AuthContext } from './context/AuthContext';
 import { supabase } from './supabaseClient';
@@ -16,12 +16,13 @@ function Navbar() {
   const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
   const [userRole, setUserRole] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
 
-  
+  // Toggle dropdown
   const toggleDropdown = (e) => {
-   
-    e.preventDefault(); // Prevent default action of the button
-    setShowDropdown((prev) => !prev); // Toggle the dropdown menu
+    e.preventDefault();
+    e.stopPropagation(); // Prevent outside click listener from immediately closing
+    setShowDropdown((prev) => !prev);
   };
 
   // When mobile menu opens, always close profile dropdown
@@ -51,6 +52,12 @@ function Navbar() {
     };
   }, []);
 
+  // Always close menus after any route change (covers all link clicks)
+  useEffect(() => {
+    if (showDropdown) setShowDropdown(false);
+    if (mobileMenuOpen) setMobileMenuOpen(false);
+  }, [location.pathname]);
+
   useEffect(() => {
     const fetchUserRole = async () => {
       try {
@@ -75,7 +82,11 @@ function Navbar() {
     }
   }, [isLoggedIn]);
 
+  // Close dropdown when any item is clicked
+  const handleDropdownItemClick = () => setShowDropdown(false);
+
   const handleLogout = async () => {
+    setShowDropdown(false); // Close before navigating
     await logout();
     navigate('/signin', { replace: true });
   };
@@ -146,62 +157,66 @@ function Navbar() {
                   </div> {/* Profile Icon */}
                 </button>
                 {showDropdown && (
-                  <div className="modern-dropdown-menu">
-                    <div className="dropdown-header">
-                      <div className="user-info">
-                        <div className="user-avatar">
-                          <i className="fa-solid fa-user"></i>
-                        </div>
-                        <div className="user-details">
-                          <span className="user-role">{userRole === 'admin' ? 'Administrator' : userRole === 'printer' ? 'Printer' : 'Student'}</span>
-                          <span className="user-status">Online</span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="dropdown-divider"></div>
-                    
+                  <div className="modern-dropdown-menu" onClick={(e) => e.stopPropagation()}>
                     <div className="dropdown-items">
                       {userRole === 'admin' && (
-                        <Link className="dropdown-item-modern" to="/admin-dashboard">
+                        <Link className="dropdown-item-modern" to="/admin-dashboard" onClick={handleDropdownItemClick}>
                           <i className="fa-solid fa-chart-line"></i>
                           <span>Admin Dashboard</span>
                         </Link>
                       )}
-                      {userRole === 'printer' && (
-                        <>
-                          <Link className="dropdown-item-modern" to="/printer-dashboard">
-                            <i className="fa-solid fa-print"></i>
-                            <span>Printer Dashboard</span>
-                          </Link>
-                          <Link className="dropdown-item-modern" to="/printed-orders">
-                            <i className="fa-solid fa-list-check"></i>
-                            <span>Printed Orders</span>
-                          </Link>
-                        </>
-                      )}
-                      {userRole === 'delivery' && (
-                        <Link className="dropdown-item-modern" to="/delivery-dash">
+                      {userRole === 'admin' && (
+                        <Link className="dropdown-item-modern" to="/delivery-dash" onClick={handleDropdownItemClick}>
                           <i className="fa-solid fa-truck"></i>
                           <span>Delivery Dashboard</span>
                         </Link>
                       )}
-                      <Link className="dropdown-item-modern" to="/profile">
+                      {/* printer dashboard  */}
+                        {userRole === 'admin' && (
+                        <Link className="dropdown-item-modern" to="/printer-dashboard" onClick={handleDropdownItemClick}>
+                          <i className="fa-solid fa-truck"></i>
+                          <span>Printer Dashboard</span>
+                        </Link>
+                        
+                      )}
+                          {/* {userRole === 'admin' && (
+                        <Link className="dropdown-item-modern" to="/printed-orders" onClick={handleDropdownItemClick}>
+                          <i className="fa-solid fa-truck"></i>
+                          <span>Printed orders</span>
+                        </Link>
+                        
+                      )} */}
+                      {userRole === 'printer' && (
+                        <>
+                          <Link className="dropdown-item-modern" to="/printer-dashboard" onClick={handleDropdownItemClick}>
+                            <i className="fa-solid fa-print"></i>
+                            <span>Printer Dashboard</span>
+                          </Link>
+                          {/* <Link className="dropdown-item-modern" to="/printed-orders" onClick={handleDropdownItemClick}>
+                            <i className="fa-solid fa-list-check"></i>
+                            <span>Printed Orders</span>
+                          </Link> */}
+                        </>
+                      )}
+                      {userRole === 'delivery' && (
+                        <Link className="dropdown-item-modern" to="/delivery-dash" onClick={handleDropdownItemClick}>
+                          <i className="fa-solid fa-truck"></i>
+                          <span>Delivery Dashboard</span>
+                        </Link>
+                      )}
+                      <Link className="dropdown-item-modern" to="/profile" onClick={handleDropdownItemClick}>
                         <i className="fa-solid fa-user-circle"></i>
                         <span>Profile</span>
                       </Link>
-                      <Link className="dropdown-item-modern" to="/orders">
+                      <Link className="dropdown-item-modern" to="/orders" onClick={handleDropdownItemClick}>
                         <i className="fa-solid fa-history"></i>
                         <span>Order History</span>
                       </Link>
+                      <button className="dropdown-item-modern logout-item" onClick={handleLogout}>
+                        <i className="fa-solid fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                      </button>
                     </div>
-                    
-                    <div className="dropdown-divider"></div>
-                    
-                    <button className="dropdown-item-modern logout-item" onClick={handleLogout}>
-                      <i className="fa-solid fa-sign-out-alt"></i>
-                      <span>Logout</span>
-                    </button>
                   </div>
                 )}
               </li>

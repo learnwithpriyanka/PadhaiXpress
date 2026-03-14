@@ -4,42 +4,73 @@ import { supabase } from '../supabaseClient';
 import './PrinterDashboard.css';
 import { createClient } from '@supabase/supabase-js';
 import { Link } from 'react-router-dom';
+import * as XLSX from 'xlsx';
 
 const PrinterDashboard = () => {
-  const [activeOrders, setActiveOrders] = useState([]);
-  const [printedOrders, setPrintedOrders] = useState([]);
-  const [checkedItems, setCheckedItems] = useState({}); // { orderId: Set of checked item ids }
-  const [filter, setFilter] = useState('all'); // 'all', 'today', 'week', 'month'
+  const [rawActiveOrders, setRawActiveOrders] = useState([]);
+  const [rawPrintedOrders, setRawPrintedOrders] = useState([]);
+  const [checkedItems, setCheckedItems] = useState({});
+  const [filter, setFilter] = useState('all');
 
   useEffect(() => {
     fetchOrders();
   }, []);
 
+  // REACTIVE FILTERING: This ensures UI updates INSTANTLY
+  const activeOrders = useMemo(() => {
+    return (rawActiveOrders || [])
+      .map(order => ({
+        ...order,
+        order_items: (order.order_items || [])
+      }))
+      .filter(order => order.order_items.length > 0);
+  }, [rawActiveOrders]);
+
+  const printedOrders = useMemo(() => {
+    return (rawPrintedOrders || [])
+      .map(order => ({
+        ...order,
+        order_items: (order.order_items || [])
+      }))
+      .filter(order => order.order_items.length > 0);
+  }, [rawPrintedOrders]);
+
   const fetchOrders = async () => {
-    const { data: placedOrders } = await supabase
-      .from('orders')
-      .select('*, order_items(*, product:product_id(*))')
-      .eq('status', 'placed');
-    setActiveOrders(placedOrders || []);
+    try {
+      const { data: placedOrders, error: placedError } = await supabase
+        .from('orders')
+        .select('*, order_items(*, product:product_id(*))')
+        .eq('status', 'placed');
+      if (placedError) throw placedError;
+      setRawActiveOrders(placedOrders || []);
 
-    const { data: printed } = await supabase
-      .from('orders')
-      .select('*, order_items(*, product:product_id(*))')
-      .eq('status', 'printed')
-      .order('created_at', { ascending: false });
-    setPrintedOrders(printed || []);
+      const { data: printed, error: printedError } = await supabase
+        .from('orders')
+        .select('*, order_items(*, product:product_id(*))')
+        .eq('status', 'printed')
+        .order('created_at', { ascending: false });
+      if (printedError) throw printedError;
+      setRawPrintedOrders(printed || []);
 
-    // Reset checked items for active orders
-    const initialChecked = {};
-    (placedOrders || []).forEach(order => {
-      initialChecked[order.id] = new Set();
-    });
-    setCheckedItems(initialChecked);
+      // Initialize checked items for active orders
+      const initialChecked = {};
+      (placedOrders || []).forEach(order => {
+        initialChecked[order.id] = new Set();
+      });
+      setCheckedItems(initialChecked);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+    }
   };
 
   const markPrinted = async (orderId) => {
-    await supabase.from('orders').update({ status: 'printed' }).eq('id', orderId);
-    fetchOrders(); // Refresh both lists
+    try {
+      const { error } = await supabase.from('orders').update({ status: 'printed' }).eq('id', orderId);
+      if (error) throw error;
+      await fetchOrders(); // Refresh both lists
+    } catch (error) {
+      alert('Error marking as printed: ' + error.message);
+    }
   };
 
   const handleCheck = (orderId, itemId, checked) => {
@@ -51,6 +82,21 @@ const PrinterDashboard = () => {
       newChecked[orderId] = set;
       return newChecked;
     });
+  };
+
+  const exportToExcel = (items, date) => {
+    const data = items.map(item => ({
+      'Product Code': item.productCode,
+      'Book Name': item.bookName,
+      'Page Type': item.pageType,
+      'Binding': item.binding,
+      'Quantity': item.quantity,
+      'PDF URL': item.pdfUrl || ''
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, `Consolidated ${date}`);
+    XLSX.writeFile(wb, `consolidated_${date.replace(/\s/g, '_')}.xlsx`);
   };
 
   // Helper to get signed URL for PDF
@@ -95,11 +141,58 @@ const PrinterDashboard = () => {
 
   const printedStats = useMemo(() => {
     const totalOrders = filteredPrintedOrders.length;
-    const totalBooks = filteredPrintedOrders.reduce((sum, order) => 
+    const totalBooks = filteredPrintedOrders.reduce((sum, order) =>
       sum + order.order_items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
     const totalPrice = filteredPrintedOrders.reduce((sum, order) => sum + order.total_price, 0);
     return { totalOrders, totalBooks, totalPrice };
   }, [filteredPrintedOrders]);
+
+  const consolidatedByDate = useMemo(() => {
+    const byDate = {};
+    activeOrders.forEach(order => {
+      const date = new Date(order.created_at).toDateString();
+      if (!byDate[date]) byDate[date] = [];
+      byDate[date].push(order);
+    });
+    const result = {};
+    Object.keys(byDate).sort((a, b) => new Date(a) - new Date(b)).forEach(date => {
+      const grouped = {};
+      byDate[date].forEach(order => {
+        order.order_items.forEach(item => {
+          const key = `${item.product?.name || item.product_id} - ${item.page_type} - ${item.binding_type || item.bindingType || '-'}`;
+          if (!grouped[key]) {
+            grouped[key] = {
+              productCode: item.product?.code || '-',
+              bookName: item.product?.name || item.product_id,
+              pageType: item.page_type,
+              binding: item.binding_type || item.bindingType || '-',
+              quantity: 0,
+              pdfUrl: item.product?.image && item.product.image.toLowerCase().endsWith('.pdf') ? item.product.image : null
+            };
+          }
+          grouped[key].quantity += item.quantity;
+        });
+      });
+      result[date] = {
+        items: Object.values(grouped),
+        totalBooks: Object.values(grouped).reduce((sum, item) => sum + item.quantity, 0)
+      };
+    });
+    return result;
+  }, [activeOrders]);
+
+  const activeOrdersByDate = useMemo(() => {
+    const byDate = {};
+    activeOrders.forEach(order => {
+      const date = new Date(order.created_at).toDateString();
+      if (!byDate[date]) byDate[date] = [];
+      byDate[date].push(order);
+    });
+    return Object.keys(byDate).sort((a, b) => new Date(a) - new Date(b)).reduce((acc, date) => {
+      acc[date] = byDate[date];
+      return acc;
+    }, {});
+  }, [activeOrders]);
 
   const styles = {
     container: {
@@ -277,6 +370,55 @@ const PrinterDashboard = () => {
       borderRadius: '6px',
       border: '1px solid #ccc',
       cursor: 'pointer'
+    },
+    table: {
+      width: '100%',
+      borderCollapse: 'collapse',
+      marginTop: '20px',
+      backgroundColor: '#ffffff',
+      borderRadius: '8px',
+      overflow: 'hidden',
+      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+    },
+    th: {
+      backgroundColor: '#f8fafc',
+      padding: '12px',
+      textAlign: 'left',
+      fontWeight: '600',
+      color: '#1e293b',
+      borderBottom: '2px solid #e2e8f0'
+    },
+    td: {
+      padding: '12px',
+      borderBottom: '1px solid #f1f5f9',
+      color: '#475569'
+    },
+    exportBtn: {
+      backgroundColor: '#2563eb',
+      color: 'white',
+      border: 'none',
+      padding: '10px 20px',
+      borderRadius: '6px',
+      fontSize: '1rem',
+      fontWeight: '600',
+      cursor: 'pointer',
+      marginBottom: '20px'
+    },
+    dateCard: {
+      backgroundColor: '#ffffff',
+      borderRadius: '12px',
+      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+      padding: '24px',
+      marginBottom: '20px',
+      border: '1px solid #e2e8f0'
+    },
+    dateHeader: {
+      fontSize: '1.5rem',
+      fontWeight: '600',
+      color: '#334155',
+      marginBottom: '20px',
+      paddingBottom: '10px',
+      borderBottom: '2px solid #e2e8f0'
     }
   };
 
@@ -335,6 +477,7 @@ const PrinterDashboard = () => {
                       <span style={styles.itemSpec}>Pages: {item.product?.pages || '-'}</span>
                       <span style={styles.itemSpec}>Quantity: {item.quantity}</span>
                       <span style={styles.itemSpec}>Page Type: {item.page_type}</span>
+                      <span style={styles.itemSpec}>Binding: {item.binding_type || item.bindingType || '-'}</span>
                     </div>
                   </div>
                 </li>
@@ -358,6 +501,7 @@ const PrinterDashboard = () => {
   return (
     <div style={styles.container}>
       <div style={styles.header}>🖨️ Printer Dashboard</div>
+      
       <div style={{ textAlign: 'center', marginBottom: '20px' }}>
         <Link 
           to="/admin-dashboard/custom-workbooks" 
@@ -370,11 +514,77 @@ const PrinterDashboard = () => {
             borderRadius: '8px',
             fontWeight: '600',
             boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            transition: 'all 0.3s ease'
+            transition: 'all 0.3s ease',
+            marginRight: '10px'
           }}
         >
           View Custom Workbook Orders
         </Link>
+        <Link to="/printed-orders/odd" style={{ ...styles.exportBtn, marginRight: '10px', textDecoration: 'none', display: 'inline-block', marginBottom: 0 }}>
+          View Printed Orders (Odd Sem)
+        </Link>
+        <Link to="/printed-orders/even" style={{ ...styles.exportBtn, textDecoration: 'none', display: 'inline-block', marginBottom: 0 }}>
+          View Printed Orders (Even Sem)
+        </Link>
+      </div>
+
+      {/* Consolidated Print List Section */}
+      <div style={{marginBottom: '40px'}}>
+        <h2 style={styles.sectionHeader}>📑 Consolidated Print List</h2>
+        {Object.keys(consolidatedByDate).length === 0 ? (
+          <div style={styles.emptyState}>
+            <div style={{fontSize: '4rem', marginBottom: '16px'}}>📋</div>
+            <p>No active orders to consolidate.</p>
+          </div>
+        ) : (
+          <div>
+            {Object.keys(consolidatedByDate).map(date => (
+              <div key={date} style={styles.dateCard}>
+                <h3 style={styles.dateHeader}>📅 Consolidated List - {date}</h3>
+                <button onClick={() => exportToExcel(consolidatedByDate[date].items, date)} style={styles.exportBtn}>Export to Excel</button>
+                <table style={styles.table}>
+                  <thead>
+                    <tr>
+                      <th style={styles.th}>Product Code</th>
+                      <th style={styles.th}>Book Name</th>
+                      <th style={styles.th}>Page Type</th>
+                      <th style={styles.th}>Binding</th>
+                      <th style={styles.th}>Quantity</th>
+                      <th style={styles.th}>Download PDF</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {consolidatedByDate[date].items.map((item, index) => (
+                      <tr key={index}>
+                        <td style={styles.td}>{item.productCode}</td>
+                        <td style={styles.td}>{item.bookName}</td>
+                        <td style={styles.td}>{item.pageType}</td>
+                        <td style={styles.td}>{item.binding}</td>
+                        <td style={styles.td}>{item.quantity}</td>
+                        <td style={styles.td}>
+                          {item.pdfUrl ? (
+                            <button
+                              onClick={async () => {
+                                const url = await getSignedPdfUrl(item.pdfUrl);
+                                window.open(url, '_blank');
+                              }}
+                              style={{ color: '#2563eb', fontWeight: 500, textDecoration: 'underline', fontSize: '0.95rem', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                            >
+                              📄 Download PDF
+                            </button>
+                          ) : (
+                            '-'
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p style={{ marginTop: '20px', fontWeight: '600', color: '#1e293b' }}>Total Books: {consolidatedByDate[date].totalBooks}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Active Orders Section */}
@@ -386,8 +596,15 @@ const PrinterDashboard = () => {
             <p>No active orders to print.</p>
           </div>
         ) : (
-          <div style={styles.ordersGrid}>
-            {activeOrders.map(order => renderOrderCard(order, false))}
+          <div>
+            {Object.keys(activeOrdersByDate).map(date => (
+              <div key={date} style={styles.dateCard}>
+                <h3 style={styles.dateHeader}>📅 Active Orders - {date}</h3>
+                <div style={styles.ordersGrid}>
+                  {activeOrdersByDate[date].map(order => renderOrderCard(order, false))}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -409,10 +626,6 @@ const PrinterDashboard = () => {
           <div style={styles.statBox}>
             <div style={styles.statValue}>{printedStats.totalBooks}</div>
             <div style={styles.statLabel}>Total Books</div>
-          </div>
-          <div style={styles.statBox}>
-            <div style={styles.statValue}>₹{printedStats.totalPrice.toFixed(2)}</div>
-            <div style={styles.statLabel}>Total Price</div>
           </div>
         </div>
         {filteredPrintedOrders.length === 0 ? (
