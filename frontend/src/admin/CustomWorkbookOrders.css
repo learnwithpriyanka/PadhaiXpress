@@ -624,6 +624,20 @@
     height: 1rem;
 }
 
+.file-links-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1rem;
+    justify-content: flex-start; /* Align items to the start for larger screens */
+}
+
+@media (max-width: 768px) {
+    .file-links-grid {
+        justify-content: center; /* Center items on smaller screens */
+    }
+}
+
 /* Status Update Buttons */
 .status-buttons-grid {
     display: grid;
@@ -745,4 +759,3 @@
         max-width: calc(100vw - 1rem);
     }
 }
-    

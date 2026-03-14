@@ -1,12 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useCart } from './CartContext';
 import { Link, useNavigate } from 'react-router-dom';
+import { checkOrderStatus } from '../utils/orderControl';
 import './Shoppingcart.css'; // Your new modern CSS file
 
 const ShoppingCart = () => {
   const { cart, updateCartItem, removeFromCart } = useCart();
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
+  const [orderStatus, setOrderStatus] = useState({ enabled: true, settings: null, nextOpenTime: null });
+  const [timeLeft, setTimeLeft] = useState('');
+
+  useEffect(() => {
+    const fetchStatus = async () => {
+      const status = await checkOrderStatus();
+      setOrderStatus(status);
+    };
+    fetchStatus();
+  }, []);
+
+  // Countdown timer logic
+  useEffect(() => {
+    if (orderStatus.enabled || !orderStatus.nextOpenTime) return;
+
+    const timer = setInterval(() => {
+      const now = new Date().getTime();
+      const distance = orderStatus.nextOpenTime.getTime() - now;
+
+      if (distance < 0) {
+        clearInterval(timer);
+        setTimeLeft('Orders are opening now!');
+        setOrderStatus(prev => ({ ...prev, enabled: true }));
+        return;
+      }
+
+      const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+      setTimeLeft(`${hours}h ${minutes}m ${seconds}s`);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [orderStatus.enabled, orderStatus.nextOpenTime]);
 
   const handlePageTypeChange = (itemId, pageType) => {
     updateCartItem(itemId, { page_type: pageType });
@@ -26,16 +62,16 @@ const ShoppingCart = () => {
     const pages = Number(item.product?.pages) || 0;
     const doublePrice = perPagePrice * pages;
     if (item.page_type === 'single') {
-      return ((doublePrice * 1.1)+ 60).toFixed(2);
+      return ((doublePrice * 1.30)+ 70).toFixed(2);
     }
-    return ((doublePrice*0.66)+60).toFixed(2);
+    return ((doublePrice*0.75)+70).toFixed(2);
   };
 
   const total = cart.reduce((acc, item) =>
     acc + (calculateItemPrice(item) * item.quantity), 0
   );
 
-  const deliveryCharge = total > 500 ? 0 : 40
+  const deliveryCharge = total > 700 ? 0 : 50;
   0;
 
   const handleBuyNow = () => {
@@ -43,6 +79,15 @@ const ShoppingCart = () => {
       setMessage('Your cart is empty!');
       return;
     }
+
+    if (!orderStatus.enabled) {
+      const waitMsg = orderStatus.nextOpenTime 
+        ? `Orders will resume at ${orderStatus.nextOpenTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+        : orderStatus.settings?.pause_message || 'Orders are currently disabled.';
+      setMessage(waitMsg);
+      return;
+    }
+
     navigate('/orderdetails');
   };
 
@@ -88,6 +133,18 @@ const ShoppingCart = () => {
         ) : (
           <>
             {/* Cart Items */}
+            {!orderStatus.enabled && (
+              <div className="order-timer-banner">
+                <div className="timer-content">
+                  <div className="timer-icon">🕒</div>
+                  <div className="timer-text">
+                    <h4>Ordering Opens In</h4>
+                    <div className="countdown-clock">{timeLeft}</div>
+                  </div>
+                </div>
+                <p className="pause-reason">{orderStatus.settings?.pause_message}</p>
+              </div>
+            )}
             <div className="cart-items">
               {cart.map((item) => (
                 <div key={item.id} className="cart-item">
@@ -182,7 +239,7 @@ const ShoppingCart = () => {
 
               {deliveryCharge > 0 && (
                 <div className="delivery-incentive">
-                  <p>Add ₹{(500 - total).toFixed(2)} more to get free delivery!</p>
+                  <p>Add ₹{(700 - total).toFixed(2)} more to get free delivery!</p>
                 </div>
               )}
 
@@ -201,8 +258,12 @@ const ShoppingCart = () => {
                     Continue Shopping
                   </Link>
                 </button>
-                <button className="buynow" onClick={handleBuyNow}>
-                  Proceed to Checkout
+                <button 
+                  className={`buynow ${!orderStatus.enabled ? 'disabled' : ''}`} 
+                  onClick={handleBuyNow}
+                  disabled={!orderStatus.enabled && !cart.length}
+                >
+                  {orderStatus.enabled ? 'Proceed to Checkout' : 'Orders Paused'}
                 </button>
               </div>
             </div>

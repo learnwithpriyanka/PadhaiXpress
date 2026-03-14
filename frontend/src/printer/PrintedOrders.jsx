@@ -1,7 +1,8 @@
 // frontend/src/printer/PrintedOrders.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
+import PrinterPaymentManager from './PrinterPaymentManager';
 
 // A read-only page that lists all processed orders (Printed, Out-for-Delivery, Delivered)
 // with date range filters and aggregate stats specifically for the printer payout.
@@ -13,6 +14,7 @@ const PrintedOrders = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const { semester } = useParams();
 
   // Date range filters (YYYY-MM-DD strings)
   const [filters, setFilters] = useState({ startDate: '', endDate: '' });
@@ -46,7 +48,30 @@ const PrintedOrders = () => {
 
   // Inclusive date range filtering helper
   const filteredOrders = useMemo(() => {
-    if (!filters.startDate && !filters.endDate) return orders;
+    let filtered = orders;
+
+    // Semester Filter Logic
+    if (semester === 'odd') {
+      // June (5) to Nov (10) 2025
+      filtered = filtered.filter(order => {
+        const d = new Date(order.created_at);
+        return d.getFullYear() === 2025 && d.getMonth() >= 5 && d.getMonth() <= 10;
+      });
+    } else if (semester === 'even') {
+      // Dec (11) 2025 to March (2) 2026
+      filtered = filtered.filter(order => {
+        const d = new Date(order.created_at);
+        const year = d.getFullYear();
+        const month = d.getMonth();
+        // Dec 2025
+        if (year === 2025 && month === 11) return true;
+        // Jan-Mar 2026
+        if (year === 2026 && month >= 0 && month <= 2) return true;
+        return false;
+      });
+    }
+
+    if (!filters.startDate && !filters.endDate) return filtered;
 
     const start = filters.startDate ? new Date(filters.startDate) : null;
     const end = filters.endDate ? new Date(filters.endDate) : null;
@@ -56,14 +81,14 @@ const PrintedOrders = () => {
     // Normalize end to end-of-day to make it inclusive
     if (end) end.setHours(23, 59, 59, 999);
 
-    return orders.filter((order) => {
+    return filtered.filter((order) => {
       const d = order.created_at ? new Date(order.created_at) : null;
       if (!d) return false;
       if (start && d < start) return false;
       if (end && d > end) return false;
       return true;
     });
-  }, [orders, filters.startDate, filters.endDate]);
+  }, [orders, filters.startDate, filters.endDate, semester]);
 
   // Printer payout helpers
   const perBookPrinterCost = (pages, pageType) => {
@@ -258,7 +283,7 @@ const PrintedOrders = () => {
   if (loading) {
     return (
       <div style={styles.container}>
-        <div style={styles.header}>🖨️ Printed Orders</div>
+        <div style={styles.header}>🖨️ Printed Orders {semester ? `(${semester.charAt(0).toUpperCase() + semester.slice(1)} Sem)` : ''}</div>
         <p>Loading...</p>
       </div>
     );
@@ -267,7 +292,7 @@ const PrintedOrders = () => {
   if (error) {
     return (
       <div style={styles.container}>
-        <div style={styles.header}>🖨️ Printed Orders</div>
+        <div style={styles.header}>🖨️ Printed Orders {semester ? `(${semester.charAt(0).toUpperCase() + semester.slice(1)} Sem)` : ''}</div>
         <div style={{ color: '#b91c1c', background: '#fee2e2', padding: '12px', borderRadius: '8px' }}>{error}</div>
       </div>
     );
@@ -275,7 +300,10 @@ const PrintedOrders = () => {
 
   return (
     <div style={styles.container}>
-      <div style={styles.header}>🖨️ Printed Orders</div>
+      <div style={styles.header}>🖨️ Printed Orders {semester ? `(${semester.charAt(0).toUpperCase() + semester.slice(1)} Sem)` : ''}</div>
+
+      {/* Payment Manager Section */}
+      <PrinterPaymentManager semester={semester} />
 
       <div className="toolbar" style={styles.toolbar}>
         <div style={styles.filterGroup}>

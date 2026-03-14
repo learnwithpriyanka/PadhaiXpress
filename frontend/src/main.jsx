@@ -16,6 +16,7 @@ import SignupPage from './component/SignUp/SignupPage.jsx';
 import NotFound from './NotFound.jsx';
 import NotesPage from './showpages/notes/NotesPage.jsx';
 import WorkbookPage from './showpages/workbook/WorkbookPage.jsx';
+// import MaintenancePage from './showpages/workbook/MaintenancePage.jsx';
 import RecycleaPage from './showpages/recycle/RecyclePage.jsx';
 import ProjectPage from './showpages/project/ProjectPage.jsx';
 import SignInPage from './component/SignIn/SignInPage.jsx'
@@ -26,6 +27,14 @@ import FirstYearWorkbooks from './showpages/workbook/FirstYearWorkbooks';
 import SecondYearWorkbooks from './showpages/workbook/SecondYearWorkbooks';
 import ThirdYearWorkbooks from './showpages/workbook/ThirdYearWorkbooks';
 import FourthYearWorkbooks from './showpages/workbook/FourthYearWorkbooks';
+import FirstYearOddSem from './showpages/workbook/FirstYearOddSem';
+import FirstYearEvenSem from './showpages/workbook/FirstYearEvenSem';
+import SecondYearOddSem from './showpages/workbook/SecondYearOddSem';
+import SecondYearEvenSem from './showpages/workbook/SecondYearEvenSem';
+import ThirdYearOddSem from './showpages/workbook/ThirdYearOddSem';
+import ThirdYearEvenSem from './showpages/workbook/ThirdYearEvenSem';
+import FourthYearOddSem from './showpages/workbook/FourthYearOddSem';
+import FourthYearEvenSem from './showpages/workbook/FourthYearEvenSem';
 import WorkbookExplorer from './showpages/workbook/WorkbookExplorer.jsx';
 import Year1 from './showpages/workbook/Year1.jsx';
 import ForgotPassword from './component/signIn/ForgotPassword.jsx';
@@ -34,8 +43,10 @@ import { AuthProvider } from "./context/AuthContext";
 import OrderdetailPage from './orderdetails/OrderdetailPage.jsx';
 import Order from './orderdetails/Order.jsx';
 import PrivateRoute from './PrivateRoute/PrivateRoute.jsx';
+import ProtectedRoute from './PrivateRoute/ProtectedRoute.jsx';
 import ViewOrderDetailsPage from './orderdetails/ViewOrderDetailsPage.jsx';
 import OrderSuccess from './orderdetails/OrderSuccess.jsx';
+import OrderVerification from './orderdetails/OrderVerification.jsx';
 
 import AdminDashboard from './admin/AdminDashboard';
 import PrinterDashboard from './printer/PrinterDashboard';
@@ -44,6 +55,7 @@ import PrivacyPolicy from './component/PrivacyPolicy/PrivacyPolicy.jsx';
 import ProductManager from './admin/ProductManager.jsx';
 import CouponManager from './admin/CouponManager.jsx';
 import CustomWorkbookOrders from './admin/CustomWorkbookOrders.jsx';
+import DeliveredOrders from './admin/DeliveredOrders.jsx';
 import ShippingPolicy from './component/TermsOfService/ShippingPolicy.jsx';
 
 import { ToastProvider } from './components/ToastContext';
@@ -56,6 +68,7 @@ import FourthYearNotes from './showpages/notes/FourthYearNotes.jsx';
 import SecondYearNotes from './showpages/notes/SecondYearNotes.jsx';
 import ThirdYearNotes from './showpages/notes/ThirdYearNotes.jsx';
 import NotesManager from './admin/NotesManager.jsx';
+import IssueManager from './admin/IssueManager.jsx';
 
 
 const links = [
@@ -109,6 +122,7 @@ createRoot(document.getElementById('root')).render(
             <Route path='/viewdetails/:orderid' element={<ViewOrderDetailsPage />} />
             {/* <Route path='/custom-workbook-details/:orderid' element={<CustomWorkbookOrderDetails />} /> */}
             <Route path="/order-success" element={<OrderSuccess />} />
+            <Route path="/order-verify/:orderId" element={<OrderVerification />} />
             
             <Route path='/orderdetails' element={
               <PrivateRoute allowedRoles={['customer','admin','printer','delivery']}>
@@ -127,6 +141,11 @@ createRoot(document.getElementById('root')).render(
                 <CouponManager />
               </PrivateRoute>
             } />
+            <Route path='/admin-dashboard/delivered-orders/:semester' element={
+              <PrivateRoute allowedRoles={['admin']}>
+                <DeliveredOrders />
+              </PrivateRoute>
+            } />
             <Route path='/admin-dashboard/custom-workbooks' element={
               <PrivateRoute allowedRoles={['admin', 'printer','delivery']}>
                 <CustomWorkbookOrders />
@@ -138,22 +157,50 @@ createRoot(document.getElementById('root')).render(
                 <NotesManager />
               </PrivateRoute>
             } />
+            <Route path='/admin-dashboard/issues' element={
+              <PrivateRoute allowedRoles={['admin']}>
+                <IssueManager />
+              </PrivateRoute>
+            } />
 
             {/* navigation route */}
-
             <Route path="/workbook" element={<WorkbookPage />}>
-              <Route index element={<WorkbookExplorer />} />
-              <Route path="firstyearworkbooks" element={<FirstYearWorkbooks />} />
-              <Route path="secondyearworkbooks" element={<SecondYearWorkbooks />} />
-              <Route path="thirdyearworkbooks" element={<ThirdYearWorkbooks />} />
-              <Route path="fourthyearworkbooks" element={<FourthYearWorkbooks />} />
+              <Route index element={<Year1 />} />
+              <Route path="year1/firstyearoddsem" element={<FirstYearOddSem />} />
+              <Route path="year1/firstyearevensem" element={<FirstYearEvenSem />} />
+              <Route path="year1/secondyearoddsem" element={<SecondYearOddSem />} />
+              <Route path="year1/secondyearevensem" element={<SecondYearEvenSem />} />
+              <Route path="year1/thirdyearoddsem" element={<ThirdYearOddSem />} />
+              <Route path="year1/thirdyearevensem" element={<ThirdYearEvenSem />} />
+              <Route path="year1/fourthyearoddsem" element={<FourthYearOddSem />} />
+              <Route path="year1/fourthyearevensem" element={<FourthYearEvenSem />} />
             </Route>
-            <Route path="/notes" element={<NotesPage />}></Route>
+            <Route path="/notes" element={
+              <ProtectedRoute>
+                <NotesPage />
+              </ProtectedRoute>
+            }></Route>
 
-                <Route path="/firstyearnotes" element={<FirstYearNotes/>}></Route> 
-                <Route path="/secondyearnotes" element={<SecondYearNotes/>}></Route>
-                <Route path="/thirdyearnotes" element={<ThirdYearNotes/>}></Route>
-                <Route path="/fourthyearnotes" element={<FourthYearNotes/>}></Route> 
+                <Route path="/firstyearnotes" element={
+                  <ProtectedRoute>
+                    <FirstYearNotes/>
+                  </ProtectedRoute>
+                }></Route> 
+                <Route path="/secondyearnotes" element={
+                  <ProtectedRoute>
+                    <SecondYearNotes/>
+                  </ProtectedRoute>
+                }></Route>
+                <Route path="/thirdyearnotes" element={
+                  <ProtectedRoute>
+                    <ThirdYearNotes/>
+                  </ProtectedRoute>
+                }></Route>
+                <Route path="/fourthyearnotes" element={
+                  <ProtectedRoute>
+                    <FourthYearNotes/>
+                  </ProtectedRoute>
+                }></Route> 
             <Route path="/recycle" element={<RecycleaPage />}></Route>
             <Route path="/project" element={<ProjectPage />}></Route>
 
@@ -177,13 +224,13 @@ createRoot(document.getElementById('root')).render(
               element={<PrinterDashboard />}
             />
             <Route
-              path="/printed-orders"
+              path="/printed-orders/:semester"
               element={<PrintedOrders />}
             />
             <Route
               path="/delivery-dash"
               element={
-                <PrivateRoute allowedRoles={['delivery']}>
+                <PrivateRoute allowedRoles={['delivery','admin']}>
                   <DeliveryDashboard />
                 </PrivateRoute>
               }

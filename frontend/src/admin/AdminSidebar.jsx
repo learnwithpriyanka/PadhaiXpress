@@ -6,7 +6,10 @@ const links = [
   { to: '/admin-dashboard/product-manager', label: 'Products' },
   { to: '/admin-dashboard/coupons', label: 'Coupons' },
   { to: '/admin-dashboard/custom-workbooks', label: 'Custom Workbooks' },
+  { to: '/admin-dashboard/delivered-orders/odd', label: 'Delivered (Odd Sem)' },
+  { to: '/admin-dashboard/delivered-orders/even', label: 'Delivered (Even Sem)' },
   { to: '/admin-dashboard/notes-manager', label: 'NotesManager' },
+  { to: '/admin-dashboard/issues', label: 'Order Issues' },
 ];
 
 export default function AdminSidebar() {

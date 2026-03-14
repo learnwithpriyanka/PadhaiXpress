@@ -1,19 +1,19 @@
-// frontend/src/admin/AdminDashboard.jsx
+// // frontend/src/admin/AdminDashboard.jsx
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { Link,useNavigate } from 'react-router-dom';
 import OrderStatusProgressBar from '../component/OrderStatusProgressBar';
-import { Calendar, Package, Eye, Trash2, Clock, IndianRupee, ShoppingCart } from 'lucide-react';
+import { Calendar, Package, Eye, Trash2, Clock, IndianRupee, ShoppingCart, CheckCircle } from 'lucide-react';
 import styles from './AdminDashboard.module.css';
 
 import ProductManager from './ProductManager';
 import AdminSidebar from './AdminSidebar';
+import OrderControl from './OrderControl';
 
 const statusOptions = [
   'placed',
   'printed',
-  'out-for-delivery',
-  'delivered'
+  'out-for-delivery'
 ];
 
 const AdminDashboard = () => {
@@ -35,6 +35,7 @@ const AdminDashboard = () => {
     paymentMethod: '',
     status: '',
     product: '',
+    addressType: '', // New filter for address type
   });
   const [filteredOrders, setFilteredOrders] = useState([]);
 
@@ -52,6 +53,19 @@ const AdminDashboard = () => {
     setFilters(prev => ({ ...prev, [name]: value }));
   };
 
+  // Helper function to check if an address is K L University
+  const isKLUniversityAddress = (address) => {
+    if (!address) return false;
+    const addressLower = address.toLowerCase();
+    return addressLower.includes('k l university') || 
+           addressLower.includes('klu') ||  
+           addressLower.includes('k.l university') ||
+           addressLower.includes('kl university') ||
+           addressLower.includes('kl') ||
+           addressLower.includes('kluniversity') ||
+           addressLower.includes('klef');
+  };
+
   const applyFilters = () => {
     let updatedOrders = [...orders];
 
@@ -66,11 +80,27 @@ const AdminDashboard = () => {
     }
     if (filters.status) {
       updatedOrders = updatedOrders.filter(order => order.status === filters.status);
+    } else {
+      // Default: exclude delivered orders if no specific status filter is applied
+      // The user requested: "i want all status order showing except delivered"
+      updatedOrders = updatedOrders.filter(order => order.status !== 'delivered');
     }
     if (filters.product) {
       updatedOrders = updatedOrders.filter(order => 
         order.order_items.some(item => item.product.name.toLowerCase().includes(filters.product.toLowerCase()))
       );
+    }
+    // Address type filter
+    if (filters.addressType) {
+      updatedOrders = updatedOrders.filter(order => {
+        const isKLAddress = isKLUniversityAddress(order.address);
+        if (filters.addressType === 'klu') {
+          return isKLAddress;
+        } else if (filters.addressType === 'other') {
+          return !isKLAddress;
+        }
+        return true;
+      });
     }
 
     setFilteredOrders(updatedOrders);
@@ -83,6 +113,7 @@ const AdminDashboard = () => {
       paymentMethod: '',
       status: '',
       product: '',
+      addressType: '', // Reset address filter
     });
   };
 
@@ -278,9 +309,9 @@ const AdminDashboard = () => {
     const pages = Number(item.product?.pages) || 0;
     const doublePrice = perPagePrice * pages;
     if (item.page_type === 'single') {
-      return (doublePrice * 1.1)+60;
+      return (doublePrice * 1.30)+70;
     }
-    return (doublePrice * .66)+60;
+    return (doublePrice * .75)+70;
   };
 
   if (loading) {
@@ -344,6 +375,10 @@ const AdminDashboard = () => {
         </div>
       </div>
 
+      <div style={{ padding: '0 24px' }}>
+        <OrderControl />
+      </div>
+
       {/* Filter Section */}
       <div className={styles.filterContainer}>
         <div className={styles.filterGroup}>
@@ -366,6 +401,14 @@ const AdminDashboard = () => {
           <select name="status" value={filters.status} onChange={handleFilterChange} className={styles.filterSelect}>
             <option value="">All</option>
             {statusOptions.map(status => <option key={status} value={status}>{status}</option>)}
+          </select>
+        </div>
+        <div className={styles.filterGroup}>
+          <label>Address Type</label>
+          <select name="addressType" value={filters.addressType} onChange={handleFilterChange} className={styles.filterSelect}>
+            <option value="">All Addresses</option>
+            <option value="klu">K L University</option>
+            <option value="other">Other Addresses</option>
           </select>
         </div>
         <div className={styles.filterGroup}>
@@ -451,7 +494,9 @@ const AdminDashboard = () => {
                     left: '0',
                     width: '4px',
                     height: '100%',
-                    background: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)'
+                    background: isKLUniversityAddress(order.address) ? 
+                      'linear-gradient(135deg, #059669 0%, #047857 100%)' : 
+                      'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)'
                   }}></div>
                   <div style={{
                     display: 'flex',
@@ -459,7 +504,9 @@ const AdminDashboard = () => {
                     gap: '12px'
                   }}>
                     <div style={{
-                      background: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+                      background: isKLUniversityAddress(order.address) ? 
+                        'linear-gradient(135deg, #059669 0%, #047857 100%)' : 
+                        'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
                       color: 'white',
                       width: '32px',
                       height: '32px',
@@ -468,7 +515,9 @@ const AdminDashboard = () => {
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
-                      boxShadow: '0 2px 8px rgba(234, 88, 12, 0.3)'
+                      boxShadow: isKLUniversityAddress(order.address) ? 
+                        '0 2px 8px rgba(5, 150, 105, 0.3)' : 
+                        '0 2px 8px rgba(234, 88, 12, 0.3)'
                     }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
@@ -487,6 +536,18 @@ const AdminDashboard = () => {
                       }}>
                         <span>📍</span>
                         Delivery Address
+                        {isKLUniversityAddress(order.address) && (
+                          <span style={{
+                            background: '#10b981',
+                            color: 'white',
+                            fontSize: '0.75rem',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            fontWeight: '500'
+                          }}>
+                            KL University
+                          </span>
+                        )}
                       </div>
                       <div style={{
                         fontSize: '0.875rem',
@@ -560,41 +621,37 @@ const AdminDashboard = () => {
                     className={styles.deliveryInput}
                   />
                 </div>
-                <button 
-                  onClick={() => {
-                    console.log('Delete button clicked for order:', order.id);
-                    if (window.confirm(`Delete Order #${order.id}?`)) {
-                        deleteOrder(order.id);
-                    }
-                  }} 
-                  className={styles.deleteBtn}
-                  disabled={deletingOrderId === order.id}
-                  style={{
-                    opacity: deletingOrderId === order.id ? 0.6 : 1,
-                    cursor: deletingOrderId === order.id ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {deletingOrderId === order.id ? (
-                    <>
-                      <div style={{
-                        width: 16,
-                        height: 16,
-                        border: '2px solid #fff',
-                        borderTop: '2px solid transparent',
-                        borderRadius: '50%',
-                        animation: 'spin 1s linear infinite',
-                        display: 'inline-block',
-                        marginRight: 6
-                      }}></div>
-                      Deleting...
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 style={{width:18,height:18,marginRight:6,verticalAlign:'middle'}} /> 
-                      Delete Order
-                    </>
-                  )}
-                </button>
+                <div style={{display: 'flex', gap: '12px'}}>
+                  <button 
+                    onClick={() => {
+                      if (window.confirm(`Mark Order #${order.id} as Delivered?`)) {
+                        updateOrder(order.id, { 
+                          status: 'delivered',
+                          delivered_at: new Date().toISOString() 
+                        });
+                      }
+                    }}
+                    style={{
+                      backgroundColor: '#10b981',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '8px',
+                      padding: '10px 22px',
+                      fontSize: '1rem',
+                      fontWeight: '500',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      transition: 'background 0.2s'
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#059669'}
+                    onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#10b981'}
+                  >
+                    <CheckCircle style={{width:18,height:18}} /> 
+                    Mark Delivered
+                  </button>
+                </div>
               </div>
             </div>
           ))

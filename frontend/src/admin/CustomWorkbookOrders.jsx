@@ -102,6 +102,30 @@ const CustomWorkbookOrders = () => {
         return statusInfo || { label: status, color: '#999' };
     };
 
+    // Helper to get signed URL for PDF (same behavior as PrinterDashboard)
+    const getSignedPdfUrl = async (pdfUrl) => {
+        try {
+            const url = new URL(pdfUrl);
+            const pathParts = url.pathname.split('/');
+            const objectIdx = pathParts.findIndex(p => p === 'object');
+            const bucket = pathParts[objectIdx + 1];
+            const filePath = pathParts.slice(objectIdx + 2).join('/');
+            if (!bucket || !filePath) {
+                alert('Could not extract bucket or file path for PDF.');
+                return pdfUrl;
+            }
+            const { data, error } = await supabase.storage.from(bucket).createSignedUrl(filePath, 60);
+            if (error || !data?.signedUrl) {
+                alert('Could not generate signed URL for PDF.');
+                return pdfUrl;
+            }
+            return data.signedUrl;
+        } catch (e) {
+            alert('Error preparing PDF download: ' + e.message);
+            return pdfUrl;
+        }
+    };
+
     // Filter orders based on search term
     const filteredOrders = orders.filter(order =>
         order.delivery_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -396,20 +420,84 @@ const CustomWorkbookOrders = () => {
                                 </div>
 
                                 {/* File Section */}
-                                <div className="info-section file-section">
+                                {/* <div className="info-section file-section">
                                     <div className="section-header">
                                         <FileText className="section-icon" />
                                         <h3 className="section-title">Workbook File</h3>
                                     </div>
-                                    <a 
-                                        href={selectedOrder.pdf_file_url} 
-                                        target="_blank" 
-                                        rel="noopener noreferrer"
+                                    <button 
+                                        type="button"
                                         className="download-btn"
+                                        onClick={async () => {
+                                            try {
+                                                if (!selectedOrder?.pdf_file_url) return;
+                                                // pdf_file_url can be a JSON array string or a single URL string
+                                                let urls = [];
+                                                const raw = selectedOrder.pdf_file_url;
+                                                if (typeof raw === 'string') {
+                                                    try {
+                                                        const parsed = JSON.parse(raw);
+                                                        if (Array.isArray(parsed)) urls = parsed.filter(Boolean);
+                                                        else if (parsed) urls = [parsed];
+                                                    } catch {
+                                                        // Not JSON, treat as single URL
+                                                        urls = [raw];
+                                                    }
+                                                } else if (Array.isArray(raw)) {
+                                                    urls = raw.filter(Boolean);
+                                                }
+                                                if (!urls.length) return;
+                                                const signed = await Promise.all(urls.map(u => getSignedPdfUrl(u)));
+                                                signed.filter(Boolean).forEach(u => window.open(u, '_blank'));
+                                            } catch (e) {
+                                                alert('Error preparing PDF download: ' + e.message);
+                                            }
+                                        }}
                                     >
                                         <FileText className="download-icon" />
                                         View/Download PDF
-                                    </a>
+                                    </button>
+                                </div> */}
+                                <div className="info-section file-section">
+                                    <div className="section-header">
+                                        <FileText className="section-icon" />
+                                        <h3 className="section-title">Workbook File(s)</h3>
+                                    </div>
+
+                                    {(() => {
+                                        let fileUrls = [];
+                                        try {
+                                            // Try parsing JSON array
+                                            fileUrls = Array.isArray(selectedOrder.pdf_file_url)
+                                                ? selectedOrder.pdf_file_url
+                                                : JSON.parse(selectedOrder.pdf_file_url);
+                                        } catch {
+                                            // Fallback single file
+                                            fileUrls = [selectedOrder.pdf_file_url];
+                                        }
+
+                                        return (
+                                            <div className="file-links-grid">
+                                                {fileUrls.map((url, index) => {
+                                                    // Extract filename from URL
+                                                    const fileName = decodeURIComponent(url.split('/').pop());
+
+                                                    return (
+                                                        <a
+                                                            key={index}
+                                                            href={url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="download-btn"
+                                                        >
+                                                            <FileText className="download-icon" />
+                                                            {fileName}
+                                                        </a>
+                                                    );
+                                                })}
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
 
                                 {/* Status Update Section */}
