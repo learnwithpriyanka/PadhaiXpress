@@ -42,19 +42,56 @@ const PrinterDashboard = () => {
         .select('*, order_items(*, product:product_id(*))')
         .eq('status', 'placed');
       if (placedError) throw placedError;
-      setRawActiveOrders(placedOrders || []);
 
       const { data: printed, error: printedError } = await supabase
         .from('orders')
         .select('*, order_items(*, product:product_id(*))')
-        .eq('status', 'printed')
+        .in('status', ['printed', 'out-for-delivery', 'out for delivery', 'delivered'])
         .order('created_at', { ascending: false });
       if (printedError) throw printedError;
-      setRawPrintedOrders(printed || []);
+
+      const enrichOrders = async (orderList) => {
+        const rawList = orderList || [];
+        const productIds = [];
+        rawList.forEach(order => {
+          (order.order_items || []).forEach(item => {
+            if (item.product_id && (!item.product || typeof item.product !== 'object') && !productIds.includes(item.product_id)) {
+              productIds.push(item.product_id);
+            }
+          });
+        });
+
+        let productsMap = {};
+        if (productIds.length > 0) {
+          const { data: productsData } = await supabase
+            .from('products')
+            .select('*')
+            .in('id', productIds);
+          if (productsData) {
+            productsData.forEach(p => {
+              productsMap[p.id] = p;
+            });
+          }
+        }
+
+        return rawList.map(order => ({
+          ...order,
+          order_items: (order.order_items || []).map(item => ({
+            ...item,
+            product: item.product || productsMap[item.product_id] || null
+          }))
+        }));
+      };
+
+      const enrichedActive = await enrichOrders(placedOrders);
+      const enrichedPrinted = await enrichOrders(printed);
+
+      setRawActiveOrders(enrichedActive);
+      setRawPrintedOrders(enrichedPrinted);
 
       // Initialize checked items for active orders
       const initialChecked = {};
-      (placedOrders || []).forEach(order => {
+      enrichedActive.forEach(order => {
         initialChecked[order.id] = new Set();
       });
       setCheckedItems(initialChecked);
@@ -139,12 +176,42 @@ const PrinterDashboard = () => {
     });
   }, [printedOrders, filter]);
 
+  const perBookPrinterCost = (pages, pageType) => {
+    const pageCount = Number(pages) || 0;
+    const rate = pageType === 'single' ? 0.85 : 0.43;
+    return pageCount * rate + 53;
+  };
+
   const printedStats = useMemo(() => {
-    const totalOrders = filteredPrintedOrders.length;
-    const totalBooks = filteredPrintedOrders.reduce((sum, order) =>
-      sum + order.order_items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
-    const totalPrice = filteredPrintedOrders.reduce((sum, order) => sum + order.total_price, 0);
-    return { totalOrders, totalBooks, totalPrice };
+    return filteredPrintedOrders.reduce(
+      (acc, order) => {
+        let items = Array.isArray(order.order_items) ? order.order_items : [];
+        let validItems = items.filter(it => it && (it.product_id || it.product || it.quantity || it.pages));
+
+        let orderBooks = 0;
+        let orderPayout = 0;
+
+        if (validItems.length === 0) {
+          orderBooks = Math.max(1, Number(order.quantity || order.book_count || order.total_books || order.item_count) || 1);
+          const pages = Number(order.pages || order.total_pages || order.page_count) || 0;
+          const pageType = order.page_type || order.print_type || 'double';
+          orderPayout = perBookPrinterCost(pages, pageType) * orderBooks;
+        } else {
+          orderBooks = validItems.reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0);
+          orderPayout = validItems.reduce((sum, item) => {
+            const qty = Math.max(1, Number(item.quantity) || 1);
+            const pages = Number(item.product?.pages || item.pages || item.page_count || 0);
+            return sum + (perBookPrinterCost(pages, item.page_type) * qty);
+          }, 0);
+        }
+
+        acc.totalOrders += 1;
+        acc.totalBooks += orderBooks;
+        acc.totalPayout += orderPayout;
+        return acc;
+      },
+      { totalOrders: 0, totalBooks: 0, totalPayout: 0 }
+    );
   }, [filteredPrintedOrders]);
 
   const consolidatedByDate = useMemo(() => {
@@ -626,6 +693,10 @@ const PrinterDashboard = () => {
           <div style={styles.statBox}>
             <div style={styles.statValue}>{printedStats.totalBooks}</div>
             <div style={styles.statLabel}>Total Books</div>
+          </div>
+          <div style={styles.statBox}>
+            <div style={styles.statValue}>₹{printedStats.totalPayout.toFixed(2)}</div>
+            <div style={styles.statLabel}>Total Printer Payout</div>
           </div>
         </div>
         {filteredPrintedOrders.length === 0 ? (

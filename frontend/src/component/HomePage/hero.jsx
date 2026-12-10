@@ -1,45 +1,130 @@
-import React from 'react'
-import './homepage.css'
-import { Link } from 'react-router-dom'
+import React from 'react';
+import './homepage.css';
+import { Link } from 'react-router-dom';
+import { 
+  Sparkles, 
+  BookOpen, 
+  Printer, 
+  RefreshCw, 
+  FileText, 
+  ArrowRight 
+} from 'lucide-react';
 
 function Hero() {
-    return ( 
-        <>
-       
-        <div className='cards-containar'>
+  return (
+    <section className="services-section-wrapper">
+      {/* Section Header */}
+      <div className="services-header-box">
+        <div className="services-badge">
+          <Sparkles size={14} className="badge-sparkle-icon" />
+          <span>Our Services</span>
+        </div>
+        <h2 className="services-main-heading">Everything You Need in One Place</h2>
+        <p className="services-sub-description">
+          Access official course workbooks, order custom PDF prints, recycle old books responsibly, and download verified study notes—all from one platform.
+        </p>
+      </div>
 
-        <Link to='/workbook' className='card'>
-                <img src='media/image/klimage.png ' alt='img' className='card-img'></img>
-                <h2 className='card-title'>LAB WORKBOOK</h2>
-                <h3 className='card-info'> <i className="fa-solid fa-arrow-right-long"></i></h3>
-            </Link>
+      {/* 4-Column Responsive Services Grid */}
+      <div className="services-grid-container">
+        {/* Card 1: Lab Workbook */}
+        <Link to="/workbook" className="service-card-item">
+          <div className="card-image-box">
+            <img src="media/image/klimage.png" alt="Lab Workbook" className="service-img" />
+          </div>
 
-            <Link to='/project' className='card'>
-                <img src='media/image/print.png' alt='img' className='card-img'></img>
-                <h2 className='card-title'>Print Your Project</h2>
-                <h3 className='card-info'><i className="fa-solid fa-arrow-right-long"></i></h3>
-            </Link>
+          <div className="card-content-body">
+            <div className="card-icon-badge">
+              <BookOpen size={24} />
+            </div>
+            <div className="card-info-stack">
+              <h3 className="service-title">Lab Workbook</h3>
+              <p className="service-desc">Official university course workbooks.</p>
+            </div>
+          </div>
 
-            <Link to='/recycle' className='card'>
-                <img src='media/image/recycle.jpg' alt='img' className='card-img'></img>
-                <h2 className='card-title'style={{marginTop:"-15px"}} >Recycle</h2>
-                <h3 className='card-info'><i className="fa-solid fa-arrow-right-long"></i></h3>
-            </Link>
-
-        
-         <Link to='/notes' className='card'>
-                <img  src='media/image/note.png' alt='img' className='card-img'></img>
-                {/* <h2 className='card-title'>Notes</h2> */}
-                <h3 className='card-info' style={{marginTop:"0"}}><i className="fa-solid fa-arrow-right-long"></i></h3>
+          <div className="card-action-bar">
+            <span className="explore-pill-btn">
+              <span>Explore</span>
+              <ArrowRight size={16} className="btn-arrow-icon" />
+            </span>
+          </div>
         </Link>
 
-            
-            
-        </div>
-        </> 
+        {/* Card 2: Print Your Project */}
+        <Link to="/project" className="service-card-item">
+          <div className="card-image-box">
+            <img src="media/image/print.png" alt="Print Your Project" className="service-img" />
+          </div>
 
-    
-    );
+          <div className="card-content-body">
+            <div className="card-icon-badge">
+              <Printer size={24} />
+            </div>
+            <div className="card-info-stack">
+              <h3 className="service-title">Print Your Project</h3>
+              <p className="service-desc">High-quality document & project printing.</p>
+            </div>
+          </div>
+
+          <div className="card-action-bar">
+            <span className="explore-pill-btn">
+              <span>Explore</span>
+              <ArrowRight size={16} className="btn-arrow-icon" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Card 3: Recycle */}
+        <Link to="/recycle" className="service-card-item">
+          <div className="card-image-box">
+            <img src="media/image/recycle.jpg" alt="Recycle Books" className="service-img" />
+          </div>
+
+          <div className="card-content-body">
+            <div className="card-icon-badge">
+              <RefreshCw size={24} />
+            </div>
+            <div className="card-info-stack">
+              <h3 className="service-title">Recycle</h3>
+              <p className="service-desc">Recycle old books & earn rewards responsibly.</p>
+            </div>
+          </div>
+
+          <div className="card-action-bar">
+            <span className="explore-pill-btn">
+              <span>Explore</span>
+              <ArrowRight size={16} className="btn-arrow-icon" />
+            </span>
+          </div>
+        </Link>
+
+        {/* Card 4: Notes */}
+        <Link to="/notes" className="service-card-item">
+          <div className="card-image-box">
+            <img src="media/image/note.png" alt="Study Notes" className="service-img" />
+          </div>
+
+          <div className="card-content-body">
+            <div className="card-icon-badge">
+              <FileText size={24} />
+            </div>
+            <div className="card-info-stack">
+              <h3 className="service-title">Notes</h3>
+              <p className="service-desc">Download notes & verified study resources.</p>
+            </div>
+          </div>
+
+          <div className="card-action-bar">
+            <span className="explore-pill-btn">
+              <span>Explore</span>
+              <ArrowRight size={16} className="btn-arrow-icon" />
+            </span>
+          </div>
+        </Link>
+      </div>
+    </section>
+  );
 }
 
 export default Hero;

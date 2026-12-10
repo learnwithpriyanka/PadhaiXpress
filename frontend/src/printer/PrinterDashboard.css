@@ -4,9 +4,12 @@
   max-width: 1100px;
   margin: 40px auto 0 auto;
   padding: 24px;
-  background: #f8fafc;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(234, 88, 12, 0.12);
   border-radius: 18px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.05);
   font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
 }
 
@@ -36,7 +39,9 @@
 }
 
 .printer-order-card {
-  background: #fff;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 14px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.08);
   padding: 28px 24px 20px 24px;

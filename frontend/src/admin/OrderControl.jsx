@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import styles from './OrderControl.module.css';
-import { Clock, Power, MessageSquare, Globe } from 'lucide-react';
+import { Clock, Power, MessageSquare, Globe, CheckCircle2, AlertCircle } from 'lucide-react';
 
 const OrderControl = () => {
   const [settings, setSettings] = useState({
@@ -78,7 +78,7 @@ const OrderControl = () => {
 
       if (error) throw error;
 
-      setStatus({ type: 'success', message: 'Settings saved successfully' });
+      setStatus({ type: 'success', message: 'Order intake settings saved successfully!' });
       setTimeout(() => setStatus({ type: '', message: '' }), 3000);
     } catch (err) {
       console.error('Save settings error:', err);
@@ -100,17 +100,21 @@ const OrderControl = () => {
 
   return (
     <div className={styles.container}>
-      <h2 className={styles.title}>
-        <Clock size={24} /> Order Acceptance Control
-      </h2>
+      <div className={styles.title}>
+        <div className={styles.titleGroup}>
+          <Power size={22} color="#6366f1" />
+          <span>Order Intake Control</span>
+        </div>
+
+        <span className={`${styles.statusHeaderBadge} ${settings.orders_enabled ? styles.active : styles.closed}`}>
+          {settings.orders_enabled ? '🟢 ACCEPTING ORDERS' : '🔴 ORDERS CLOSED'}
+        </span>
+      </div>
 
       <div className={styles.grid}>
         <div className={styles.formGroup}>
-          <label>Order Intake Status</label>
+          <label>Order Intake Switch</label>
           <div className={styles.toggleContainer}>
-            <span style={{ color: settings.orders_enabled ? '#059669' : '#dc2626', fontWeight: 600 }}>
-              {settings.orders_enabled ? 'ENABLED' : 'DISABLED'}
-            </span>
             <label className={styles.switch}>
               <input
                 type="checkbox"
@@ -120,11 +124,14 @@ const OrderControl = () => {
               />
               <span className={styles.slider}></span>
             </label>
+            <span style={{ color: settings.orders_enabled ? '#10b981' : '#ef4444', fontWeight: 800, fontSize: '0.9rem' }}>
+              {settings.orders_enabled ? 'Enabled' : 'Disabled'}
+            </span>
           </div>
         </div>
 
         <div className={styles.formGroup}>
-          <label><Globe size={16} inline /> Timezone</label>
+          <label><Globe size={16} /> Operating Timezone</label>
           <select 
             name="timezone" 
             value={settings.timezone} 
@@ -132,14 +139,12 @@ const OrderControl = () => {
             className={styles.select}
           >
             <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
-            <option value="UTC">UTC</option>
+            <option value="UTC">UTC (Coordinated Universal Time)</option>
           </select>
         </div>
-      </div>
 
-      <div className={styles.grid}>
         <div className={styles.formGroup}>
-          <label><Clock size={16} inline /> Daily Start Time</label>
+          <label><Clock size={16} /> Daily Start Time</label>
           <input
             type="time"
             name="start_time"
@@ -150,7 +155,7 @@ const OrderControl = () => {
         </div>
 
         <div className={styles.formGroup}>
-          <label><Clock size={16} inline /> Daily End Time</label>
+          <label><Clock size={16} /> Daily End Time</label>
           <input
             type="time"
             name="end_time"
@@ -161,14 +166,17 @@ const OrderControl = () => {
         </div>
       </div>
 
-      <div className={styles.formGroup} style={{ marginTop: '20px' }}>
-        <label><MessageSquare size={16} inline /> Pause Message (Shown to users when orders are disabled)</label>
+      <div className={styles.formGroup} style={{ marginTop: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label><MessageSquare size={16} /> Pause Notice Message (Displayed to users when intake is paused)</label>
+          <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{(settings.pause_message || '').length} characters</span>
+        </div>
         <textarea
           name="pause_message"
           value={settings.pause_message}
           onChange={handleChange}
           className={styles.textarea}
-          placeholder="Enter message to display when ordering is disabled..."
+          placeholder="Enter custom pause message displayed on frontend..."
         />
       </div>
 
@@ -178,13 +186,14 @@ const OrderControl = () => {
           disabled={saving}
           className={styles.saveButton}
         >
-          {saving ? 'Saving...' : 'Save Settings'}
+          {saving ? 'Saving Changes...' : 'Save Intake Settings'}
         </button>
       </div>
 
       {status.message && (
         <div className={`${styles.statusMessage} ${styles[status.type]}`}>
-          {status.message}
+          {status.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
+          <span>{status.message}</span>
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation } from 'react-router-dom';
 import SEOHead from './SEOHead';
 import { getPageSEOData } from '../../utils/sitemapGenerator';
+import GlobalBackground from '../GlobalBackground';
 
 const SEOWrapper = ({ children }) => {
   const location = useLocation();
@@ -16,9 +17,10 @@ const SEOWrapper = ({ children }) => {
         canonicalUrl={seoData.canonicalUrl}
         structuredData={seoData.structuredData}
       />
+      <GlobalBackground />
       {children}
     </>
   );
 };
 
-export default SEOWrapper; 
+export default SEOWrapper;

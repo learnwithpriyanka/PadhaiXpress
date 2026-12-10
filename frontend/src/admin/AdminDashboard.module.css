@@ -1,164 +1,349 @@
+/* Modern SaaS AdminDashboard.module.css */
+
 .adminDashboard {
   min-height: 100vh;
-  background: #f7f7fa;
+  background-color: #f8fafc;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #0f172a;
   width: 100%;
-  overflow-x: hidden;
 }
 
-/* Add spin animation for loading states */
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
+/* Header Hero Banner & Stat Cards */
 .header {
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-  border-bottom: 1px solid #e5e7eb;
-  padding: 32px 0 16px 0;
-  margin-bottom: 32px;
-  width: 100%;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #334155 100%);
+  border-radius: 20px;
+  padding: 2rem;
+  color: #ffffff;
+  margin-bottom: 2rem;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15);
+  position: relative;
+  overflow: hidden;
 }
 
 .headerContent {
-  max-width: 1200px;
-  margin: 0 auto;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.headerTop {
+  display: flex;
   align-items: center;
-  padding: 0 24px;
-  width: 100%;
-  box-sizing: border-box;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.titleIconBox {
+  width: 50px;
+  height: 50px;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #818cf8;
 }
 
 .title {
-  font-size: 2rem;
-  font-weight: bold;
-  color: #22223b;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #f8fafc;
+  margin: 0;
+  letter-spacing: -0.02em;
 }
 
 .subtitle {
-  color: #666;
-  font-size: 1rem;
-  margin-top: 4px;
+  font-size: 0.88rem;
+  color: #94a3b8;
+  margin-top: 2px;
 }
 
-.totalOrders {
-  background: #e0e7ff;
-  color: #3730a3;
-  padding: 8px 24px;
-  border-radius: 8px;
-  font-weight: 500;
-  font-size: 1rem;
+.pmNavBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
 }
 
-.mainContent {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px 48px 24px;
+.pmNavBtn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+/* Stat Grid */
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.statCard {
+  background: rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: transform 0.2s ease;
+}
+
+.statCard:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.statIcon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.statIcon.indigo { background: rgba(99, 102, 241, 0.25); color: #818cf8; }
+.statIcon.emerald { background: rgba(16, 185, 129, 0.25); color: #34d399; }
+.statIcon.amber { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
+.statIcon.purple { background: rgba(168, 85, 247, 0.25); color: #c084fc; }
+
+.statValue {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.statLabel {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+
+/* Filter Card Panel */
+.filterContainer {
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+}
+
+.filterHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.filterHeaderTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.25rem;
+}
+
+.filterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.filterGroup label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filterInput, .filterSelect {
   width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  background: #f8fafc;
+  color: #0f172a;
+  outline: none;
+  transition: all 0.2s ease;
   box-sizing: border-box;
 }
 
+.filterInput:focus, .filterSelect:focus {
+  border-color: #6366f1;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.dateInputs {
+  display: flex;
+  gap: 8px;
+}
+
+.resetButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.resetButton:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Order Card Glassmorphic */
 .orderCard {
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-  border: 1px solid #e5e7eb;
-  margin-bottom: 32px;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  margin-bottom: 2rem;
   overflow: hidden;
-  transition: box-shadow 0.2s;
-  width: 100%;
-  box-sizing: border-box;
+  transition: all 0.25s ease;
 }
 
 .orderCard:hover {
-  box-shadow: 0 4px 16px rgba(0,0,0,0.10);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  border-color: #cbd5e1;
 }
 
 .orderHeader {
-  background: #f3f4f6;
-  padding: 24px;
-  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  width: 100%;
-  box-sizing: border-box;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .orderMeta {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   flex: 1;
-  min-width: 0;
+  min-width: 240px;
+}
+
+.orderIdRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .orderId {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #22223b;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
 }
 
 .orderInfo {
-  color: #555;
-  font-size: 0.98rem;
   display: flex;
-  gap: 24px;
+  align-items: center;
+  gap: 16px;
   flex-wrap: wrap;
+  font-size: 0.88rem;
+  color: #64748b;
+  font-weight: 600;
 }
 
 .statusBadge {
-  display: inline-block;
-  padding: 6px 18px;
-  border-radius: 16px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  background: #e0e7ff;
-  color: #3730a3;
-  text-transform: capitalize;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
 }
 
-.statusBadge.placed { background: #e0e7ff; color: #3730a3; }
-.statusBadge.printed { background: #fef9c3; color: #b45309; }
-.statusBadge.outForDelivery { background: #ede9fe; color: #7c3aed; }
-.statusBadge.delivered { background: #dcfce7; color: #166534; }
+.statusBadge.placed { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+.statusBadge.printed { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+.statusBadge.outForDelivery { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+.statusBadge.delivered { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
 
 .viewDetailsBtn {
-  background: #2563eb;
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 10px 22px;
-  font-size: 1rem;
-  font-weight: 500;
+  border-radius: 12px;
+  padding: 8px 18px;
+  font-size: 0.88rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s;
-  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  transition: all 0.2s ease;
 }
 
 .viewDetailsBtn:hover {
-  background: #1d4ed8;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
 }
 
 .progressBarSection {
-  padding: 16px 24px 0 24px;
-  width: 100%;
-  box-sizing: border-box;
+  padding: 1.25rem 1.5rem 0.5rem 1.5rem;
 }
 
 .productList {
-  padding: 24px;
-  width: 100%;
-  box-sizing: border-box;
+  padding: 1.25rem 1.5rem;
 }
 
 .productListTitle {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #22223b;
-  margin-bottom: 16px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 1rem;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -167,28 +352,31 @@
 .productsGrid {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  width: 100%;
+  gap: 12px;
 }
 
 .productCard {
   display: flex;
   align-items: center;
-  background: #f9fafb;
-  border-radius: 10px;
-  padding: 16px;
-  gap: 18px;
-  border: 1px solid #e5e7eb;
-  width: 100%;
-  box-sizing: border-box;
+  background: #f8fafc;
+  border-radius: 14px;
+  padding: 14px;
+  gap: 14px;
+  border: 1px solid #e2e8f0;
+  transition: all 0.2s ease;
+}
+
+.productCard:hover {
+  border-color: #cbd5e1;
+  background: #ffffff;
 }
 
 .productImage {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
   flex-shrink: 0;
 }
 
@@ -198,875 +386,129 @@
 }
 
 .productName {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #22223b;
-  margin-bottom: 4px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .productMeta {
-  color: #555;
-  font-size: 0.97rem;
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 14px;
   flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.productQtyStack {
+  text-align: right;
 }
 
 .productQty {
-  font-size: 0.97rem;
-  color: #22223b;
-  font-weight: 500;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #64748b;
 }
 
 .productTotal {
-  font-size: 0.97rem;
-  color: #2563eb;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #059669;
 }
 
 .orderActions {
-  background: #f3f4f6;
-  border-top: 1px solid #e5e7eb;
-  padding: 18px 24px;
+  background: #f8fafc;
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  width: 100%;
-  box-sizing: border-box;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .actionGroup {
   display: flex;
-  gap: 18px;
   align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
-.statusSelect {
-  padding: 8px 16px;
-  border-radius: 6px;
+.actionGroup label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+}
+
+.statusSelect, .deliveryInput {
+  height: 40px;
+  padding: 0 12px;
   border: 1px solid #cbd5e1;
-  font-size: 1rem;
-  background: #fff;
-  color: #22223b;
-}
-
-.deliveryInput {
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  font-size: 1rem;
-  background: #fff;
-  color: #22223b;
-}
-
-.deleteBtn {
-  background: #ef4444;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 22px;
-  font-size: 1rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s;
-  white-space: nowrap;
-}
-
-.deleteBtn:hover {
-  background: #b91c1c;
-}
-
-/* /* Your existing CSS with responsive enhancements */
-/* Your existing CSS with responsive enhancements */
-
-.filterContainer {
-  background: #fff;
-  padding: 24px;
-  border-radius: 16px;
-  margin-bottom: 32px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 24px;
-  align-items: center;
-  overflow-x: auto;
-  max-width: 100%;
-}
-
-.filterGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.filterGroup label {
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.dateInputs {
-  display: flex;
-  gap: 8px;
-}
-
-.filterInput, .filterSelect {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  font-size: 1rem;
-  background: #f9fafb;
-  color: #22223b;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.filterInput:focus, .filterSelect:focus {
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: #ffffff;
+  color: #0f172a;
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
 }
 
-.filterActions {
-  display: flex;
-  align-items: flex-end;
-  height: 100%;
-}
-
-.resetButton {
-  background: #6b7280;
-  color: #fff;
+.btnDelivered {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #10b981;
+  color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 10px 22px;
-  font-size: 1rem;
-  font-weight: 500;
+  border-radius: 10px;
+  padding: 9px 20px;
+  font-size: 0.88rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.2s;
-  width: 100%;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  transition: all 0.2s ease;
 }
 
-.resetButton:hover {
-  background: #4b5563;
+.btnDelivered:hover {
+  background: #059669;
+  transform: translateY(-1px);
 }
 
-/* Responsive Media Queries */
-
-/* Large screens - prevent overflow */
-@media (min-width: 1200px) {
-  .filterContainer {
-    grid-template-columns: 2fr 1fr 1fr 2fr 1fr;
-    max-width: 100%;
-  }
+.btnDeleteOrder {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-/* Medium screens - 3 columns max */
-@media (max-width: 1199px) and (min-width: 769px) {
-  .filterContainer {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-  }
-  
-  .dateInputs {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
+.btnDeleteOrder:hover {
+  background: #dc2626;
+  color: #ffffff;
 }
 
-/* Tablet and smaller screens (768px and below) */
+/* Responsiveness */
 @media (max-width: 768px) {
-  .filterContainer {
-    padding: 20px;
-    gap: 20px;
-    grid-template-columns: 1fr 1fr;
-    margin-bottom: 24px;
-    overflow-x: visible;
-  }
-  
-  .dateInputs {
-    flex-direction: column;
-    gap: 12px;
-  }
-  
-  .filterInput, .filterSelect {
-    font-size: 0.95rem;
-    padding: 12px 14px;
-  }
-  
-  .resetButton {
-    padding: 12px 20px;
-    font-size: 0.95rem;
-  }
-}
-
-/* Mobile phones (480px and below) */
-@media (max-width: 480px) {
-  .filterContainer {
-    padding: 16px;
-    gap: 16px;
-    grid-template-columns: 1fr;
-    border-radius: 12px;
-    margin-bottom: 20px;
-  }
-  
-  .filterGroup label {
-    font-size: 0.9rem;
-  }
-  
-  .dateInputs {
-    gap: 10px;
-  }
-  
-  .filterInput, .filterSelect {
-    padding: 11px 12px;
-    font-size: 0.9rem;
-  }
-  
-  .filterActions {
-    align-items: stretch;
-  }
-  
-  .resetButton {
-    padding: 11px 16px;
-    font-size: 0.9rem;
-  }
-}
-
-/* Very small mobile phones (360px and below) */
-@media (max-width: 360px) {
-  .filterContainer {
-    padding: 12px;
-    gap: 14px;
-    margin: 0 -8px 16px -8px;
-    border-radius: 8px;
-  }
-  
-  .filterGroup label {
-    font-size: 0.85rem;
-  }
-  
-  .filterInput, .filterSelect {
-    padding: 10px;
-    font-size: 0.85rem;
-  }
-  
-  .resetButton {
-    padding: 10px 14px;
-    font-size: 0.85rem;
-  }
-}
-/* Responsive Design - Desktop (1200px and above) */
-@media (min-width: 1200px) {
-  .headerContent, .mainContent {
-    max-width: 1400px;
-  }
-  
-  .orderCard {
-    margin-bottom: 40px;
-  }
-  
-  .productCard {
-    padding: 20px;
-    gap: 24px;
-  }
-  
-  .productImage {
-    width: 80px;
-    height: 80px;
-  }
-}
-
-/* Responsive Design - Laptop (1024px to 1199px) */
-@media (max-width: 1199px) and (min-width: 1024px) {
-  .headerContent, .mainContent {
-    padding: 0 20px;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 20px;
-  }
-  
-  .productMeta {
-    gap: 12px;
-  }
-}
-
-/* Responsive Design - Tablet (768px to 1023px) */
-@media (max-width: 1023px) and (min-width: 768px) {
-  .headerContent, .mainContent {
-    padding: 0 16px;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 16px;
-  }
-  
   .orderHeader {
     flex-direction: column;
     align-items: flex-start;
-    gap: 16px;
   }
-  
-  .viewDetailsBtn {
-    align-self: flex-end;
-  }
-  
+
   .orderActions {
     flex-direction: column;
-    gap: 16px;
     align-items: stretch;
   }
-  
+
   .actionGroup {
     flex-direction: column;
-    gap: 12px;
-  }
-  
-  .actionGroup > label {
-    font-weight: 500;
-    color: #374151;
-  }
-  
-  .statusSelect, .deliveryInput {
-    width: 100%;
-  }
-  
-  .deleteBtn {
-    width: 100%;
-  }
-  
-  .productMeta {
-    gap: 8px;
-    font-size: 0.9rem;
-  }
-}
-
-/* Responsive Design - Mobile Large (481px to 767px) */
-@media (max-width: 767px) and (min-width: 481px) {
-  .headerContent, .mainContent {
-    padding: 0 12px;
-  }
-  
-  .header {
-    padding: 20px 0 12px 0;
-    margin-bottom: 20px;
-  }
-  
-  .title {
-    font-size: 1.5rem;
-  }
-  
-  .subtitle {
-    font-size: 0.9rem;
-  }
-  
-  .totalOrders {
-    padding: 6px 16px;
-    font-size: 0.9rem;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 12px;
-  }
-  
-  .orderHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-  
-  .orderInfo {
-    gap: 16px;
-    font-size: 0.9rem;
-  }
-  
-  .viewDetailsBtn {
-    align-self: flex-end;
-    padding: 8px 16px;
-    font-size: 0.9rem;
-  }
-  
-  .orderActions {
-    flex-direction: column;
-    gap: 12px;
     align-items: stretch;
   }
-  
-  .actionGroup {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .actionGroup > label {
-    font-weight: 500;
-    color: #374151;
-    font-size: 0.9rem;
-  }
-  
-  .statusSelect, .deliveryInput {
-    width: 100%;
-    padding: 6px 12px;
-    font-size: 0.9rem;
-  }
-  
-  .deleteBtn {
-    width: 100%;
-    padding: 8px 16px;
-    font-size: 0.9rem;
-  }
-  
-  .productCard {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 12px;
-  }
-  
-  .productImage {
-    width: 60px;
-    height: 60px;
-  }
-  
-  .productMeta {
-    gap: 6px;
-    font-size: 0.85rem;
-  }
-  
-  .productQty, .productTotal {
-    font-size: 0.9rem;
-  }
 }
-
-/* Responsive Design - Mobile Medium (375px to 480px) - iPhone 14 Pro Max, etc. */
-@media (max-width: 480px) and (min-width: 375px) {
-  .headerContent, .mainContent {
-    padding: 0 12px;
-  }
-  
-  .header {
-    padding: 16px 0 8px 0;
-    margin-bottom: 16px;
-  }
-  
-  .headerContent {
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  
-  .title {
-    font-size: 1.4rem;
-  }
-  
-  .subtitle {
-    font-size: 0.9rem;
-  }
-  
-  .totalOrders {
-    padding: 6px 14px;
-    font-size: 0.9rem;
-    align-self: flex-end;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 12px;
-  }
-  
-  .orderHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-  
-  .orderId {
-    font-size: 1.1rem;
-  }
-  
-  .orderInfo {
-    gap: 10px;
-    font-size: 0.85rem;
-    flex-direction: column;
-  }
-  
-  .orderInfo span {
-    display: flex;
-    align-items: center;
-  }
-  
-  .viewDetailsBtn {
-    align-self: flex-end;
-    padding: 8px 14px;
-    font-size: 0.85rem;
-  }
-  
-  .orderActions {
-    flex-direction: column;
-    gap: 10px;
-    align-items: stretch;
-  }
-  
-  .actionGroup {
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .actionGroup > label {
-    font-weight: 500;
-    color: #374151;
-    font-size: 0.85rem;
-  }
-  
-  .statusSelect, .deliveryInput {
-    width: 100%;
-    padding: 6px 10px;
-    font-size: 0.85rem;
-  }
-  
-  .deleteBtn {
-    width: 100%;
-    padding: 8px 14px;
-    font-size: 0.85rem;
-  }
-  
-  .productCard {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 10px;
-  }
-  
-  .productImage {
-    width: 55px;
-    height: 55px;
-  }
-  
-  .productName {
-    font-size: 0.95rem;
-  }
-  
-  .productMeta {
-    gap: 6px;
-    font-size: 0.8rem;
-    flex-direction: column;
-  }
-  
-  .productQty, .productTotal {
-    font-size: 0.85rem;
-  }
-  
-  .productListTitle {
-    font-size: 1.05rem;
-  }
-  
-  .statusBadge {
-    padding: 5px 14px;
-    font-size: 0.85rem;
-  }
-}
-
-/* Responsive Design - Mobile Small (320px to 374px) */
-@media (max-width: 374px) and (min-width: 320px) {
-  .headerContent, .mainContent {
-    padding: 0 8px;
-  }
-  
-  .header {
-    padding: 16px 0 8px 0;
-    margin-bottom: 16px;
-  }
-  
-  .headerContent {
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  
-  .title {
-    font-size: 1.25rem;
-  }
-  
-  .subtitle {
-    font-size: 0.85rem;
-  }
-  
-  .totalOrders {
-    padding: 4px 12px;
-    font-size: 0.85rem;
-    align-self: flex-end;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 8px;
-  }
-  
-  .orderHeader {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-  
-  .orderId {
-    font-size: 1rem;
-  }
-  
-  .orderInfo {
-    gap: 12px;
-    font-size: 0.8rem;
-    flex-direction: column;
-  }
-  
-  .orderInfo span {
-    display: flex;
-    align-items: center;
-  }
-  
-  .viewDetailsBtn {
-    align-self: flex-end;
-    padding: 6px 12px;
-    font-size: 0.8rem;
-  }
-  
-  .orderActions {
-    flex-direction: column;
-    gap: 8px;
-    align-items: stretch;
-  }
-  
-  .actionGroup {
-    flex-direction: column;
-    gap: 6px;
-  }
-  
-  .actionGroup > label {
-    font-weight: 500;
-    color: #374151;
-    font-size: 0.8rem;
-  }
-  
-  .statusSelect, .deliveryInput {
-    width: 100%;
-    padding: 4px 8px;
-    font-size: 0.8rem;
-  }
-  
-  .deleteBtn {
-    width: 100%;
-    padding: 6px 12px;
-    font-size: 0.8rem;
-  }
-  
-  .productCard {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 8px;
-  }
-  
-  .productImage {
-    width: 50px;
-    height: 50px;
-  }
-  
-  .productName {
-    font-size: 0.9rem;
-  }
-  
-  .productMeta {
-    gap: 4px;
-    font-size: 0.75rem;
-    flex-direction: column;
-  }
-  
-  .productQty, .productTotal {
-    font-size: 0.8rem;
-  }
-  
-  .productListTitle {
-    font-size: 1rem;
-  }
-  
-  .statusBadge {
-    padding: 4px 12px;
-    font-size: 0.8rem;
-  }
-}
-
-/* Extra Small Mobile (below 320px) */
-@media (max-width: 319px) {
-  .headerContent, .mainContent {
-    padding: 0 4px;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 6px;
-  }
-  
-  .title {
-    font-size: 1.1rem;
-  }
-  
-  .subtitle {
-    font-size: 0.8rem;
-  }
-  
-  .totalOrders {
-    padding: 3px 8px;
-    font-size: 0.8rem;
-  }
-  
-  .orderInfo {
-    font-size: 0.75rem;
-  }
-  
-  .viewDetailsBtn {
-    padding: 4px 8px;
-    font-size: 0.75rem;
-  }
-  
-  .statusSelect, .deliveryInput {
-    padding: 3px 6px;
-    font-size: 0.75rem;
-  }
-  
-  .deleteBtn {
-    padding: 4px 8px;
-    font-size: 0.75rem;
-  }
-  
-  .productImage {
-    width: 40px;
-    height: 40px;
-  }
-  
-  .productName {
-    font-size: 0.85rem;
-  }
-  
-  .productMeta {
-    font-size: 0.7rem;
-  }
-  
-  .productQty, .productTotal {
-    font-size: 0.75rem;
-  }
-  
-  .statusBadge {
-    padding: 3px 8px;
-    font-size: 0.75rem;
-  }
-}
-
-/* iPhone 14 Pro Max specific optimizations */
-@media screen and (device-width: 430px) and (device-height: 932px) {
-  .headerContent, .mainContent {
-    padding: 0 16px;
-  }
-  
-  .orderHeader, .productList, .orderActions, .progressBarSection {
-    padding: 14px;
-  }
-  
-  .title {
-    font-size: 1.5rem;
-  }
-  
-  .subtitle {
-    font-size: 0.95rem;
-  }
-  
-  .totalOrders {
-    padding: 8px 16px;
-    font-size: 0.95rem;
-  }
-  
-  .orderId {
-    font-size: 1.15rem;
-  }
-  
-  .orderInfo {
-    font-size: 0.9rem;
-  }
-  
-  .viewDetailsBtn {
-    padding: 10px 18px;
-    font-size: 0.9rem;
-  }
-  
-  .deleteBtn {
-    padding: 10px 18px;
-    font-size: 0.9rem;
-  }
-  
-  .productCard {
-    padding: 14px;
-    gap: 12px;
-  }
-  
-  .productImage {
-    width: 65px;
-    height: 65px;
-  }
-  
-  .productName {
-    font-size: 1rem;
-  }
-  
-  .productMeta {
-    font-size: 0.85rem;
-  }
-  
-  .productQty, .productTotal {
-    font-size: 0.9rem;
-  }
-  
-  .statusSelect, .deliveryInput {
-    padding: 8px 12px;
-    font-size: 0.9rem;
-  }
-  
-  .statusBadge {
-    padding: 6px 16px;
-    font-size: 0.9rem;
-  }
-}
-
-/* Landscape orientation fixes */
-@media screen and (max-height: 500px) and (orientation: landscape) {
-  .header {
-    padding: 12px 0 8px 0;
-    margin-bottom: 16px;
-  }
-  
-  .title {
-    font-size: 1.2rem;
-  }
-  
-  .subtitle {
-    font-size: 0.8rem;
-  }
-  
-  .orderHeader {
-    padding: 12px;
-  }
-  
-  .productList {
-    padding: 12px;
-  }
-  
-  .orderActions {
-    padding: 12px;
-  }
-  
-  .productCard {
-    padding: 10px;
-    gap: 10px;
-  }
-  
-  .productImage {
-    width: 45px;
-    height: 45px;
-  }
-} 

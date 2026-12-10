@@ -17,7 +17,7 @@ const PrivateRoute = ({ allowedRoles, children }) => {
         .from('users')
         .select('role')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
       if (!error && data && allowedRoles.includes(data.role)) {
         setIsAllowed(true);
       } else {

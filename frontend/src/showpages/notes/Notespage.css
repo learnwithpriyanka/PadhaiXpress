@@ -15,13 +15,18 @@
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  width: 500px;
-  background: white;
+  width: 100%;
+  max-width: 500px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(234, 88, 12, 0.15);
   color: #000;
 
   border-radius: 12px;
   padding: 1rem;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  box-sizing: border-box;
 }
 
 .notes-1st,

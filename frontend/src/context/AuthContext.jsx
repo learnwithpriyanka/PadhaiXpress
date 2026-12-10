@@ -7,8 +7,41 @@ export const AuthProvider = ({ children }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token); // Update the login state based on the token
+    let isMounted = true;
+
+    const syncAuthState = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (session?.access_token) {
+        localStorage.setItem("token", session.access_token);
+        setIsLoggedIn(true);
+        return;
+      }
+
+      const token = localStorage.getItem("token");
+      setIsLoggedIn(!!token);
+    };
+
+    syncAuthState();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.access_token) {
+        localStorage.setItem("token", session.access_token);
+        setIsLoggedIn(true);
+      } else {
+        localStorage.removeItem("token");
+        setIsLoggedIn(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      listener?.subscription?.unsubscribe?.();
+    };
   }, []);
 
   const login = (token) => {

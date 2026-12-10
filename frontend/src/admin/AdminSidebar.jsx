@@ -1,4 +1,6 @@
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import './AdminSidebar.css';
 
 const links = [
@@ -13,22 +15,41 @@ const links = [
 ];
 
 export default function AdminSidebar() {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const toggleSidebar = () => setIsOpen(!isOpen);
+  const closeSidebar = () => setIsOpen(false);
+
   return (
-    <aside className="admin-sidebar">
-      <div className="admin-sidebar-header">Admin Panel</div>
-      <nav>
-        {links.map(link => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            className={({ isActive }) =>
-              isActive ? 'admin-sidebar-link active' : 'admin-sidebar-link'
-            }
-          >
-            {link.label}
-          </NavLink>
-        ))}
-      </nav>
-    </aside>
+    <>
+      <button 
+        className="admin-sidebar-toggle-btn" 
+        onClick={toggleSidebar} 
+        aria-label="Toggle Admin Menu"
+      >
+        {isOpen ? <X size={22} /> : <Menu size={22} />}
+        <span>Admin Menu</span>
+      </button>
+
+      {isOpen && <div className="admin-sidebar-backdrop" onClick={closeSidebar} />}
+
+      <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
+        <div className="admin-sidebar-header">Admin Panel</div>
+        <nav>
+          {links.map(link => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              onClick={closeSidebar}
+              className={({ isActive }) =>
+                isActive ? 'admin-sidebar-link active' : 'admin-sidebar-link'
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+    </>
   );
 }

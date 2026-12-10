@@ -8,7 +8,16 @@ import PrinterPaymentManager from './PrinterPaymentManager';
 // with date range filters and aggregate stats specifically for the printer payout.
 // This does not change any existing logic elsewhere; it's an isolated page.
 
-const PROCESSED_STATUSES = ['printed', 'out-for-delivery', 'delivered'];
+const normalizeStatus = (status) => {
+  const raw = String(status || '').trim().toLowerCase();
+  if (raw === 'out for delivery' || raw === 'out-for-delivery') return 'out-for-delivery';
+  if (raw === 'delivered') return 'delivered';
+  if (raw === 'printed' || raw === 'print' || raw === 'printing' || raw === 'in print') return 'printed';
+  if (raw === 'placed') return 'placed';
+  return raw;
+};
+
+const PROCESSED_STATUSES = new Set(['printed', 'out-for-delivery', 'delivered']);
 
 const PrintedOrders = () => {
   const [orders, setOrders] = useState([]);
@@ -23,17 +32,82 @@ const PrintedOrders = () => {
     const fetchOrders = async () => {
       setLoading(true);
       setError('');
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, order_items(*, product:product_id(*))')
-        .in('status', PROCESSED_STATUSES)
-        .order('created_at', { ascending: false });
+      try {
+        const { data: rawOrders, error: regularError } = await supabase
+          .from('orders')
+          .select(`*, 
+            order_items(*, product:product_id(*)),
+            delivered_by_user:delivered_by (name, email)
+          `)
+          .neq('status', 'cancelled')
+          .order('created_at', { ascending: false });
 
-      if (error) {
-        setError('Failed to fetch orders: ' + error.message);
+        if (regularError) throw regularError;
+
+        const { data: customOrders } = await supabase
+          .from('custom_workbook_orders')
+          .select('*')
+          .neq('status', 'cancelled')
+          .order('placed_at', { ascending: false });
+
+        const regularList = rawOrders || [];
+        const productIds = [];
+        regularList.forEach(order => {
+          (order.order_items || []).forEach(item => {
+            if (item.product_id && (!item.product || typeof item.product !== 'object') && !productIds.includes(item.product_id)) {
+              productIds.push(item.product_id);
+            }
+          });
+        });
+
+        let productsMap = {};
+        if (productIds.length > 0) {
+          const { data: productsData } = await supabase
+            .from('products')
+            .select('*')
+            .in('id', productIds);
+          if (productsData) {
+            productsData.forEach(p => {
+              productsMap[p.id] = p;
+            });
+          }
+        }
+
+        const enrichedRegular = regularList.map(order => ({
+          ...order,
+          status: normalizeStatus(order.status),
+          order_items: (order.order_items || []).map(item => ({
+            ...item,
+            product: item.product || productsMap[item.product_id] || null
+          }))
+        }));
+
+        const formattedCustom = (customOrders || []).map(co => ({
+          ...co,
+          status: normalizeStatus(co.status || co.order_status || co.status_text),
+          ...co,
+          created_at: co.placed_at || co.created_at,
+          order_items: [{
+            id: `custom-item-${co.id}`,
+            quantity: Number(co.quantity) || 1,
+            page_type: co.page_type || co.print_type || 'double',
+            product: {
+              name: co.workbook_name || co.title || 'Custom Workbook',
+              code: 'CUSTOM',
+              pages: Number(co.pages) || 0,
+              image: co.pdf_url || co.file_url || null
+            }
+          }]
+        }));
+
+        const combined = [...enrichedRegular, ...formattedCustom].sort((a, b) => {
+          return new Date(b.created_at || b.placed_at) - new Date(a.created_at || a.placed_at);
+        });
+
+        setOrders(combined);
+      } catch (err) {
+        setError('Failed to fetch orders: ' + err.message);
         setOrders([]);
-      } else {
-        setOrders(data || []);
       }
       setLoading(false);
     };
@@ -46,28 +120,56 @@ const PrintedOrders = () => {
     setFilters((prev) => ({ ...prev, [name]: value }));
   };
 
+  const isOddSem = (semVal) => {
+    if (semVal === undefined || semVal === null) return false;
+    const str = String(semVal).toLowerCase().trim();
+    if (str.includes('odd')) return true;
+    if (str.includes('even')) return false;
+    const num = parseInt(str.replace(/\D/g, ''), 10);
+    if (!isNaN(num)) {
+      return num % 2 === 1;
+    }
+    return false;
+  };
+
+  const isEvenSem = (semVal) => {
+    if (semVal === undefined || semVal === null) return false;
+    const str = String(semVal).toLowerCase().trim();
+    if (str.includes('even')) return true;
+    if (str.includes('odd')) return false;
+    const num = parseInt(str.replace(/\D/g, ''), 10);
+    if (!isNaN(num)) {
+      return num % 2 === 0;
+    }
+    return false;
+  };
+
   // Inclusive date range filtering helper
   const filteredOrders = useMemo(() => {
-    let filtered = orders;
+    let filtered = orders.filter(order => PROCESSED_STATUSES.has(normalizeStatus(order.status)));
 
     // Semester Filter Logic
     if (semester === 'odd') {
-      // June (5) to Nov (10) 2025
       filtered = filtered.filter(order => {
+        const items = order.order_items || [];
+        const hasOddProduct = items.some(item => isOddSem(item.product?.sem));
+        if (hasOddProduct) return true;
+        const hasEvenProduct = items.some(item => isEvenSem(item.product?.sem));
+        if (hasEvenProduct) return false;
         const d = new Date(order.created_at);
-        return d.getFullYear() === 2025 && d.getMonth() >= 5 && d.getMonth() <= 10;
+        const month = d.getMonth();
+        return month >= 5 && month <= 10;
       });
     } else if (semester === 'even') {
-      // Dec (11) 2025 to March (2) 2026
       filtered = filtered.filter(order => {
+        const items = order.order_items || [];
+        const hasEvenProduct = items.some(item => isEvenSem(item.product?.sem));
+        if (hasEvenProduct) return true;
+        const hasOddProduct = items.some(item => isOddSem(item.product?.sem));
+        if (hasOddProduct) return false;
         const d = new Date(order.created_at);
-        const year = d.getFullYear();
         const month = d.getMonth();
-        // Dec 2025
-        if (year === 2025 && month === 11) return true;
-        // Jan-Mar 2026
-        if (year === 2026 && month >= 0 && month <= 2) return true;
-        return false;
+        return month === 11 || month <= 4;
       });
     }
 
@@ -93,16 +195,41 @@ const PrintedOrders = () => {
   // Printer payout helpers
   const perBookPrinterCost = (pages, pageType) => {
     const pageCount = Number(pages) || 0;
-    const rate = pageType === 'single' ? 0.85 : 0.43; // single-side vs double-side
-    return pageCount * rate + 53; // binding charge
+    const isSingle = String(pageType || '').toLowerCase().includes('single');
+    const rate = isSingle ? 0.85 : 0.43;
+    return pageCount * rate + 53;
   };
 
   const getOrderPrinterTotals = (order) => {
-    const items = Array.isArray(order.order_items) ? order.order_items : [];
-    return items.reduce(
+    let items = Array.isArray(order.order_items) ? order.order_items : [];
+    let validItems = items.filter(it => it && (it.product_id || it.product || it.quantity || it.pages));
+
+    if (validItems.length === 0) {
+      const qty = Math.max(1, Number(order.quantity || order.book_count || order.total_books || order.item_count) || 1);
+      const pages = Number(order.pages || order.total_pages || order.page_count) || 0;
+      const pageType = order.page_type || order.print_type || 'double';
+      const perBook = perBookPrinterCost(pages, pageType);
+      return {
+        totalBooks: qty,
+        totalPages: pages * qty,
+        totalPayout: perBook * qty,
+        synthesizedItems: [{
+          id: `synth-${order.id}`,
+          quantity: qty,
+          page_type: pageType,
+          product: {
+            name: order.title || order.workbook_name || order.product_name || 'Workbook',
+            code: 'WB',
+            pages: pages
+          }
+        }]
+      };
+    }
+
+    return validItems.reduce(
       (acc, it) => {
-        const qty = Number(it.quantity) || 0;
-        const pages = Number(it.product?.pages) || 0;
+        const qty = Math.max(1, Number(it.quantity) || 1);
+        const pages = Number(it.product?.pages || it.pages || it.page_count || 0);
         const perBook = perBookPrinterCost(pages, it.page_type);
         const itemPayout = perBook * qty;
         acc.totalBooks += qty;
@@ -110,7 +237,7 @@ const PrintedOrders = () => {
         acc.totalPayout += itemPayout;
         return acc;
       },
-      { totalBooks: 0, totalPages: 0, totalPayout: 0 }
+      { totalBooks: 0, totalPages: 0, totalPayout: 0, synthesizedItems: null }
     );
   };
 
@@ -390,16 +517,16 @@ const PrintedOrders = () => {
                   </div>
 
                   <div style={styles.itemsList}>
-                    {(order.order_items || []).map((item) => {
-                      const qty = Number(item.quantity) || 0;
-                      const pages = Number(item.product?.pages) || 0;
+                    {(order.order_items && order.order_items.length > 0 ? order.order_items : (orderTotals.synthesizedItems || [])).map((item) => {
+                      const qty = Number(item.quantity) || 1;
+                      const pages = Number(item.product?.pages) || Number(item.pages) || 0;
                       const perBook = perBookPrinterCost(pages, item.page_type);
                       const itemPayout = perBook * qty;
-                      const bindLabel = item.page_type === 'single' ? 'Single side' : 'Double side';
+                      const bindLabel = String(item.page_type || '').toLowerCase().includes('single') ? 'Single side' : 'Double side';
                       return (
                         <div key={item.id} style={styles.item}>
                           <div style={styles.itemLeft}>
-                            <div style={styles.itemName}>{item.product?.name || `Product ${item.product_id}`}</div>
+                            <div style={styles.itemName}>{item.product?.name || item.name || `Product ${item.product_id || ''}`}</div>
                             <div style={styles.itemMeta}>
                               Pages: {pages} • Binding Type: {bindLabel} • Qty: x{qty}
                             </div>

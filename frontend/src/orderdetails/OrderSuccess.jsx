@@ -1,6 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import './Order.css';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { 
+  CheckCircle2, 
+  MapPin, 
+  ClipboardList, 
+  ShoppingBag, 
+  Truck, 
+  ShieldCheck, 
+  Headphones, 
+  BookOpen, 
+  Calendar, 
+  Clock, 
+  ArrowRight, 
+  MessageSquare,
+  Sparkles,
+  Phone,
+  Mail,
+  Send,
+  Package,
+  Printer,
+  Check
+} from 'lucide-react';
+import './OrderSuccess.css';
 
 const OrderSuccess = () => {
   const location = useLocation();
@@ -8,29 +29,21 @@ const OrderSuccess = () => {
   // Get real address and orderId from location.state
   const { address, order } = location.state || {};
   const orderId = order?.id ? String(order.id).toUpperCase() : 'N/A';
+  const currentDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-  const [showSecondaryAnimation, setShowSecondaryAnimation] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setShowSecondaryAnimation(true), 800);
-    return () => clearTimeout(timer);
-  }, []);
-
-  // Enhanced confetti with more variety and colors (reduced for modern look)
-  const confetti = Array.from({ length: 16 }, (_, i) => {
-    const emojis = ['🎉','✨','🎊','🥳','🌟','💫','🎈','🎁','🏆','💎','🌈','⭐'];
-    const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#f0932b', '#eb4d4b', '#6c5ce7', '#a29bfe'];
+  // Confetti particles contained cleanly inside the card area
+  const confetti = Array.from({ length: 14 }, (_, i) => {
+    const emojis = ['🎉', '✨', '🎊', '🥳', '🌟', '💫', '🎈', '⭐'];
+    const colors = ['#f97316', '#16a34a', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6'];
     return (
       <span 
         key={i} 
+        className="confetti-item"
         style={{ 
-          fontSize: Math.random() * 8 + 16, 
-          margin: '0 4px', 
-          opacity: 0.85,
+          fontSize: `${Math.floor(Math.random() * 8) + 16}px`, 
+          left: `${(i * 7) + 2}%`, 
           color: colors[i % colors.length],
-          animation: `confetti-fall ${1.3 + Math.random() * 0.6}s ${i * 0.05}s both`,
-          display: 'inline-block',
-          transform: `rotate(${Math.random() * 360}deg)`
+          animationDelay: `${i * 0.1}s`
         }}
       >
         {emojis[i % emojis.length]}
@@ -38,134 +51,223 @@ const OrderSuccess = () => {
     );
   });
 
-  // Floating particles background
-  const particles = Array.from({ length: 20 }, (_, i) => (
-    <div
-      key={i}
-      className="particle"
-      style={{
-        left: `${Math.random() * 100}%`,
-        animationDelay: `${Math.random() * 3}s`,
-        animationDuration: `${3 + Math.random() * 2}s`
-      }}
-    />
-  ));
-
-  // If no address or order, show fallback message
+  // Fallback screen if no address or order details
   if (!address || !order) {
     return (
-      <div className="order-success-container">
-        <div className="order-success-card">
-          <h1 style={{ color: '#dc2626', fontWeight: 700, fontSize: '1.5rem' }}>Order Not Found</h1>
-          <p style={{ color: '#6b7280', margin: '1rem 0' }}>Sorry, we couldn't find your order details.</p>
-          <button className="primary-button" onClick={() => navigate('/')}>Go to Home</button>
+      <div className="order-success-root">
+        <div className="order-fallback-card glass-panel">
+          <div className="fallback-icon-box">
+            <ShoppingBag size={36} />
+          </div>
+          <h2>Order Details Not Found</h2>
+          <p>We couldn't retrieve your order confirmation details. Please check your order history or return home.</p>
+          <div className="fallback-buttons">
+            <button className="btn-primary-gradient" onClick={() => navigate('/orders')}>
+              <ClipboardList size={16} />
+              <span>View My Orders</span>
+            </button>
+            <button className="btn-outline-glass" onClick={() => navigate('/')}>
+              <span>Return Home</span>
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div
-      className="order-success-container"
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        position: 'relative',
-        overflow: 'hidden',
-        background: 'linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%)',
-        padding: 0,
-        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-      }}
-    >
-      {/* Animated background */}
-      <div className="animated-bg">
-        {particles}
-        <div className="gradient-orb orb-1" />
-        <div className="gradient-orb orb-2" />
-        <div className="gradient-orb orb-3" />
+    <div className="order-success-root">
+      {/* Main Success Container */}
+      <div className="order-success-wrapper">
+        <div className="order-success-card glass-panel">
+          {/* Contained Confetti Layer */}
+          <div className="confetti-contained-layer" aria-hidden="true">
+            {confetti}
+          </div>
+
+          {/* 1. SUCCESS HERO */}
+          <div className="success-hero-header">
+            <div className="success-icon-wrapper">
+              <div className="success-pulse-ring ring-1"></div>
+              <div className="success-pulse-ring ring-2"></div>
+              <div className="success-check-badge">
+                <CheckCircle2 size={44} className="check-svg-icon" />
+              </div>
+            </div>
+
+            <div className="success-title-box">
+              <span className="success-badge-tag">
+                <Sparkles size={13} />
+                <span>Order Confirmed</span>
+              </span>
+              <h1 className="success-main-title">Order Placed Successfully!</h1>
+              <p className="success-main-subtitle">
+                Thank you for choosing <strong className="brand-orange">PadhaiXpress</strong>. Your order is confirmed and will be delivered within 36–48 hours.
+              </p>
+            </div>
+
+            {/* Info Badges Row */}
+            <div className="order-info-chips-row">
+              <div className="info-chip">
+                <ClipboardList size={14} className="chip-icon" />
+                <span>Order #: <strong>#{orderId}</strong></span>
+              </div>
+              <div className="info-chip">
+                <Calendar size={14} className="chip-icon" />
+                <span>Date: <strong>{currentDate}</strong></span>
+              </div>
+              <div className="info-chip">
+                <Clock size={14} className="chip-icon" />
+                <span>Delivery: <strong>36–48 Hours</strong></span>
+              </div>
+              <div className="info-chip status-chip">
+                <Check size={14} className="chip-icon" />
+                <span>Status: <strong>Confirmed</strong></span>
+              </div>
+            </div>
+          </div>
+
+          {/* 2. ORDER PROGRESS TIMELINE */}
+          <div className="timeline-section-card glass-panel">
+            <h3 className="timeline-section-title">📦 Order Progress & Delivery Status</h3>
+            <div className="progress-timeline-wrapper">
+              <div className="timeline-step completed active">
+                <div className="step-node"><Check size={14} /></div>
+                <div className="step-label">
+                  <span className="step-name">Order Confirmed</span>
+                  <span className="step-time">Just Now</span>
+                </div>
+              </div>
+              <div className="timeline-connector active"></div>
+
+              <div className="timeline-step pending">
+                <div className="step-node"><Printer size={14} /></div>
+                <div className="step-label">
+                  <span className="step-name">Printing & Binding</span>
+                  <span className="step-time">In Progress</span>
+                </div>
+              </div>
+              <div className="timeline-connector"></div>
+
+              <div className="timeline-step pending">
+                <div className="step-node"><Package size={14} /></div>
+                <div className="step-label">
+                  <span className="step-name">Packed & Verified</span>
+                  <span className="step-time">Next Step</span>
+                </div>
+              </div>
+              <div className="timeline-connector"></div>
+
+              <div className="timeline-step pending">
+                <div className="step-node"><Truck size={14} /></div>
+                <div className="step-label">
+                  <span className="step-name">Out for Delivery</span>
+                  <span className="step-time">36–48 Hrs</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. DELIVERY ADDRESS CARD */}
+          <div className="address-display-card glass-panel">
+            <div className="address-card-header">
+              <div className="address-icon-box">
+                <MapPin size={20} />
+              </div>
+              <div>
+                <h4 className="address-card-title">Delivery Address</h4>
+                <p className="address-card-subtitle">Your printed workbooks will be dispatched to this location</p>
+              </div>
+            </div>
+            <div className="address-body-text">
+              <pre>{address}</pre>
+            </div>
+          </div>
+
+          {/* 4. ACTION BUTTONS */}
+          <div className="success-action-buttons">
+            <button 
+              className="btn-primary-gradient"
+              onClick={() => navigate('/orders')}
+            >
+              <ClipboardList size={18} />
+              <span>View My Orders</span>
+              <ArrowRight size={16} />
+            </button>
+
+            <button 
+              className="btn-outline-glass"
+              onClick={() => navigate('/workbook')}
+            >
+              <ShoppingBag size={18} />
+              <span>Continue Shopping</span>
+            </button>
+          </div>
+
+          {/* 5. TRUST BADGES GRID */}
+          <div className="success-trust-grid">
+            <div className="trust-card-item glass-panel">
+              <ShieldCheck size={18} className="trust-icon" />
+              <div>
+                <h5>Secure Payment</h5>
+                <p>256-Bit Encrypted</p>
+              </div>
+            </div>
+
+            <div className="trust-card-item glass-panel">
+              <Truck size={18} className="trust-icon" />
+              <div>
+                <h5>Fast Delivery</h5>
+                <p>Within 36-48 Hours</p>
+              </div>
+            </div>
+
+            <div className="trust-card-item glass-panel">
+              <BookOpen size={18} className="trust-icon" />
+              <div>
+                <h5>Premium Print</h5>
+                <p>High Quality Binding</p>
+              </div>
+            </div>
+
+            <div className="trust-card-item glass-panel">
+              <Headphones size={18} className="trust-icon" />
+              <div>
+                <h5>24/7 Support</h5>
+                <p>Student Helpdesk</p>
+              </div>
+            </div>
+          </div>
+
+          {/* 6. HELP & SUPPORT SECTION */}
+          <div className="support-help-card glass-panel">
+            <div className="support-card-content">
+              <div className="support-header-box">
+                <MessageSquare size={20} className="support-chat-icon" />
+                <div>
+                  <h4>Need Immediate Help with Your Order?</h4>
+                  <p>Our dedicated support team is available Mon–Sat (9:00 AM – 7:00 PM IST).</p>
+                </div>
+              </div>
+
+              <div className="support-channels-row">
+                <a href="mailto:support@padhaixpress.in" className="support-channel-link">
+                  <Mail size={15} />
+                  <span>support@padhaixpress.in</span>
+                </a>
+                <a href="tel:+918294291858" className="support-channel-link">
+                  <Phone size={15} />
+                  <span>+91 8294291858</span>
+                </a>
+                <a href="https://t.me/padhaiexpress" target="_blank" rel="noopener noreferrer" className="support-channel-link">
+                  <Send size={15} />
+                  <span>Telegram Channel</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-
-      <div className="order-success-card">
-        {/* Enhanced confetti */}
-        <div className="confetti-container">
-          {confetti}
-        </div>
-
-        {/* Main success icon with pulsing effect */}
-        <div className="success-icon-container">
-          <div className="success-icon">
-            <div className="checkmark">✓</div>
-          </div>
-          <div className="success-rings">
-            <div className="ring ring-1" />
-            <div className="ring ring-2" />
-            <div className="ring ring-3" />
-          </div>
-        </div>
-
-        {/* Animated title */}
-        <h1 className="success-title">
-          <span className="title-word" style={{ animationDelay: '0.3s' }}>🎉</span>
-          <span className="title-word" style={{ animationDelay: '0.4s' }}>Order&nbsp;&nbsp;</span>
-          <span className="title-word" style={{ animationDelay: '0.5s' }}>Placed&nbsp;&nbsp;</span>
-          <span className="title-word" style={{ animationDelay: '0.6s' }}>Successfully!</span>
-        </h1>
-
-        {/* Enhanced description */}
-        <div className={`success-message ${showSecondaryAnimation ? 'show' : ''}`}>
-          <p className="main-message">
-            Your order is confirmed and will be delivered soon! 🚚
-          </p>
-          <p className="sub-message">
-            Thank you for choosing <span className="brand-highlight">PadhaiXpress</span> -
-            your trusted learning partner! 📚✨
-          </p>
-        </div>
-
-        {/* Enhanced address card */}
-        <div className={`address-card ${showSecondaryAnimation ? 'show' : ''}`}>
-          <div className="address-header">
-            <span className="address-icon">📍</span>
-            <strong>Delivery Address</strong>
-          </div>
-          <div className="address-content">
-            <pre>{address}</pre>
-          </div>
-        </div>
-
-        {/* Action buttons with hover effects */}
-        <div className={`action-buttons ${showSecondaryAnimation ? 'show' : ''}`}>
-          <button 
-            className="primary-button"
-            onClick={() => navigate('/orders')}
-          >
-            <span className="button-icon">📋</span>
-            View My Orders
-            <div className="button-shine" />
-          </button>
-          <button 
-            className="secondary-button"
-            onClick={() => navigate('/workbook')}
-          >
-            <span className="button-icon">🛍️</span>
-            Continue Shopping
-          </button>
-        </div>
-
-        {/* Enhanced footer */}
-        <div className={`footer-content ${showSecondaryAnimation ? 'show' : ''}`}>
-          <div className="support-text">
-            <span>Need help? </span>
-            <a href="/contact" className="support-link">Contact Support 💬</a>
-          </div>
-          <div className="order-number">
-            Order #{orderId}
-          </div>
-        </div>
-      </div>
-      {/* Animations and responsive styles are already included in the style tag */}
     </div>
   );
 };

@@ -3,7 +3,6 @@ import { supabase } from '../supabaseClient';
 
 const PrinterPaymentManager = ({ semester }) => {
   const [payments, setPayments] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [orders, setOrders] = useState([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newPayment, setNewPayment] = useState({
@@ -26,14 +25,48 @@ const PrinterPaymentManager = ({ semester }) => {
   }, [semester]);
 
   const fetchData = async () => {
-    setLoading(true);
-    // Fetch all printed/processed orders to calculate total payout
+    // Fetch all processed/active orders to calculate total payout
     const { data: ordersData } = await supabase
       .from('orders')
-      .select('*, order_items(*, product:product_id(*))')
-      .in('status', ['printed', 'out-for-delivery', 'delivered']);
+      .select(`*, 
+        order_items(*, product:product_id(*)),
+        delivered_by_user:delivered_by (name, email)
+      `)
+      .neq('status', 'cancelled')
+      .order('created_at', { ascending: false });
     
-    setOrders(ordersData || []);
+    const rawOrders = ordersData || [];
+    const productIds = [];
+    rawOrders.forEach(order => {
+      (order.order_items || []).forEach(item => {
+        if (item.product_id && (!item.product || typeof item.product !== 'object') && !productIds.includes(item.product_id)) {
+          productIds.push(item.product_id);
+        }
+      });
+    });
+
+    let productsMap = {};
+    if (productIds.length > 0) {
+      const { data: productsData } = await supabase
+        .from('products')
+        .select('*')
+        .in('id', productIds);
+      if (productsData) {
+        productsData.forEach(p => {
+          productsMap[p.id] = p;
+        });
+      }
+    }
+
+    const enrichedOrders = rawOrders.map(order => ({
+      ...order,
+      order_items: (order.order_items || []).map(item => ({
+        ...item,
+        product: item.product || productsMap[item.product_id] || null
+      }))
+    }));
+
+    setOrders(enrichedOrders);
 
     // Fetch payments
     const { data: paymentsData, error } = await supabase
@@ -46,42 +79,106 @@ const PrinterPaymentManager = ({ semester }) => {
     } else {
       console.warn("Could not fetch payments (table might not exist yet).", error);
     }
-    setLoading(false);
+  };
+
+  const isOddSem = (semVal) => {
+    if (semVal === undefined || semVal === null) return false;
+    const str = String(semVal).toLowerCase().trim();
+    if (str.includes('odd')) return true;
+    if (str.includes('even')) return false;
+    const num = parseInt(str.replace(/\D/g, ''), 10);
+    if (!isNaN(num)) {
+      return num % 2 === 1;
+    }
+    return false;
+  };
+
+  const isEvenSem = (semVal) => {
+    if (semVal === undefined || semVal === null) return false;
+    const str = String(semVal).toLowerCase().trim();
+    if (str.includes('even')) return true;
+    if (str.includes('odd')) return false;
+    const num = parseInt(str.replace(/\D/g, ''), 10);
+    if (!isNaN(num)) {
+      return num % 2 === 0;
+    }
+    return false;
   };
 
   const perBookPrinterCost = (pages, pageType) => {
     const pageCount = Number(pages) || 0;
-    const rate = pageType === 'single' ? 0.85 : 0.43;
+    const isSingle = String(pageType || '').toLowerCase().includes('single');
+    const rate = isSingle ? 0.85 : 0.43;
     return pageCount * rate + 53;
   };
 
-  const calculatePayout = (orderList) => {
-    return orderList.reduce((total, order) => {
-      const orderTotal = (order.order_items || []).reduce((sum, item) => {
-        const qty = Number(item.quantity) || 0;
-        const pages = Number(item.product?.pages) || 0;
-        const cost = perBookPrinterCost(pages, item.page_type);
-        return sum + (cost * qty);
-      }, 0);
-      return total + orderTotal;
-    }, 0);
-  };
-
   const stats = useMemo(() => {
-    // Filter orders by semester
-    const oddOrders = orders.filter(order => {
-      const d = new Date(order.created_at);
-      return d.getFullYear() === 2025 && d.getMonth() >= 5 && d.getMonth() <= 10;
-    });
+    const calculatePayout = (orderList) => {
+      return orderList.reduce((total, order) => {
+        let items = Array.isArray(order.order_items) ? order.order_items : [];
+        let validItems = items.filter(it => it && (it.product_id || it.product || it.quantity || it.pages));
 
-    const evenOrders = orders.filter(order => {
+        if (validItems.length === 0) {
+          const qty = Math.max(1, Number(order.quantity || order.book_count || order.total_books || order.item_count) || 1);
+          const pages = Number(order.pages || order.total_pages || order.page_count) || 0;
+          const pageType = order.page_type || order.print_type || 'double';
+          return total + (perBookPrinterCost(pages, pageType) * qty);
+        }
+
+        const orderTotal = validItems.reduce((sum, item) => {
+          const qty = Math.max(1, Number(item.quantity) || 1);
+          const pages = Number(item.product?.pages || item.pages || item.page_count || 0);
+          const cost = perBookPrinterCost(pages, item.page_type);
+          return sum + (cost * qty);
+        }, 0);
+        return total + orderTotal;
+      }, 0);
+    };
+
+    const normalizeStatus = (status) => {
+      const raw = String(status || '').trim().toLowerCase();
+      if (raw === 'out for delivery' || raw === 'out-for-delivery') return 'out-for-delivery';
+      if (raw === 'delivered') return 'delivered';
+      if (raw === 'printed' || raw === 'print' || raw === 'printing' || raw === 'in print') return 'printed';
+      if (raw === 'placed') return 'placed';
+      return raw;
+    };
+
+    const isProcessedStatus = (order) => {
+      const status = normalizeStatus(order.status);
+      return status === 'printed' || status === 'out-for-delivery' || status === 'delivered';
+    };
+
+    // Helper to check if an order belongs to Odd Semester
+    const isOddSemOrder = (order) => {
+      const items = order.order_items || [];
+      const hasOddProduct = items.some(item => isOddSem(item.product?.sem));
+      if (hasOddProduct) return true;
+
+      const hasEvenProduct = items.some(item => isEvenSem(item.product?.sem));
+      if (hasEvenProduct) return false;
+
       const d = new Date(order.created_at);
-      const year = d.getFullYear();
       const month = d.getMonth();
-      if (year === 2025 && month === 11) return true;
-      if (year === 2026 && month >= 0 && month <= 2) return true;
-      return false;
-    });
+      return month >= 5 && month <= 10; // Jun-Nov
+    };
+
+    // Helper to check if an order belongs to Even Semester
+    const isEvenSemOrder = (order) => {
+      const items = order.order_items || [];
+      const hasEvenProduct = items.some(item => isEvenSem(item.product?.sem));
+      if (hasEvenProduct) return true;
+
+      const hasOddProduct = items.some(item => isOddSem(item.product?.sem));
+      if (hasOddProduct) return false;
+
+      const d = new Date(order.created_at);
+      const month = d.getMonth();
+      return month === 11 || month <= 4; // Dec-May
+    };
+
+    const oddOrders = orders.filter(order => isProcessedStatus(order) && isOddSemOrder(order));
+    const evenOrders = orders.filter(order => isProcessedStatus(order) && isEvenSemOrder(order));
 
     const totalOddPayout = calculatePayout(oddOrders);
     const totalEvenPayout = calculatePayout(evenOrders);

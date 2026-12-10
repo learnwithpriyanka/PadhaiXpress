@@ -35,7 +35,6 @@ import ThirdYearOddSem from './showpages/workbook/ThirdYearOddSem';
 import ThirdYearEvenSem from './showpages/workbook/ThirdYearEvenSem';
 import FourthYearOddSem from './showpages/workbook/FourthYearOddSem';
 import FourthYearEvenSem from './showpages/workbook/FourthYearEvenSem';
- import WorkbookExplorer from './showpages/workbook/WorkbookExplorer.jsx';
 import Year1 from './showpages/workbook/Year1.jsx';
 import ForgotPassword from './component/signIn/ForgotPassword.jsx';
 import ProfilePage from './profile/ProfilePage.jsx';
@@ -166,15 +165,19 @@ createRoot(document.getElementById('root')).render(
             {/* navigation route */}
             <Route path="/workbook" element={<WorkbookPage />}>
               <Route index element={<Year1 />} />
+              <Route path="all-workbooks" element={<Year year="All" sem="All" placeholder="Search all workbooks..." />} />
               <Route path="year1/firstyearoddsem" element={<FirstYearOddSem />} />
               <Route path="year1/firstyearevensem" element={<FirstYearEvenSem />} />
+              <Route path="year1/firstyearallsem" element={<Year year="First" sem="All" placeholder="Search First Year workbooks..." />} />
               <Route path="year1/secondyearoddsem" element={<SecondYearOddSem />} />
               <Route path="year1/secondyearevensem" element={<SecondYearEvenSem />} />
+              <Route path="year1/secondyearallsem" element={<Year year="Second" sem="All" placeholder="Search Second Year workbooks..." />} />
               <Route path="year1/thirdyearoddsem" element={<ThirdYearOddSem />} />
               <Route path="year1/thirdyearevensem" element={<ThirdYearEvenSem />} />
+              <Route path="year1/thirdyearallsem" element={<Year year="Third" sem="All" placeholder="Search Third Year workbooks..." />} />
               <Route path="year1/fourthyearoddsem" element={<FourthYearOddSem />} />
               <Route path="year1/fourthyearevensem" element={<FourthYearEvenSem />} />
-            </Route>
+            </Route> */
             <Route path="/notes" element={
               <ProtectedRoute>
                 <NotesPage />
@@ -221,7 +224,11 @@ createRoot(document.getElementById('root')).render(
             />
             <Route
               path="/printer-dashboard"
-              element={<PrinterDashboard />}
+              element={
+                <PrivateRoute allowedRoles={['admin', 'printer']}>
+                  <PrinterDashboard />
+                </PrivateRoute>
+              }
             />
             <Route
               path="/printed-orders/:semester"

@@ -2,7 +2,7 @@
 
 .project-maintenance-container {
   min-height: 100vh;
-  background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
+  background: transparent !important;
   display: flex;
   align-items: center;
   justify-content: center;

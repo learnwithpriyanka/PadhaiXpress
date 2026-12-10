@@ -1,13 +1,41 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import { useNavigate } from 'react-router-dom';
+import { 
+  Package, 
+  Search, 
+  Filter, 
+  Calendar, 
+  CheckCircle2, 
+  Clock, 
+  Printer, 
+  Truck, 
+  Copy, 
+  Check, 
+  Eye, 
+  CreditCard, 
+  Trash2, 
+  Phone, 
+  BookOpen, 
+  ShieldCheck, 
+  Sparkles, 
+  RotateCcw,
+  FileText,
+  User,
+  MapPin,
+  Tag,
+  ArrowRight,
+  HelpCircle
+} from 'lucide-react';
+import './Order.css';
 
 const STATUS_FLOW = ['Placed', 'Printed', 'Out for Delivery', 'Delivered'];
+
 const STATUS_COLORS = {
-  Placed: '#facc15', // Yellow
-  Printed: '#a855f7', // Purple
-  'Out for Delivery': '#3b82f6', // Blue
-  Delivered: '#22c55e', // Green
+  Placed: '#ea580c', // Orange
+  Printed: '#8b5cf6', // Purple
+  'Out for Delivery': '#2563eb', // Blue
+  Delivered: '#16a34a', // Green
 };
 
 function normalizeStatus(raw) {
@@ -16,7 +44,6 @@ function normalizeStatus(raw) {
   if (v === 'printed' || v === 'in print' || v === 'print' || v === 'printing') return 'Printed';
   if (v === 'out for delivery' || v === 'out_for_delivery' || v === 'outfordelivery' || v === 'shipped') return 'Out for Delivery';
   if (v === 'delivered') return 'Delivered';
-  // Fallback: treat anything else as Placed to keep within allowed set
   return 'Placed';
 }
 
@@ -24,6 +51,10 @@ const Order = () => {
   const [orderHistory, setOrderHistory] = useState([]);
   const [loading, setLoading] = useState({});
   const [cancelLoading, setCancelLoading] = useState({});
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
+  const [copiedId, setCopiedId] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -66,7 +97,7 @@ const Order = () => {
           normalizedStatus: normalizeStatus(order.status)
         }));
 
-        // Combine and sort by date (newest first)
+        // Combine and sort by date
         const allOrders = [...formattedRegularOrders, ...formattedCustomOrders]
           .sort((a, b) => new Date(b.displayDate) - new Date(a.displayDate));
 
@@ -78,6 +109,12 @@ const Order = () => {
 
     fetchOrderHistory();
   }, []);
+
+  const handleCopyId = (id) => {
+    navigator.clipboard.writeText(String(id));
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  };
 
   const handleViewDetails = (order) => {
     if (order.orderType === 'custom') {
@@ -110,7 +147,6 @@ const Order = () => {
         return;
       }
 
-      // Pre-update order to mark payment as processing
       await supabase
         .from('orders')
         .update({ payment_method: 'processing', status: 'payment_processing' })
@@ -123,7 +159,7 @@ const Order = () => {
         name: 'PadhaiXpress',
         description: `Payment for Order #${order.id}`,
         receipt: `receipt_${Date.now()}`,
-        theme: { color: '#3399cc' },
+        theme: { color: '#ea580c' },
         modal: {
           ondismiss: function () {
             supabase
@@ -185,59 +221,17 @@ const Order = () => {
     }
   };
 
-  const getPaymentStatusText = (order) => {
-    const total = order.orderType === 'custom' ? order.displayTotal : order.total;
-    if (order.payment_method === 'cod') return `Cash on Delivery - Pay ₹${Number(total).toFixed(2)} on delivery`;
-    if (order.payment_method === 'online') return 'Online Payment - Paid';
-    return 'Payment Method: Not specified';
-  };
-
-  const getPaymentStatusColor = (order) => {
-    if (order.payment_method === 'cod') return '#f59e0b';
-    if (order.payment_method === 'online') return '#10b981';
-    return '#6b7280';
-  };
-
-  const StatusStepper = ({ current }) => {
-    const currentIdx = STATUS_FLOW.indexOf(current);
-    return (
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '8px 0 12px' }}>
-        {STATUS_FLOW.map((label, idx) => {
-          const active = idx === currentIdx;
-          const completed = idx < currentIdx;
-          const color = STATUS_COLORS[label];
-          const baseStyle = {
-            padding: '6px 10px',
-            borderRadius: 999,
-            fontSize: 12,
-            fontWeight: 600,
-            border: `1px solid ${color}33`,
-            background: active ? color : '#f9fafb',
-            color: active ? '#fff' : color,
-          };
-          return (
-            <span key={label} style={baseStyle}>
-              {label}
-            </span>
-          );
-        })}
-      </div>
-    );
-  };
-
   const handleCancelCustomOrder = async (order) => {
     if (!order || order.orderType !== 'custom') return;
     if (normalizeStatus(order.normalizedStatus || order.status) !== 'Placed') return;
     if (!window.confirm('Cancel this order? This action cannot be undone.')) return;
     try {
       setCancelLoading((p) => ({ ...p, [order.id]: true }));
-      // Delete the order to keep allowed statuses strict (no Cancelled state)
       const { error } = await supabase
         .from('custom_workbook_orders')
         .delete()
         .eq('id', order.id);
       if (error) throw error;
-      // Refresh list
       setOrderHistory((list) => list.filter((o) => !(o.orderType === 'custom' && o.id === order.id)));
       alert('Order canceled.');
     } catch (err) {
@@ -247,138 +241,330 @@ const Order = () => {
     }
   };
 
+  // Filtered & Sorted Order List
+  const filteredOrders = useMemo(() => {
+    return orderHistory.filter((order) => {
+      const status = order.normalizedStatus || normalizeStatus(order.status);
+      const matchesStatus = statusFilter === 'All' || status === statusFilter;
+
+      const orderIdStr = String(order.id).toLowerCase();
+      const search = searchTerm.toLowerCase().trim();
+      let matchesSearch = !search || orderIdStr.includes(search);
+
+      if (!matchesSearch && order.order_items) {
+        matchesSearch = order.order_items.some(item => 
+          item.product?.name?.toLowerCase().includes(search) ||
+          item.product?.code?.toLowerCase().includes(search)
+        );
+      }
+
+      return matchesStatus && matchesSearch;
+    }).sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.displayDate) - new Date(b.displayDate);
+      }
+      return new Date(b.displayDate) - new Date(a.displayDate);
+    });
+  }, [orderHistory, statusFilter, searchTerm, sortBy]);
+
+  // Statistics calculation
+  const totalCount = orderHistory.length;
+  const deliveredCount = orderHistory.filter(o => (o.normalizedStatus || normalizeStatus(o.status)) === 'Delivered').length;
+  const pendingCount = totalCount - deliveredCount;
+
   return (
-    <div className="order-history">
-      <h2>📋 Complete Order History</h2>
-      <p style={{ marginBottom: '20px', color: '#4b5563', fontSize: '14px', backgroundColor: '#f3f4f6', padding: '10px', borderRadius: '8px', display: 'inline-block' }}>
-        📞 For any queries, contact <strong>+91 8294291858</strong>. This number is for fast resolution.
-      </p>
-      {orderHistory.length > 0 ? (
-        orderHistory.map((order) => {
-          const status = order.normalizedStatus || normalizeStatus(order.status);
-          const badgeStyle = {
-            display: 'inline-block',
-            padding: '4px 10px',
-            borderRadius: 999,
-            fontSize: 12,
-            fontWeight: 700,
-            color: '#fff',
-            background: STATUS_COLORS[status] || '#6b7280',
-          };
-          return (
-            <div key={`${order.orderType}-${order.id}`} className="order-item" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.06)', borderRadius: 12, padding: 16, marginBottom: 16, background: '#fff' }}>
-              <div className={`order-type-badge ${order.orderType}`} style={{ marginBottom: 6 }}>
-                {order.orderType === 'custom' ? '📚 Custom Workbook' : '📖 Lab Workbook'}
-              </div>
-              <div className="order-header" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                <div>
-                  <h3 style={{ margin: 0 }}>Order ID: #{order.id}</h3>
-                  <p>📅 Date: {new Date(order.displayDate).toLocaleDateString()}</p>
-                  <p>💰 Total: ₹{Number(order.displayTotal).toFixed(2)}</p>
-
-                  {/* Unified status badge */}
-                  <div style={badgeStyle}>{status}</div>
-
-                  {/* Regular orders: existing delivery time */}
-                  {order.orderType === 'regular' && order.delivery_time && (
-                    <p style={{ marginTop: 6 }}>🚚 Delivery By: {new Date(order.delivery_time).toLocaleString()}</p>
-                  )}
-
-                  {/* Custom orders: stepper */}
-                  {order.orderType === 'custom' && (
-                    <>
-                      <StatusStepper current={status} />
-                      <p>📄 Pages: {order.pages}</p>
-                    </>
-                  )}
-
-                  {/* Payment status */}
-                  <p
-                    className="order-payment-status"
-                    style={{
-                      color: getPaymentStatusColor(order),
-                      backgroundColor:
-                        getPaymentStatusColor(order) === '#f59e0b'
-                          ? '#fef3c7'
-                          : getPaymentStatusColor(order) === '#10b981'
-                          ? '#d1fae5'
-                          : '#f3f4f6',
-                      padding: '6px 10px',
-                      borderRadius: 8,
-                      display: 'inline-block',
-                      marginTop: 6,
-                    }}
-                  >
-                    {getPaymentStatusText(order)}
-                  </p>
-
-                  {/* Actions */}
-                  <div style={{ marginTop: 10, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {/* Pay Now Button for COD Orders (only for regular orders) */}
-                    {order.orderType === 'regular' && order.payment_method === 'cod' && status !== 'Delivered' && (
-                      <button className="pay-now-btn" onClick={() => handlePayNow(order)} disabled={loading[order.id]}>
-                        {loading[order.id] ? 'Processing...' : '💳 Pay Now'}
-                      </button>
-                    )}
-
-                    {/* Cancel for custom orders when status is Placed */}
-                    {order.orderType === 'custom' && status === 'Placed' && (
-                      <button
-                        className="cancel-btn"
-                        onClick={() => handleCancelCustomOrder(order)}
-                        disabled={cancelLoading[order.id]}
-                        style={{ background: '#fee2e2', color: '#b91c1c', border: '1px solid #fecaca', padding: '6px 10px', borderRadius: 8, fontWeight: 600 }}
-                      >
-                        {cancelLoading[order.id] ? 'Cancelling…' : '❌ Cancel Order'}
-                      </button>
-                    )}
-                    {/* Verify Books Button for Delivered Orders */}
-                    {status === 'Delivered' && (
-                      <button 
-                        className="verify-btn" 
-                        onClick={() => navigate(`/order-verify/${order.id}`)}
-                        style={{ background: '#22c55e', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: 8, fontWeight: 600 }}
-                      >
-                        ✅ Verify Books & Raise Issue
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <button onClick={() => handleViewDetails(order)} className={`view-details-btn ${order.orderType}`}>
-                  👁️ View Details
-                </button>
-              </div>
-
-              {/* Custom Order Summary */}
-              {order.orderType === 'custom' && (
-                <div className="custom-order-summary" style={{ marginTop: 10 }}>
-                  <h4>📋 Order Summary</h4>
-                  <p><strong>Customer:</strong> {order.delivery_name}</p>
-                  <p><strong>Phone:</strong> {order.phone}</p>
-                  <p><strong>Address:</strong> {order.address}</p>
-                  {order.landmark && <p><strong>Landmark:</strong> {order.landmark}</p>}
-                  <p><strong>Pincode:</strong> {order.pincode}</p>
-                </div>
-              )}
+    <div className="order-history-dashboard">
+      <div className="dashboard-container">
+        {/* 1. HERO HEADER & STATISTICS CARDS */}
+        <div className="dashboard-hero-header">
+          <div className="hero-text-block">
+            <div className="hero-badge">
+              <Package size={14} />
+              <span>📦 Orders Dashboard</span>
             </div>
-          );
-        })
-      ) : (
-        <div className="order-empty-state">
-          <div className="order-empty-icon">📋</div>
-          <h3>No Orders Found</h3>
-          <p>You haven't placed any orders yet.</p>
-          <div className="order-empty-actions">
-            <button className="primary-button" onClick={() => navigate('/workbook')}>
-              📖 Browse Lab Workbooks
-            </button>
-            <button className="secondary-button" onClick={() => navigate('/project')}>
-              📚 Create Custom Workbook
-            </button>
+            <h1 className="hero-title">My Orders</h1>
+            <p className="hero-subtitle">Track, manage, and review all your workbook purchases & print orders.</p>
+          </div>
+
+          <div className="hero-stats-grid">
+            <div className="stat-card glass-panel">
+              <div className="stat-icon-box total-bg"><BookOpen size={20} /></div>
+              <div>
+                <div className="stat-value">{totalCount}</div>
+                <div className="stat-label">Total Orders</div>
+              </div>
+            </div>
+
+            <div className="stat-card glass-panel">
+              <div className="stat-icon-box success-bg"><CheckCircle2 size={20} /></div>
+              <div>
+                <div className="stat-value">{deliveredCount}</div>
+                <div className="stat-label">Delivered</div>
+              </div>
+            </div>
+
+            <div className="stat-card glass-panel">
+              <div className="stat-icon-box pending-bg"><Clock size={20} /></div>
+              <div>
+                <div className="stat-value">{pendingCount}</div>
+                <div className="stat-label">In Progress</div>
+              </div>
+            </div>
+
+            <div className="stat-card glass-panel phone-card">
+              <div className="stat-icon-box phone-bg"><Phone size={18} /></div>
+              <div>
+                <div className="stat-value font-sm">+91 8294291858</div>
+                <div className="stat-label">Fast Resolution Line</div>
+              </div>
+            </div>
           </div>
         </div>
-      )}
+
+        {/* 2. SEARCH & FILTER BAR */}
+        <div className="filter-toolbar glass-panel">
+          <div className="search-box">
+            <Search size={18} className="search-icon" />
+            <input
+              type="text"
+              placeholder="Search by Order ID or workbook..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button className="clear-search-btn" onClick={() => setSearchTerm('')}>
+                <RotateCcw size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="filter-controls-group">
+            <div className="filter-dropdown-box">
+              <Filter size={15} className="dropdown-icon" />
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="All">All Statuses</option>
+                <option value="Placed">Placed</option>
+                <option value="Printed">Printed</option>
+                <option value="Out for Delivery">Out for Delivery</option>
+                <option value="Delivered">Delivered</option>
+              </select>
+            </div>
+
+            <div className="filter-dropdown-box">
+              <Calendar size={15} className="dropdown-icon" />
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* 3. ORDER CARDS LIST */}
+        {filteredOrders.length > 0 ? (
+          <div className="orders-cards-stack">
+            {filteredOrders.map((order) => {
+              const status = order.normalizedStatus || normalizeStatus(order.status);
+              const statusColor = STATUS_COLORS[status] || '#6b7280';
+              const currentStepIdx = STATUS_FLOW.indexOf(status);
+              const shortId = String(order.id).length > 12 ? `${String(order.id).substring(0, 8)}...` : String(order.id);
+
+              return (
+                <div key={`${order.orderType}-${order.id}`} className="order-dashboard-card glass-panel">
+                  {/* Top Ribbon */}
+                  <div className="card-accent-bar" style={{ background: statusColor }}></div>
+
+                  {/* Header Row */}
+                  <div className="order-card-top-row">
+                    <div className="order-title-group">
+                      <span className={`order-type-chip ${order.orderType}`}>
+                        {order.orderType === 'custom' ? '📚 Custom Workbook' : '📖 Lab Workbook'}
+                      </span>
+                      <div className="order-id-box">
+                        <span className="order-id-text" title={`Order ID: #${order.id}`}>#{shortId}</span>
+                        <button className="copy-id-btn" onClick={() => handleCopyId(order.id)} title="Copy Order ID">
+                          {copiedId === order.id ? <Check size={14} color="#16a34a" /> : <Copy size={14} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="order-badges-group">
+                      <span className="order-date-chip">
+                        <Calendar size={13} />
+                        <span>{new Date(order.displayDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                      </span>
+
+                      <span className="order-status-badge-pill" style={{ background: statusColor }}>
+                        {status}
+                      </span>
+
+                      <span className={`payment-status-badge-pill ${order.payment_method}`}>
+                        {order.payment_method === 'online' ? 'Paid' : 'COD'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 4-Step Status Progress Stepper */}
+                  <div className="stepper-progress-box">
+                    <div className="stepper-steps-row">
+                      {STATUS_FLOW.map((stepLabel, idx) => {
+                        const isCompleted = idx <= currentStepIdx;
+                        const isActive = idx === currentStepIdx;
+                        return (
+                          <div key={stepLabel} className={`stepper-step ${isCompleted ? 'completed' : ''} ${isActive ? 'active' : ''}`}>
+                            <div className="stepper-node" style={{ borderColor: isCompleted ? statusColor : '#cbd5e1', background: isCompleted ? statusColor : '#ffffff' }}>
+                              {isCompleted && <Check size={12} color="#ffffff" />}
+                            </div>
+                            <span className="stepper-label">{stepLabel}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Order Content Summary */}
+                  <div className="order-card-body">
+                    <div className="order-items-preview-column">
+                      {order.orderType === 'regular' && order.order_items && order.order_items.length > 0 ? (
+                        <div className="items-list-compact">
+                          {order.order_items.map((item, i) => (
+                            <div key={i} className="item-preview-row">
+                              <img src={item.product?.images || item.product?.image} alt={item.product?.name} className="item-thumb" />
+                              <div className="item-preview-info">
+                                <h5>{item.product?.name}</h5>
+                                <div className="item-meta-row">
+                                  <span>Code: {item.product?.code}</span>
+                                  <span>Pages: {item.product?.pages}</span>
+                                  <span>{item.page_type === 'single' ? 'Single Side' : 'Double Side'}</span>
+                                  <span>Qty: {item.quantity}</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="custom-order-details-box">
+                          <div className="custom-info-grid">
+                            <div><strong>Customer:</strong> {order.delivery_name || 'N/A'}</div>
+                            <div><strong>Phone:</strong> {order.phone || 'N/A'}</div>
+                            <div><strong>Pages:</strong> {order.pages || 'N/A'}</div>
+                            <div><strong>Address:</strong> {order.address || 'N/A'} {order.pincode ? `- ${order.pincode}` : ''}</div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right Price & Actions Panel */}
+                    <div className="order-actions-panel">
+                      <div className="price-tag-box">
+                        <span className="price-lbl">Total Amount</span>
+                        <span className="price-val">₹{Number(order.displayTotal).toFixed(2)}</span>
+                      </div>
+
+                      <div className="card-buttons-stack">
+                        {/* Primary View Details Button */}
+                        <button onClick={() => handleViewDetails(order)} className={`btn-view-details ${order.orderType}`}>
+                          <Eye size={15} />
+                          <span>View Details</span>
+                        </button>
+
+                        {/* Pay Now Button for COD Regular Orders */}
+                        {order.orderType === 'regular' && order.payment_method === 'cod' && status !== 'Delivered' && (
+                          <button className="btn-pay-now" onClick={() => handlePayNow(order)} disabled={loading[order.id]}>
+                            <CreditCard size={15} />
+                            <span>{loading[order.id] ? 'Processing...' : 'Pay Now'}</span>
+                          </button>
+                        )}
+
+                        {/* Cancel Button for Placed Custom Orders */}
+                        {order.orderType === 'custom' && status === 'Placed' && (
+                          <button
+                            className="btn-cancel-order"
+                            onClick={() => handleCancelCustomOrder(order)}
+                            disabled={cancelLoading[order.id]}
+                          >
+                            <Trash2 size={15} />
+                            <span>{cancelLoading[order.id] ? 'Cancelling…' : 'Cancel Order'}</span>
+                          </button>
+                        )}
+
+                        {/* Verify Books Button for Delivered Orders */}
+                        {status === 'Delivered' && (
+                          <button 
+                            className="btn-verify-books" 
+                            onClick={() => navigate(`/order-verify/${order.id}`)}
+                          >
+                            <ShieldCheck size={15} />
+                            <span>Verify Books & Issue</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          /* 4. EMPTY STATE */
+          <div className="empty-orders-card glass-panel">
+            <div className="empty-icon-box">
+              <Package size={40} />
+            </div>
+            <h3>No Orders Found</h3>
+            <p>
+              {searchTerm || statusFilter !== 'All' 
+                ? `No orders matching your filters "${searchTerm || statusFilter}".`
+                : "You haven't placed any workbook orders yet."}
+            </p>
+            <div className="empty-actions-row">
+              <button className="btn-primary-gradient" onClick={() => navigate('/workbook')}>
+                <BookOpen size={16} />
+                <span>Browse Lab Workbooks</span>
+              </button>
+              <button className="btn-outline-glass" onClick={() => navigate('/project')}>
+                <Sparkles size={16} />
+                <span>Create Custom Workbook</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 5. TRUST BADGES SECTION */}
+        <div className="dashboard-trust-grid">
+          <div className="trust-feature-card glass-panel">
+            <ShieldCheck size={20} className="trust-svg-icon" />
+            <div>
+              <h4>Secure Orders</h4>
+              <p>Protected & Encrypted</p>
+            </div>
+          </div>
+
+          <div className="trust-feature-card glass-panel">
+            <Truck size={20} className="trust-svg-icon" />
+            <div>
+              <h4>Fast Delivery</h4>
+              <p>Within 36-48 Hours</p>
+            </div>
+          </div>
+
+          <div className="trust-feature-card glass-panel">
+            <Printer size={20} className="trust-svg-icon" />
+            <div>
+              <h4>Verified Printing</h4>
+              <p>High Quality Binding</p>
+            </div>
+          </div>
+
+          <div className="trust-feature-card glass-panel">
+            <HelpCircle size={20} className="trust-svg-icon" />
+            <div>
+              <h4>24/7 Support</h4>
+              <p>Fast Resolution Line</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

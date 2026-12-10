@@ -41,22 +41,26 @@ const DeliveredOrders = () => {
 
     // Semester Filter Logic
     if (semester === 'odd') {
-      // June (5) to Nov (10) 2025
       updatedOrders = updatedOrders.filter(order => {
+        const items = order.order_items || [];
+        const hasOddProduct = items.some(item => item.product?.sem?.toLowerCase() === 'odd');
+        if (hasOddProduct) return true;
+        const hasEvenProduct = items.some(item => item.product?.sem?.toLowerCase() === 'even');
+        if (hasEvenProduct) return false;
         const d = new Date(order.created_at);
-        return d.getFullYear() === 2025 && d.getMonth() >= 5 && d.getMonth() <= 10;
+        const month = d.getMonth();
+        return month >= 5 && month <= 10;
       });
     } else if (semester === 'even') {
-      // Dec (11) 2025 to March (2) 2026
       updatedOrders = updatedOrders.filter(order => {
+        const items = order.order_items || [];
+        const hasEvenProduct = items.some(item => item.product?.sem?.toLowerCase() === 'even');
+        if (hasEvenProduct) return true;
+        const hasOddProduct = items.some(item => item.product?.sem?.toLowerCase() === 'odd');
+        if (hasOddProduct) return false;
         const d = new Date(order.created_at);
-        const year = d.getFullYear();
         const month = d.getMonth();
-        // Dec 2025
-        if (year === 2025 && month === 11) return true;
-        // Jan-Mar 2026
-        if (year === 2026 && month >= 0 && month <= 2) return true;
-        return false;
+        return month === 11 || month <= 4;
       });
     }
 
@@ -156,9 +160,9 @@ const DeliveredOrders = () => {
   }
 
   return (
-    <div style={{ display: 'flex' }}>
+    <div className="admin-main-wrapper">
       <AdminSidebar />
-      <div style={{ marginLeft: 220, width: '100%' }}>
+      <div className="admin-content-area">
         {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerContent}>

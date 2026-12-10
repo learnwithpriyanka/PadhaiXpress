@@ -7,8 +7,22 @@
 
 .issue-manager-container {
   flex: 1;
-  margin-left: 260px;
+  margin-left: 220px;
+  min-width: 0;
   transition: all 0.3s ease-in-out;
+}
+
+@media (max-width: 900px) {
+  .issue-manager-wrapper {
+    flex-direction: column;
+  }
+
+  .issue-manager-container {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden;
+  }
 }
 
 .issue-manager-content {

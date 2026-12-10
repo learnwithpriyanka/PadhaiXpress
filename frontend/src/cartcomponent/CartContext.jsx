@@ -57,8 +57,11 @@ export const CartProvider = ({ children }) => {
       console.log('Current user:', user);
       
       if (!user) {
-        console.log('No user found, redirecting to sign in');
-        window.location.replace('/signin'); // Use replace for robust redirect
+        console.log('No user found, user needs to sign in');
+        if (toastContext?.showToast) {
+          toastContext.showToast('⚠️ Please sign in to add items to cart');
+        }
+        // Don't redirect here - let the component handle navigation
         return;
       }
       

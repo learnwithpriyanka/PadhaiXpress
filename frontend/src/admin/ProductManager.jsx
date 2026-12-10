@@ -1,14 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
-import { Plus, Edit2, Trash2, Upload, X, Package, Search, AlertCircle } from 'lucide-react';
+import { 
+  Plus, 
+  Edit2, 
+  Trash2, 
+  Upload, 
+  X, 
+  Package, 
+  Search, 
+  AlertCircle,
+  FileText,
+  BookOpen,
+  Layers,
+  GraduationCap,
+  RotateCcw,
+  File,
+  CheckCircle2,
+  Sparkles,
+  ExternalLink,
+  Filter
+} from 'lucide-react';
 import './ProductManager.css';
 import AdminSidebar from './AdminSidebar';
 import { PDFDocument } from 'pdf-lib';
 import Klimage from '../assets/Klimage.png';
-// Replace the DEFAULT_BOOK_IMAGE constant with a local image
-const DEFAULT_BOOK_IMAGE = Klimage; // Current
-// OR try:
-// const DEFAULT_BOOK_IMAGE = '/media/Klimage.png'; // If file is capitalized
+
+const DEFAULT_BOOK_IMAGE = Klimage;
 
 const initialForm = {
   id: '',
@@ -17,7 +34,7 @@ const initialForm = {
   price: '',
   pages: '',
   image: '',
-  pagetype: 'single', // Set default to 'single'
+  pagetype: 'single',
   year: '',
   sem: '',
 };
@@ -30,6 +47,8 @@ function ProductManager() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
+  const [semFilter, setSemFilter] = useState('');
 
   // Fetch products
   useEffect(() => {
@@ -40,7 +59,7 @@ function ProductManager() {
     setLoading(true);
     const { data, error } = await supabase.from('products').select('*');
     if (error) setError(error.message);
-    else setProducts(data);
+    else setProducts(data || []);
     setLoading(false);
   }
 
@@ -63,7 +82,7 @@ function ProductManager() {
     }
   }
 
-  // Handle image file selection
+  // Handle PDF file selection
   async function handlePdfChange(e) {
     const file = e.target.files[0];
     setPdfFile(file);
@@ -82,7 +101,7 @@ function ProductManager() {
     }
   }
 
-  // Upload image to Supabase Storage
+  // Upload image/pdf to Supabase Storage
   async function uploadPdf(file) {
     if (!file) return '';
     const fileExt = file.name.split('.').pop();
@@ -112,9 +131,9 @@ function ProductManager() {
     }
     const productData = {
       ...form,
-      price: parseFloat(form.pages) + 50, // Fixed: convert pages to number first, then add 50
+      price: parseFloat(form.pages) + 50,
       pages: form.pages ? parseInt(form.pages) : null,
-      image: pdfUrl, // keep the same field for compatibility
+      image: pdfUrl,
     };
     if (editingId) {
       // Update
@@ -136,6 +155,7 @@ function ProductManager() {
   function handleEdit(product) {
     setForm({ ...product });
     setEditingId(product.id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // Delete product
@@ -155,266 +175,410 @@ function ProductManager() {
     setEditingId(null);
   }
 
-  // Filter products based on search term
-  const filteredProducts = products.filter(product =>
-    product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    product.pagetype?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleResetFilters = () => {
+    setSearchTerm('');
+    setYearFilter('');
+    setSemFilter('');
+  };
+
+  // Filter products based on search & filter terms
+  const filteredProducts = products.filter(product => {
+    const matchesSearch =
+      product.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      product.pagetype?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesYear = yearFilter ? product.year?.toLowerCase() === yearFilter.toLowerCase() : true;
+    const matchesSem = semFilter ? product.sem?.toLowerCase() === semFilter.toLowerCase() : true;
+    return matchesSearch && matchesYear && matchesSem;
+  });
+
+  const totalPagesSum = products.reduce((sum, p) => sum + (p.pages || 0), 0);
+  const pdfAttachedCount = products.filter(p => p.image).length;
 
   return (
-    <div style={{ display: 'flex' }}>
+    <div className="admin-main-wrapper">
       <AdminSidebar />
-      <div style={{ marginLeft: 220, width: '100%' }}>
-        {/* Header */}
-        <div className="header-card">
-          <div className="header-title">
-            <Package className="header-icon" />
-            <h1>Product Manager</h1>
+      <div className="admin-content-area">
+        {/* Header & Statistics Banner */}
+        <div className="pm-header-banner">
+          <div className="pm-header-top">
+            <div className="pm-header-title-group">
+              <div className="pm-header-icon-box">
+                <Package size={26} />
+              </div>
+              <div className="pm-header-title-text">
+                <h1>Product Manager</h1>
+                <p>Manage, upload, and organize course workbooks and catalog products</p>
+              </div>
+            </div>
           </div>
-          <p className="header-subtitle">Manage your product catalog with ease</p>
+
+          <div className="pm-stats-grid">
+            <div className="pm-stat-card">
+              <div className="pm-stat-icon indigo">
+                <BookOpen size={20} />
+              </div>
+              <div className="pm-stat-details">
+                <span className="pm-stat-value">{products.length}</span>
+                <span className="pm-stat-label">Total Workbooks</span>
+              </div>
+            </div>
+
+            <div className="pm-stat-card">
+              <div className="pm-stat-icon emerald">
+                <FileText size={20} />
+              </div>
+              <div className="pm-stat-details">
+                <span className="pm-stat-value">{totalPagesSum}</span>
+                <span className="pm-stat-label">Total Pages</span>
+              </div>
+            </div>
+
+            <div className="pm-stat-card">
+              <div className="pm-stat-icon amber">
+                <Sparkles size={20} />
+              </div>
+              <div className="pm-stat-details">
+                <span className="pm-stat-value">{pdfAttachedCount}</span>
+                <span className="pm-stat-label">PDF Files</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Error Alert */}
         {error && (
-          <div className="error-alert">
-            <AlertCircle className="error-icon" />
-            <div className="error-text">{error}</div>
+          <div className="pm-error-alert">
+            <AlertCircle className="pm-error-icon" size={20} />
+            <div>{error}</div>
           </div>
         )}
 
-        {/* Product Form */}
-        <div className="form-card">
-          <h2 className="form-header">
-            <Plus className="form-header-icon" />
-            {editingId ? 'Edit Product' : 'Add New Product'}
-          </h2>
-          
-          <div className="form-content">
-            <div className="form-grid">
-              <div className="form-field">
-                <label className="form-label">Product Code</label>
+        {/* Add / Edit Form Card */}
+        <div className={`pm-form-card ${editingId ? 'editing-mode' : ''}`}>
+          <div className="pm-form-header">
+            <div className="pm-form-title">
+              {editingId ? <Edit2 className="pm-form-title-icon" size={20} /> : <Plus className="pm-form-title-icon" size={20} />}
+              <h2>{editingId ? 'Edit Product Record' : 'Add New Workbook'}</h2>
+            </div>
+            {editingId && <span className="editing-badge">Editing Mode</span>}
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="pm-form-grid">
+              <div className="pm-form-field">
+                <label className="pm-label">Product Code</label>
                 <input
                   name="code"
-                  placeholder="Enter product code"
+                  placeholder="e.g. 25CS2101"
                   value={form.code}
                   onChange={handleChange}
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-              
-              <div className="form-field">
-                <label className="form-label">Product Name *</label>
+
+              <div className="pm-form-field">
+                <label className="pm-label">
+                  Product Name <span className="required-star">*</span>
+                </label>
                 <input
                   name="name"
-                  placeholder="Enter book name"
+                  placeholder="e.g. FRONT END DEVELOPMENT LAB WORKBOOK"
                   value={form.name}
                   onChange={handleChange}
                   required
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-              
-              <div className="form-field">
-                <label className="form-label">Price</label>
+
+              <div className="pm-form-field">
+                <label className="pm-label">Price (₹)</label>
                 <input
                   name="price"
-                  placeholder="0.00"
+                  placeholder="Auto-calculated or enter custom price"
                   type="number"
                   step="0.01"
                   value={form.price}
                   onChange={handleChange}
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-              
-              <div className="form-field">
-                <label className="form-label">Pages</label>
+
+              <div className="pm-form-field">
+                <label className="pm-label">Pages</label>
                 <input
                   name="pages"
-                  placeholder="Number of pages"
+                  placeholder="e.g. 72 (auto-extracted on PDF upload)"
                   type="number"
                   value={form.pages}
                   onChange={handleChange}
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-              
-              <div className="form-field">
-                <label className="form-label">Page Type</label>
+
+              <div className="pm-form-field">
+                <label className="pm-label">Page Type</label>
                 <input
                   name="pagetype"
-                  placeholder="single,double."
+                  placeholder="single or double"
                   value={form.pagetype}
                   onChange={handleChange}
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-              
-              <div className="form-field">
-                <label className="form-label">Year</label>
+
+              <div className="pm-form-field">
+                <label className="pm-label">Year</label>
                 <input
                   name="year"
-                  placeholder="1st ,2nd ,3rd..."
+                  placeholder="First, Second, Third, Fourth"
                   value={form.year}
                   onChange={handleChange}
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-              
-              <div className="form-field">
-                <label className="form-label">Semester</label>
+
+              <div className="pm-form-field">
+                <label className="pm-label">Semester</label>
                 <input
                   name="sem"
-                  placeholder="odd ,even"
+                  placeholder="Odd or Even"
                   value={form.sem}
                   onChange={handleChange}
-                  className="form-input"
+                  className="pm-input"
                 />
               </div>
-            </div>
-            
-            <div className="form-field">
-              <label className="form-label">Product PDF</label>
-              <div className="file-upload-container">
-                <input
-                  type="file"
-                  accept="application/pdf"
-                  onChange={handlePdfChange}
-                  className="file-input"
-                />
+
+              {/* Enhanced File Dropzone Box */}
+              <div className="pm-form-field full-width">
+                <label className="pm-label">Product Document (PDF)</label>
+                
+                <div className={`pm-file-dropzone ${pdfFile ? 'has-file' : ''}`}>
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    onChange={handlePdfChange}
+                    className="pm-dropzone-input"
+                  />
+                  
+                  {pdfFile ? (
+                    <div className="pm-file-info-bar">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <CheckCircle2 color="#10b981" size={20} />
+                        <span className="pm-file-name">{pdfFile.name}</span>
+                      </div>
+                      <button 
+                        type="button" 
+                        onClick={() => setPdfFile(null)}
+                        style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer' }}
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="pm-dropzone-content">
+                      <Upload className="pm-dropzone-icon" size={28} />
+                      <span className="pm-dropzone-title">Click to upload or drag PDF document here</span>
+                      <span className="pm-dropzone-desc">Supports PDF files up to 50MB. Automatically extracts total page count.</span>
+                    </div>
+                  )}
+                </div>
+
                 {form.image && !pdfFile && (
-                  <a href={form.image} target="_blank" rel="noopener noreferrer" className="current-pdf-link">
-                    View PDF
-                  </a>
+                  <div style={{ marginTop: '8px' }}>
+                    <a href={form.image} target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', fontSize: '0.85rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}>
+                      <ExternalLink size={14} />
+                      <span>View Attached PDF Document</span>
+                    </a>
+                  </div>
                 )}
               </div>
             </div>
-            
-            <div className="button-group">
+
+            {/* Form Buttons */}
+            <div className="pm-button-row">
               <button
                 type="submit"
                 disabled={loading}
-                onClick={handleSubmit}
-                className="btn btn-primary"
+                className="pm-btn-primary"
               >
                 {loading ? (
                   <>
                     <div className="loading-spinner"></div>
-                    Processing...
+                    <span>Processing...</span>
                   </>
                 ) : (
                   <>
-                    {editingId ? <Edit2 className="btn-icon" /> : <Plus className="btn-icon" />}
-                    {editingId ? 'Update Product' : 'Add Product'}
+                    {editingId ? <Edit2 size={16} /> : <Plus size={16} />}
+                    <span>{editingId ? 'Update Product Record' : 'Save New Product'}</span>
                   </>
                 )}
               </button>
-              
+
               {editingId && (
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="btn btn-secondary"
+                  className="pm-btn-secondary"
                 >
-                  <X className="btn-icon" />
-                  Cancel
+                  <X size={16} />
+                  <span>Cancel</span>
                 </button>
               )}
             </div>
+          </form>
+        </div>
+
+        {/* Filter & Search Bar */}
+        <div className="pm-filter-card">
+          <div className="pm-filter-left">
+            <div className="pm-search-box">
+              <Search className="pm-search-icon" size={18} />
+              <input
+                type="text"
+                placeholder="Search by code, title, or type..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pm-search-input"
+              />
+              {searchTerm && (
+                <button className="pm-clear-search" onClick={() => setSearchTerm('')}>
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            <select 
+              className="pm-filter-select"
+              value={yearFilter}
+              onChange={(e) => setYearFilter(e.target.value)}
+            >
+              <option value="">All Academic Years</option>
+              <option value="First">First Year</option>
+              <option value="Second">Second Year</option>
+              <option value="Third">Third Year</option>
+              <option value="Fourth">Fourth Year</option>
+            </select>
+
+            <select 
+              className="pm-filter-select"
+              value={semFilter}
+              onChange={(e) => setSemFilter(e.target.value)}
+            >
+              <option value="">All Semesters</option>
+              <option value="Odd">Odd Sem</option>
+              <option value="Even">Even Sem</option>
+            </select>
+
+            {(searchTerm || yearFilter || semFilter) && (
+              <button className="pm-reset-btn" onClick={handleResetFilters}>
+                <RotateCcw size={14} />
+                <span>Reset Filters</span>
+              </button>
+            )}
+          </div>
+
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#64748b' }}>
+            Showing {filteredProducts.length} of {products.length} products
           </div>
         </div>
 
-        {/* Products Table */}
-        <div className="table-card">
-          <div className="table-header">
-            <div className="table-header-content">
-              <h2 className="table-title">Products ({filteredProducts.length})</h2>
-              <div className="search-container">
-                <Search className="search-icon" />
-                <input
-                  type="text"
-                  placeholder="Search products..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="search-input"
-                />
-              </div>
-            </div>
-          </div>
-          
-          <div className="table-container">
+        {/* Products Table Card Desktop */}
+        <div className="pm-table-card">
+          <div className="pm-table-container">
             {loading ? (
-              <div className="table-loading">
-                <div className="table-loading-spinner"></div>
-                <span className="table-loading-text">Loading products...</span>
+              <div className="pm-empty-state">
+                <div className="loading-spinner" style={{ borderColor: '#6366f1', borderTopColor: 'transparent', width: '32px', height: '32px' }}></div>
+                <p>Loading product catalog...</p>
               </div>
             ) : filteredProducts.length === 0 ? (
-              <div className="table-empty">
-                <Package className="table-empty-icon" />
-                <p className="table-empty-text">No products found</p>
+              <div className="pm-empty-state">
+                <Package className="pm-empty-icon" size={48} />
+                <h4 className="pm-empty-title">No Products Found</h4>
+                <p>No products match your current search and filter criteria.</p>
+                {(searchTerm || yearFilter || semFilter) && (
+                  <button className="pm-btn-secondary" onClick={handleResetFilters} style={{ height: '38px' }}>
+                    Reset Filters
+                  </button>
+                )}
               </div>
             ) : (
-              <table className="products-table">
-                <thead className="table-head">
+              <table className="pm-table">
+                <thead>
                   <tr>
-                    <th>Image</th>
-                    <th>Code</th>
-                    <th>Name</th>
+                    <th>Product & Code</th>
                     <th>Price</th>
                     <th>Pages</th>
-                    <th>Page Type</th>
+                    <th>Type</th>
                     <th>Year</th>
                     <th>Semester</th>
+                    <th>Document</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
-                <tbody className="table-body">
+                <tbody>
                   {filteredProducts.map((product) => (
-                    <tr key={product.id} className="table-row">
-                      <td className="table-cell">
-                        <div className="product-image-container">
-                          <img 
-                            src={DEFAULT_BOOK_IMAGE} 
+                    <tr key={product.id}>
+                      <td>
+                        <div className="pm-product-info-cell">
+                          <img
+                            src={DEFAULT_BOOK_IMAGE}
                             alt={product.name || 'Book'}
-                            className="product-default-image"
-                            onError={(e) => {
-                              // Hide broken image and show fallback
-                              e.target.style.display = 'none';
-                              e.target.nextSibling.style.display = 'flex';
-                            }}
+                            className="pm-product-thumb"
+                            onError={(e) => { e.target.src = DEFAULT_BOOK_IMAGE; }}
                           />
-                          <div className="book-icon-fallback" style={{display: 'none'}}>
-                            <Package className="book-icon" />
-                            <span className="book-text">📚</span>
+                          <div className="pm-product-title-stack">
+                            <span className="pm-product-name">{product.name}</span>
+                            <span className="pm-code-badge">{product.code}</span>
                           </div>
-                          
                         </div>
                       </td>
-                      <td className="table-cell">{product.code}</td>
-                      <td className="table-cell table-cell-medium">{product.name}</td>
-                      <td className="table-cell">
-                        {product.price ? `${product.price}` : '-'}
+                      <td>
+                        <span className="pm-price-text">₹{product.price ? Number(product.price).toFixed(2) : '0.00'}</span>
                       </td>
-                      <td className="table-cell">{product.pages || '-'}</td>
-                      <td className="table-cell">{product.pagetype || '-'}</td>
-                      <td className="table-cell">{product.year || '-'}</td>
-                      <td className="table-cell">{product.sem || '-'}</td>
-                      <td className="table-cell">
-                        <div className="action-buttons">
+                      <td>
+                        <span className="pm-badge-chip pages">
+                          <FileText size={12} />
+                          <span>{product.pages || 0} Pgs</span>
+                        </span>
+                      </td>
+                      <td>{product.pagetype || 'single'}</td>
+                      <td>
+                        <span className="pm-badge-chip year">{product.year || '-'}</span>
+                      </td>
+                      <td>
+                        <span className="pm-badge-chip sem">{product.sem || '-'}</span>
+                      </td>
+                      <td>
+                        {product.image ? (
+                          <a 
+                            href={product.image} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            style={{ color: '#6366f1', display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600, fontSize: '0.8rem' }}
+                          >
+                            <File size={14} />
+                            <span>PDF</span>
+                          </a>
+                        ) : (
+                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>None</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="pm-actions-row">
                           <button
                             onClick={() => handleEdit(product)}
-                            className="btn-edit"
+                            className="pm-btn-action edit"
+                            title="Edit Product"
                           >
-                            <Edit2 className="btn-action-icon" />
-                            Edit
+                            <Edit2 size={15} />
                           </button>
                           <button
                             onClick={() => handleDelete(product.id)}
-                            className="btn-delete"
+                            className="pm-btn-action delete"
+                            title="Delete Product"
                           >
-                            <Trash2 className="btn-action-icon" />
-                            Delete
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </td>
@@ -424,10 +588,47 @@ function ProductManager() {
               </table>
             )}
           </div>
+
+          {/* Mobile Product Cards Grid (<768px) */}
+          <div className="pm-mobile-cards-grid">
+            {filteredProducts.map((product) => (
+              <div key={product.id} className="pm-mobile-card">
+                <div className="pm-mobile-card-header">
+                  <img
+                    src={DEFAULT_BOOK_IMAGE}
+                    alt={product.name}
+                    className="pm-product-thumb"
+                  />
+                  <div className="pm-product-title-stack">
+                    <span className="pm-product-name">{product.name}</span>
+                    <span className="pm-code-badge">{product.code}</span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                  <span className="pm-price-text">₹{product.price ? Number(product.price).toFixed(2) : '0.00'}</span>
+                  <span className="pm-badge-chip pages">{product.pages || 0} Pages</span>
+                  <span className="pm-badge-chip year">{product.year} Year</span>
+                  <span className="pm-badge-chip sem">{product.sem} Sem</span>
+                </div>
+
+                <div className="pm-mobile-card-actions">
+                  <button onClick={() => handleEdit(product)} className="pm-mobile-card-btn edit">
+                    <Edit2 size={14} />
+                    <span>Edit</span>
+                  </button>
+                  <button onClick={() => handleDelete(product.id)} className="pm-mobile-card-btn delete">
+                    <Trash2 size={14} />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
   );
-
 }
+
 export default ProductManager;

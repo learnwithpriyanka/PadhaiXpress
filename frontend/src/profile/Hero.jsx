@@ -1,216 +1,26 @@
-// import React, { useState, useEffect } from 'react';
-// import { supabase } from '../supabaseClient';
-// import './Hero.css';
-
-// function Hero() {
-//     const [profile, setProfile] = useState({
-//         name: '',
-//         email: '',
-//         university_id: '',
-//         role: '',
-//         address: ''
-//     });
-//     const [addressFields, setAddressFields] = useState({
-//         street: '',
-//         city: '',
-//         state: '',
-//         pincode: ''
-//     });
-//     const [editing, setEditing] = useState(false);
-//     const [loading, setLoading] = useState(true);
-//     const [error, setError] = useState('');
-//     const [success, setSuccess] = useState('');
-
-//     useEffect(() => {
-//         fetchProfile();
-//     }, []);
-
-//     const fetchProfile = async () => {
-//         setLoading(true);
-//         setError('');
-//         setSuccess('');
-//         try {
-//             const { data: { user } } = await supabase.auth.getUser();
-//             if (!user) {
-//                 setError('Not logged in');
-//                 setLoading(false);
-//                 return;
-//             }
-//             const { data, error } = await supabase
-//                 .from('users')
-//                 .select('*')
-//                 .eq('id', user.id)
-//                 .single();
-//             if (error) {
-//                 setError(error.message);
-//             } else if (data) {
-//                 setProfile(data);
-//                 if (data.address) {
-//                     // Try to parse address into fields if possible
-//                     const match = data.address.match(/^(.*),\s*(.*),\s*(.*)\s*-\s*(\d{6})$/);
-//                     if (match) {
-//                         setAddressFields({
-//                             street: match[1],
-//                             city: match[2],
-//                             state: match[3],
-//                             pincode: match[4]
-//                         });
-//                     } else {
-//                         setAddressFields({ street: '', city: '', state: '', pincode: '' });
-//                     }
-//                 } else {
-//                     setAddressFields({ street: '', city: '', state: '', pincode: '' });
-//                 }
-//             }
-//         } catch (err) {
-//             setError('Failed to fetch profile');
-//         }
-//         setLoading(false);
-//     };
-
-//     const handleAddressChange = (e) => {
-//         const { name, value } = e.target;
-//         setAddressFields(prev => ({ ...prev, [name]: value }));
-//     };
-
-//     const handleAddressSubmit = async (e) => {
-//         e.preventDefault();
-//         setError('');
-//         setSuccess('');
-//         const { street, city, state, pincode } = addressFields;
-//         if (!street || !city || !state || !pincode) {
-//             setError('All address fields are required.');
-//             return;
-//         }
-//         const addressString = `${street}, ${city}, ${state} - ${pincode}`;
-//         try {
-//             const { data: { user } } = await supabase.auth.getUser();
-//             if (!user) {
-//                 setError('Not logged in');
-//                 return;
-//             }
-//             const { error: updateError } = await supabase
-//                 .from('users')
-//                 .update({ address: addressString })
-//                 .eq('id', user.id);
-//             if (updateError) {
-//                 setError(updateError.message);
-//             } else {
-//                 setSuccess(editing ? 'Address updated successfully!' : 'Address added successfully!');
-//                 setEditing(false);
-//                 fetchProfile();
-//             }
-//         } catch (err) {
-//             setError('Failed to update address');
-//         }
-//     };
-
-//     const handleEdit = () => {
-//         setEditing(true);
-//     };
-
-//     const handleDelete = async () => {
-//         setError('');
-//         setSuccess('');
-//         try {
-//             const { data: { user } } = await supabase.auth.getUser();
-//             if (!user) {
-//                 setError('Not logged in');
-//                 return;
-//             }
-//             const { error: updateError } = await supabase
-//                 .from('users')
-//                 .update({ address: null })
-//                 .eq('id', user.id);
-//             if (updateError) {
-//                 setError(updateError.message);
-//             } else {
-//                 setSuccess('Address deleted successfully!');
-//                 setAddressFields({ street: '', city: '', state: '', pincode: '' });
-//                 setEditing(false);
-//                 fetchProfile();
-//             }
-//         } catch (err) {
-//             setError('Failed to delete address');
-//         }
-//     };
-
-//     if (loading) return <div>Loading...</div>;
-
-//     return (
-//         <div className="profile-container">
-//             <div className="profile-header">
-//                 <h1>My Profile</h1>
-//                 <div className="profile-info">
-//                     <p><strong>Name:</strong> {profile.name}</p>
-//                     <p><strong>Email:</strong> {profile.email}</p>
-//                     <p><strong>University ID:</strong> {profile.university_id}</p>
-//                     <p><strong>Role:</strong> {profile.role}</p>
-//                 </div>
-//             </div>
-//             <div className="address-section">
-//                 <h2>Address</h2>
-//                 {(!profile.address || editing) ? (
-//                     <form onSubmit={handleAddressSubmit} className="address-form">
-//                         <input
-//                             type="text"
-//                             name="street"
-//                             placeholder="Street Address"
-//                             value={addressFields.street}
-//                             onChange={handleAddressChange}
-//                             required
-//                         />
-//                         <input
-//                             type="text"
-//                             name="city"
-//                             placeholder="City"
-//                             value={addressFields.city}
-//                             onChange={handleAddressChange}
-//                             required
-//                         />
-//                         <input
-//                             type="text"
-//                             name="state"
-//                             placeholder="State"
-//                             value={addressFields.state}
-//                             onChange={handleAddressChange}
-//                             required
-//                         />
-//                         <input
-//                             type="text"
-//                             name="pincode"
-//                             placeholder="PIN Code"
-//                             value={addressFields.pincode}
-//                             onChange={handleAddressChange}
-//                             required
-//                         />
-//                         <div className="form-buttons">
-//                             <button type="submit">{editing ? 'Update Address' : 'Add Address'}</button>
-//                             {editing && (
-//                                 <button type="button" onClick={() => setEditing(false)}>Cancel</button>
-//                             )}
-//                         </div>
-//                     </form>
-//                 ) : (
-//                     <div className="address-list">
-//                         <div className="address-card">
-//                             <p>{profile.address}</p>
-//                             <div className="address-actions">
-//                                 <button onClick={handleEdit}>Update</button>
-//                                 <button onClick={handleDelete}>Delete</button>
-//                             </div>
-//                         </div>
-//                     </div>
-//                 )}
-//                 {error && <p style={{ color: 'red' }}>{error}</p>}
-//                 {success && <p style={{ color: 'green' }}>{success}</p>}
-//             </div>
-//         </div>
-//     );
-// }
-
-// export default Hero;
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+    User,
+    Mail,
+    GraduationCap,
+    ShieldCheck,
+    MapPin,
+    Building2,
+    Globe,
+    Hash,
+    Copy,
+    Check,
+    Pencil,
+    Trash2,
+    Plus,
+    AlertCircle,
+    CheckCircle2,
+    X,
+    Home,
+    Sparkles,
+    CheckCircle
+} from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import './Hero.css';
 
@@ -232,6 +42,8 @@ function Hero() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [copiedField, setCopiedField] = useState(null);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
 
     useEffect(() => {
         fetchProfile();
@@ -248,31 +60,65 @@ function Hero() {
                 setLoading(false);
                 return;
             }
-            const { data, error } = await supabase
-                .from('users')
-                .select('*')
-                .eq('id', user.id)
-                .single();
-            if (error) {
-                setError(error.message);
-            } else if (data) {
-                setProfile(data);
-                if (data.address) {
-                    // Try to parse address into fields if possible
-                    const match = data.address.match(/^(.*),\s*(.*),\s*(.*)\s*-\s*(\d{6})$/);
-                    if (match) {
-                        setAddressFields({
-                            street: match[1],
-                            city: match[2],
-                            state: match[3],
-                            pincode: match[4]
-                        });
+            try {
+                const { data, error } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', user.id);
+
+                if (error) {
+                    setError(error.message);
+                } else if (Array.isArray(data)) {
+                    if (data.length === 0) {
+                        setProfile({ name: '', email: '', university_id: '', role: '', address: '' });
+                    } else if (data.length === 1) {
+                        setProfile(data[0]);
+                        if (data[0].address) {
+                            const match = data[0].address.match(/^(.*),\s*(.*),\s*(.*)\s*-\s*(\d{6})$/);
+                            if (match) {
+                                setAddressFields({ street: match[1], city: match[2], state: match[3], pincode: match[4] });
+                            } else {
+                                setAddressFields({ street: data[0].address, city: '', state: '', pincode: '' });
+                            }
+                        } else {
+                            setAddressFields({ street: '', city: '', state: '', pincode: '' });
+                        }
+                    } else {
+                        // Multiple rows found for same id — fallback to first row but warn
+                        console.warn('Multiple user rows found for id', user.id, 'using the first row.');
+                        setProfile(data[0]);
+                        if (data[0].address) {
+                            const match = data[0].address.match(/^(.*),\s*(.*),\s*(.*)\s*-\s*(\d{6})$/);
+                            if (match) {
+                                setAddressFields({ street: match[1], city: match[2], state: match[3], pincode: match[4] });
+                            } else {
+                                setAddressFields({ street: data[0].address, city: '', state: '', pincode: '' });
+                            }
+                        } else {
+                            setAddressFields({ street: '', city: '', state: '', pincode: '' });
+                        }
+                    }
+                } else if (data) {
+                    setProfile(data);
+                    if (data.address) {
+                        // Try to parse address into fields if possible
+                        const match = data.address.match(/^(.*),\s*(.*),\s*(.*)\s*-\s*(\d{6})$/);
+                        if (match) {
+                            setAddressFields({
+                                street: match[1],
+                                city: match[2],
+                                state: match[3],
+                                pincode: match[4]
+                            });
+                        } else {
+                            setAddressFields({ street: data.address, city: '', state: '', pincode: '' });
+                        }
                     } else {
                         setAddressFields({ street: '', city: '', state: '', pincode: '' });
                     }
-                } else {
-                    setAddressFields({ street: '', city: '', state: '', pincode: '' });
                 }
+            } catch (err) {
+                setError('Failed to fetch profile');
             }
         } catch (err) {
             setError('Failed to fetch profile');
@@ -347,215 +193,565 @@ function Hero() {
         }
     };
 
+    const confirmDelete = async () => {
+        setShowDeleteModal(false);
+        await handleDelete();
+    };
+
+    const getInitials = (name) => {
+        if (!name) return 'U';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length >= 2) {
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+        return name.slice(0, 2).toUpperCase();
+    };
+
+    const handleCopy = (text, fieldName) => {
+        if (!text) return;
+        navigator.clipboard.writeText(text);
+        setCopiedField(fieldName);
+        setTimeout(() => {
+            setCopiedField(null);
+        }, 2000);
+    };
+
+    const isAddressPresent = Boolean(profile.address && profile.address.trim() !== '');
+
     if (loading) {
         return (
-            <div className="loading-container">
-                <div className="loading-content">
-                    <div className="spinner"></div>
-                    <p>Loading your profile...</p>
+            <div className="px-profile-page-root">
+                <div className="px-profile-container">
+                    <div className="px-profile-skeleton-header">
+                        <div className="px-profile-sk-pill"></div>
+                        <div className="px-profile-sk-title"></div>
+                        <div className="px-profile-sk-subtitle"></div>
+                    </div>
+
+                    <div className="px-profile-sk-card">
+                        <div className="px-profile-sk-avatar"></div>
+                        <div className="px-profile-sk-name"></div>
+                        <div className="px-profile-sk-badge"></div>
+                        
+                        <div className="px-profile-sk-grid">
+                            {[1, 2, 3, 4].map(n => (
+                                <div key={n} className="px-profile-sk-item"></div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="px-profile-sk-card">
+                        <div className="px-profile-sk-title" style={{ width: '200px' }}></div>
+                        <div className="px-profile-sk-item" style={{ height: '100px' }}></div>
+                    </div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="profile-container">
-            {/* Header */}
-            <div className="profile-header-title">
-                <h1>My Profile</h1>
-                <p>Manage your personal information and preferences</p>
+        <div className="px-profile-page-root">
+            {/* Ambient Background Decorative Spheres */}
+            <div className="px-profile-bg-ambient">
+                <div className="px-profile-sphere px-profile-sphere-1"></div>
+                <div className="px-profile-sphere px-profile-sphere-2"></div>
+                <div className="px-profile-sphere px-profile-sphere-3"></div>
             </div>
 
-            {/* Profile Information Card */}
-            <div className="profile-card">
-                <div className="profile-avatar">
-                    <div className="avatar-circle">
-                        <svg className="avatar-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
+            <main className="px-profile-container">
+                {/* Header Section */}
+                <motion.header 
+                    className="px-profile-header"
+                    initial={{ opacity: 0, y: -15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4 }}
+                >
+                    <div className="px-profile-header-badge">
+                        <User size={15} />
+                        <span>My Profile</span>
                     </div>
-                </div>
-                
-                <div className="profile-info-grid">
-                    <div className="profile-info-section">
-                        <div className="profile-info-item">
-                            <div className="info-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                                </svg>
-                            </div>
-                            <div className="info-content">
-                                <p className="info-label">Name</p>
-                                <p className="info-value">{profile.name}</p>
-                            </div>
-                        </div>
-                        
-                        <div className="profile-info-item">
-                            <div className="info-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 7.89a2 2 0 002.82 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                            <div className="info-content">
-                                <p className="info-label">Email</p>
-                                <p className="info-value">{profile.email}</p>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div className="profile-info-section">
-                        <div className="profile-info-item">
-                            <div className="info-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                                </svg>
-                            </div>
-                            <div className="info-content">
-                                <p className="info-label">University ID</p>
-                                <p className="info-value">{profile.university_id}</p>
-                            </div>
-                        </div>
-                        
-                        <div className="profile-info-item">
-                            <div className="info-icon">
-                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                            <div className="info-content">
-                                <p className="info-label">Role</p>
-                                <p className="info-value">{profile.role}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
 
-            {/* Address Section */}
-            <div className="address-section">
-                <div className="address-header">
-                    <div className="address-title">
-                        <svg className="address-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <h2>Address</h2>
-                    </div>
-                </div>
-
-                {(!profile.address || editing) ? (
-                    <form onSubmit={handleAddressSubmit} className="address-form">
-                        <div className="form-grid">
-                            <div className="form-group">
-                                <label className="form-label">Street Address</label>
-                                <input
-                                    type="text"
-                                    name="street"
-                                    placeholder="Enter street address"
-                                    value={addressFields.street}
-                                    onChange={handleAddressChange}
-                                    required
-                                    className="form-input"
-                                />
-                            </div>
-                            
-                            <div className="form-group">
-                                <label className="form-label">City</label>
-                                <input
-                                    type="text"
-                                    name="city"
-                                    placeholder="Enter city"
-                                    value={addressFields.city}
-                                    onChange={handleAddressChange}
-                                    required
-                                    className="form-input"
-                                />
-                            </div>
-                            
-                            <div className="form-group">
-                                <label className="form-label">State</label>
-                                <input
-                                    type="text"
-                                    name="state"
-                                    placeholder="Enter state"
-                                    value={addressFields.state}
-                                    onChange={handleAddressChange}
-                                    required
-                                    className="form-input"
-                                />
-                            </div>
-                            
-                            <div className="form-group">
-                                <label className="form-label">PIN Code</label>
-                                <input
-                                    type="text"
-                                    name="pincode"
-                                    placeholder="Enter PIN code"
-                                    value={addressFields.pincode}
-                                    onChange={handleAddressChange}
-                                    required
-                                    className="form-input"
-                                />
-                            </div>
-                        </div>
-                        
-                        <div className="form-buttons">
-                            <button type="submit" className="btn-primary">
-                                <svg className="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                </svg>
-                                {editing ? 'Update Address' : 'Add Address'}
-                            </button>
-                            {editing && (
-                                <button type="button" onClick={() => setEditing(false)} className="btn-secondary">
-                                    <svg className="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                    </svg>
-                                    Cancel
-                                </button>
-                            )}
-                        </div>
-                    </form>
-                ) : (
-                    <div className="address-display">
-                        <div className="address-card">
-                            <div className="address-content">
-                                <div className="address-info">
-                                    <svg className="address-pin-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <p className="address-text">{profile.address}</p>
-                                </div>
-                                <div className="address-actions">
-                                    <button onClick={handleEdit} className="btn-icon-action btn-edit" title="Update Address">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                                        </svg>
-                                    </button>
-                                    <button onClick={handleDelete} className="btn-icon-action btn-delete" title="Delete Address">
-                                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )}
+                    <h1 className="px-profile-header-title">My Profile</h1>
+                    <p className="px-profile-header-subtitle">
+                        Manage your account, personal information, and delivery addresses.
+                    </p>
+                </motion.header>
 
                 {/* Status Messages */}
-                {error && (
-                    <div className="alert alert-error">
-                        <p>{error}</p>
+                <AnimatePresence>
+                    {error && (
+                        <motion.div 
+                            className="px-profile-alert alert-error"
+                            initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                            animate={{ opacity: 1, height: 'auto', marginBottom: 24 }}
+                            exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                            role="alert"
+                        >
+                            <div className="px-profile-alert-content">
+                                <AlertCircle size={20} />
+                                <span>{error}</span>
+                            </div>
+                            <button className="px-profile-alert-dismiss" onClick={() => setError('')} aria-label="Dismiss error">
+                                <X size={16} />
+                            </button>
+                        </motion.div>
+                    )}
+
+                    {success && (
+                        <motion.div 
+                            className="px-profile-alert alert-success"
+                            initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                            animate={{ opacity: 1, height: 'auto', marginBottom: 24 }}
+                            exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                            role="alert"
+                        >
+                            <div className="px-profile-alert-content">
+                                <CheckCircle2 size={20} />
+                                <span>{success}</span>
+                            </div>
+                            <button className="px-profile-alert-dismiss" onClick={() => setSuccess('')} aria-label="Dismiss message">
+                                <X size={16} />
+                            </button>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Main Profile Card */}
+                <motion.section 
+                    className="px-profile-card"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.1 }}
+                >
+                    {/* Top Avatar Banner */}
+                    <div className="px-profile-card-top">
+                        <div className="px-profile-avatar-box">
+                            <div className="px-profile-avatar-ring">
+                                <div className="px-profile-avatar-inner">
+                                    <span className="px-profile-avatar-initials">
+                                        {getInitials(profile.name)}
+                                    </span>
+                                </div>
+                            </div>
+                            {/* Online Indicator */}
+                            <div className="px-profile-online-dot" title="Active now">
+                                <span className="px-profile-online-pulse"></span>
+                            </div>
+                        </div>
+
+                        <div className="px-profile-user-summary">
+                            <h2 className="px-profile-user-name">
+                                {profile.name || 'User Profile'}
+                            </h2>
+                            
+                            <div className="px-profile-badges-row">
+                                {/* Role Badge */}
+                                <span className={`px-profile-role-badge ${profile.role?.toLowerCase() === 'admin' ? 'role-admin' : 'role-student'}`}>
+                                    {profile.role?.toLowerCase() === 'admin' ? (
+                                        <>
+                                            <ShieldCheck size={14} />
+                                            <span>Admin</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <GraduationCap size={14} />
+                                            <span>{profile.role || 'Student'}</span>
+                                        </>
+                                    )}
+                                </span>
+
+                                <span className="px-profile-status-pill">
+                                    <Sparkles size={13} />
+                                    <span>Verified Account</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="px-profile-divider"></div>
+
+                    {/* Profile Information Cards Grid */}
+                    <div className="px-profile-info-grid">
+                        {/* 1. Full Name */}
+                        <motion.div 
+                            className="px-profile-info-item"
+                            whileHover={{ y: -3 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className="px-profile-icon-box icon-purple">
+                                <User size={22} />
+                            </div>
+                            <div className="px-profile-info-content">
+                                <span className="px-profile-info-label">Full Name</span>
+                                <span className="px-profile-info-value">{profile.name || 'Not provided'}</span>
+                            </div>
+                        </motion.div>
+
+                        {/* 2. Email Address */}
+                        <motion.div 
+                            className="px-profile-info-item"
+                            whileHover={{ y: -3 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className="px-profile-icon-box icon-blue">
+                                <Mail size={22} />
+                            </div>
+                            <div className="px-profile-info-content">
+                                <span className="px-profile-info-label">Email Address</span>
+                                <span className="px-profile-info-value" title={profile.email}>
+                                    {profile.email || 'Not provided'}
+                                </span>
+                            </div>
+                            {profile.email && (
+                                <button 
+                                    className="px-profile-copy-btn" 
+                                    onClick={() => handleCopy(profile.email, 'email')}
+                                    aria-label="Copy email address"
+                                    title={copiedField === 'email' ? 'Copied!' : 'Copy Email'}
+                                >
+                                    {copiedField === 'email' ? (
+                                        <Check size={16} className="text-emerald-500" />
+                                    ) : (
+                                        <Copy size={16} />
+                                    )}
+                                    {copiedField === 'email' && <span className="px-profile-tooltip">Copied!</span>}
+                                </button>
+                            )}
+                        </motion.div>
+
+                        {/* 3. University ID */}
+                        <motion.div 
+                            className="px-profile-info-item"
+                            whileHover={{ y: -3 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className="px-profile-icon-box icon-indigo">
+                                <GraduationCap size={22} />
+                            </div>
+                            <div className="px-profile-info-content">
+                                <span className="px-profile-info-label">University ID</span>
+                                <span className="px-profile-info-value">{profile.university_id || 'N/A'}</span>
+                            </div>
+                            {profile.university_id && (
+                                <button 
+                                    className="px-profile-copy-btn" 
+                                    onClick={() => handleCopy(profile.university_id, 'university_id')}
+                                    aria-label="Copy University ID"
+                                    title={copiedField === 'university_id' ? 'Copied!' : 'Copy University ID'}
+                                >
+                                    {copiedField === 'university_id' ? (
+                                        <Check size={16} className="text-emerald-500" />
+                                    ) : (
+                                        <Copy size={16} />
+                                    )}
+                                    {copiedField === 'university_id' && <span className="px-profile-tooltip">Copied!</span>}
+                                </button>
+                            )}
+                        </motion.div>
+
+                        {/* 4. Role */}
+                        <motion.div 
+                            className="px-profile-info-item"
+                            whileHover={{ y: -3 }}
+                            transition={{ duration: 0.2 }}
+                        >
+                            <div className="px-profile-icon-box icon-emerald">
+                                <ShieldCheck size={22} />
+                            </div>
+                            <div className="px-profile-info-content">
+                                <span className="px-profile-info-label">Account Role</span>
+                                <span className="px-profile-info-value text-capitalize">{profile.role || 'Student'}</span>
+                            </div>
+                        </motion.div>
+                    </div>
+                </motion.section>
+
+                {/* Address Section */}
+                <motion.section 
+                    className="px-profile-address-card"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.2 }}
+                >
+                    <div className="px-profile-address-header">
+                        <div className="px-profile-address-title-group">
+                            <div className="px-profile-address-icon-box">
+                                <MapPin size={22} />
+                            </div>
+                            <div>
+                                <div className="px-profile-address-title-row">
+                                    <h2 className="px-profile-address-title">Saved Addresses</h2>
+                                    <span className="px-profile-address-badge">
+                                        {isAddressPresent ? '1 Address' : '0 Addresses'}
+                                    </span>
+                                </div>
+                                <p className="px-profile-address-desc">
+                                    Manage your primary delivery locations for seamless order processing.
+                                </p>
+                            </div>
+                        </div>
+
+                        {!editing && isAddressPresent && (
+                            <button 
+                                onClick={handleEdit} 
+                                className="px-profile-btn-edit-header"
+                                aria-label="Edit saved address"
+                            >
+                                <Pencil size={16} />
+                                <span>Edit Address</span>
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Address Form or Address Display or Empty State */}
+                    {editing ? (
+                        <motion.form 
+                            onSubmit={handleAddressSubmit} 
+                            className="px-profile-form-container"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                        >
+                            <h3 className="px-profile-form-heading">
+                                {isAddressPresent ? 'Update Delivery Address' : 'Add Delivery Address'}
+                            </h3>
+
+                            <div className="px-profile-form-grid">
+                                <div className="px-profile-form-group col-span-2">
+                                    <label className="px-profile-field-label" htmlFor="street">
+                                        <Home size={15} />
+                                        <span>Street Address</span>
+                                    </label>
+                                    <input
+                                        id="street"
+                                        type="text"
+                                        name="street"
+                                        placeholder="Enter street, apartment, or hostel details"
+                                        value={addressFields.street}
+                                        onChange={handleAddressChange}
+                                        required
+                                        className="px-profile-input"
+                                    />
+                                </div>
+
+                                <div className="px-profile-form-group">
+                                    <label className="px-profile-field-label" htmlFor="city">
+                                        <Building2 size={15} />
+                                        <span>City</span>
+                                    </label>
+                                    <input
+                                        id="city"
+                                        type="text"
+                                        name="city"
+                                        placeholder="Enter city"
+                                        value={addressFields.city}
+                                        onChange={handleAddressChange}
+                                        required
+                                        className="px-profile-input"
+                                    />
+                                </div>
+
+                                <div className="px-profile-form-group">
+                                    <label className="px-profile-field-label" htmlFor="state">
+                                        <Globe size={15} />
+                                        <span>State</span>
+                                    </label>
+                                    <input
+                                        id="state"
+                                        type="text"
+                                        name="state"
+                                        placeholder="Enter state"
+                                        value={addressFields.state}
+                                        onChange={handleAddressChange}
+                                        required
+                                        className="px-profile-input"
+                                    />
+                                </div>
+
+                                <div className="px-profile-form-group">
+                                    <label className="px-profile-field-label" htmlFor="pincode">
+                                        <Hash size={15} />
+                                        <span>PIN Code</span>
+                                    </label>
+                                    <input
+                                        id="pincode"
+                                        type="text"
+                                        name="pincode"
+                                        placeholder="Enter 6-digit PIN code"
+                                        value={addressFields.pincode}
+                                        onChange={handleAddressChange}
+                                        required
+                                        className="px-profile-input"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="px-profile-form-actions">
+                                <button type="submit" className="px-profile-btn-submit">
+                                    <Check size={18} />
+                                    <span>{isAddressPresent ? 'Update Address' : 'Save Address'}</span>
+                                </button>
+                                
+                                {editing && (
+                                    <button 
+                                        type="button" 
+                                        onClick={() => setEditing(false)} 
+                                        className="px-profile-btn-cancel"
+                                    >
+                                        <X size={18} />
+                                        <span>Cancel</span>
+                                    </button>
+                                )}
+                            </div>
+                        </motion.form>
+                    ) : isAddressPresent ? (
+                        <div className="px-profile-address-display">
+                            <motion.div 
+                                className="px-profile-address-item-card"
+                                whileHover={{ y: -2 }}
+                                transition={{ duration: 0.2 }}
+                            >
+                                <div className="px-profile-address-card-top">
+                                    <div className="px-profile-default-tag">
+                                        <CheckCircle size={14} />
+                                        <span>Default Delivery Address</span>
+                                    </div>
+                                    
+                                    <div className="px-profile-address-actions">
+                                        <button 
+                                            onClick={handleEdit} 
+                                            className="px-profile-action-btn action-edit" 
+                                            title="Edit Address"
+                                            aria-label="Edit address"
+                                        >
+                                            <Pencil size={16} />
+                                        </button>
+                                        
+                                        <button 
+                                            onClick={() => setShowDeleteModal(true)} 
+                                            className="px-profile-action-btn action-delete" 
+                                            title="Delete Address"
+                                            aria-label="Delete address"
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="px-profile-address-details-grid">
+                                    <div className="px-profile-detail-item col-span-2">
+                                        <div className="px-profile-detail-icon">
+                                            <MapPin size={16} />
+                                        </div>
+                                        <div>
+                                            <span className="px-profile-detail-label">Address</span>
+                                            <p className="px-profile-detail-value">{addressFields.street || profile.address}</p>
+                                        </div>
+                                    </div>
+
+                                    {addressFields.city && (
+                                        <div className="px-profile-detail-item">
+                                            <div className="px-profile-detail-icon">
+                                                <Building2 size={16} />
+                                            </div>
+                                            <div>
+                                                <span className="px-profile-detail-label">City</span>
+                                                <p className="px-profile-detail-value">{addressFields.city}</p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {addressFields.state && (
+                                        <div className="px-profile-detail-item">
+                                            <div className="px-profile-detail-icon">
+                                                <Globe size={16} />
+                                            </div>
+                                            <div>
+                                                <span className="px-profile-detail-label">State</span>
+                                                <p className="px-profile-detail-value">{addressFields.state}</p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {addressFields.pincode && (
+                                        <div className="px-profile-detail-item">
+                                            <div className="px-profile-detail-icon">
+                                                <Hash size={16} />
+                                            </div>
+                                            <div>
+                                                <span className="px-profile-detail-label">Pincode</span>
+                                                <p className="px-profile-detail-value">{addressFields.pincode}</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </motion.div>
+                        </div>
+                    ) : (
+                        /* Empty State */
+                        <div className="px-profile-empty-state">
+                            <div className="px-profile-empty-icon-box">
+                                <MapPin size={36} />
+                            </div>
+                            <h3 className="px-profile-empty-title">No saved addresses</h3>
+                            <p className="px-profile-empty-desc">
+                                You haven't set a delivery address yet. Add your primary shipping address for faster checkout.
+                            </p>
+                            <button 
+                                onClick={() => setEditing(true)} 
+                                className="px-profile-btn-add-first"
+                            >
+                                <Plus size={18} />
+                                <span>Add Address</span>
+                            </button>
+                        </div>
+                    )}
+                </motion.section>
+            </main>
+
+            {/* Confirmation Dialog for Address Delete */}
+            <AnimatePresence>
+                {showDeleteModal && (
+                    <div className="px-profile-modal-overlay">
+                        <motion.div 
+                            className="px-profile-dialog-box"
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                            role="dialog"
+                            aria-labelledby="px-profile-delete-title"
+                        >
+                            <div className="px-profile-dialog-header">
+                                <div className="px-profile-dialog-icon">
+                                    <AlertCircle size={24} />
+                                </div>
+                                <div>
+                                    <h3 id="px-profile-delete-title" className="px-profile-dialog-title">
+                                        Delete Saved Address
+                                    </h3>
+                                    <p className="px-profile-dialog-msg">
+                                        Are you sure you want to delete this address? You will need to enter a new address for future purchases.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="px-profile-dialog-actions">
+                                <button 
+                                    className="px-profile-dialog-btn-cancel" 
+                                    onClick={() => setShowDeleteModal(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button 
+                                    className="px-profile-dialog-btn-confirm" 
+                                    onClick={confirmDelete}
+                                >
+                                    Delete Address
+                                </button>
+                            </div>
+                        </motion.div>
                     </div>
                 )}
-                {success && (
-                    <div className="alert alert-success">
-                        <p>{success}</p>
-                    </div>
-                )}
-            </div>
+            </AnimatePresence>
         </div>
     );
 }

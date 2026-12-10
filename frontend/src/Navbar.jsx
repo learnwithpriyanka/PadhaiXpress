@@ -1,38 +1,56 @@
-import React, {useContext,useState,useRef,useEffect} from 'react'
-import './index.css'
-import './Navbar.css'; // Add a new CSS file for modern responsive styles
+import React, { useContext, useState, useRef, useEffect } from 'react';
+import './index.css';
+import './Navbar.css';
 
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from './cartcomponent/CartContext';
 import { AuthContext } from './context/AuthContext';
 import { supabase } from './supabaseClient';
+import { 
+  Home, 
+  Info, 
+  PhoneCall, 
+  ShoppingCart, 
+  User, 
+  Package, 
+  LogOut, 
+  LogIn, 
+  UserPlus, 
+  LayoutDashboard, 
+  Printer, 
+  Truck, 
+  X, 
+  ChevronRight
+} from "lucide-react";
 
 function Navbar() {
   const { isLoggedIn, logout } = useContext(AuthContext);
   const [showDropdown, setShowDropdown] = useState(false);
-  const dropdownRef = useRef(null); // Ref for the dropdown menu
-  const profileButtonRef = useRef(null); // Ref for the profile button
+  const dropdownRef = useRef(null);
+  const profileButtonRef = useRef(null);
   const { cart } = useCart();
   const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
   const [userRole, setUserRole] = useState('');
+  const [userEmail, setUserEmail] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Toggle dropdown
   const toggleDropdown = (e) => {
     e.preventDefault();
-    e.stopPropagation(); // Prevent outside click listener from immediately closing
+    e.stopPropagation();
     setShowDropdown((prev) => !prev);
   };
 
-  // When mobile menu opens, always close profile dropdown
   const handleMobileMenuToggle = () => {
-    setShowDropdown(false); // Close profile dropdown
+    setShowDropdown(false);
     setMobileMenuOpen((prev) => !prev);
   };
 
-  // Add state for mobile menu open/close
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+  };
 
   const handleClickOutside = (e) => {
     if (
@@ -41,7 +59,7 @@ function Navbar() {
       profileButtonRef.current &&
       !profileButtonRef.current.contains(e.target)
     ) {
-      setShowDropdown(false); // Close the dropdown if clicked outside
+      setShowDropdown(false);
     }
   };
 
@@ -52,45 +70,69 @@ function Navbar() {
     };
   }, []);
 
-  // Always close menus after any route change (covers all link clicks)
+  // Always close menus after route changes
   useEffect(() => {
     if (showDropdown) setShowDropdown(false);
     if (mobileMenuOpen) setMobileMenuOpen(false);
   }, [location.pathname]);
 
+  // Lock body scroll when mobile menu is open
   useEffect(() => {
-    const fetchUserRole = async () => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
+
+  // Keydown event for ESC key to close mobile menu
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
       try {
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) return;
+        setUserEmail(user.email || '');
         const { data, error } = await supabase
           .from('users')
           .select('role')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
         if (!error && data && data.role) {
           setUserRole(data.role);
         }
       } catch (err) {
-        // Ignore errors for now
+        // Ignore errors
       }
     };
     if (isLoggedIn) {
-      fetchUserRole();
+      fetchUserData();
     } else {
       setUserRole('');
+      setUserEmail('');
     }
   }, [isLoggedIn]);
 
-  // Close dropdown when any item is clicked
   const handleDropdownItemClick = () => setShowDropdown(false);
 
   const handleLogout = async () => {
-    setShowDropdown(false); // Close before navigating
+    setShowDropdown(false);
+    setMobileMenuOpen(false);
     await logout();
     navigate('/signin', { replace: true });
   };
-
 
   return (
     <nav className="navbar-modern">
@@ -125,8 +167,6 @@ function Navbar() {
                 About 
               </Link>
             </li>
-
-            
             <li className="nav-item ">
               <Link className="nav-link active" to="contact" style={{ color: 'black' }}>
                 Contact
@@ -134,107 +174,327 @@ function Navbar() {
             </li>
             {!isLoggedIn && (
               <li className="nav-item">
-                <Link className="nav-link active" to="signup" style={{ color: 'black' }}>
-                  Signup
+                <Link className={`nav-link-item ${location.pathname === '/contact' ? 'active' : ''}`} to="/contact">
+                  <PhoneCall size={16} />
+                  <span>Contact</span>
                 </Link>
               </li>
-            )}
-            {!isLoggedIn && (
-              <li className="nav-item">
-                <Link className="nav-link active" to="signin" style={{ color: 'black' }}>
-                  SignIn
-                </Link>
-              </li>
-            )}
-            {isLoggedIn && (
-              <li className="nav-item dropdown" ref={dropdownRef}>
-                <button
-                  className="nav-link active dropdown-toggle"
-                  onClick={toggleDropdown}
-                  style={{ color: 'black', background: 'transparent' }}
-                  ref={profileButtonRef}
-                >
-                  <div className="profile-icon-container">
-                    <i className="fa-solid fa-user profile-icon"></i>
-                  </div> {/* Profile Icon */}
-                </button>
-                {showDropdown && (
-                  <div className="modern-dropdown-menu" onClick={(e) => e.stopPropagation()}>
-                    <div className="dropdown-items">
-                      {userRole === 'admin' && (
-                        <Link className="dropdown-item-modern" to="/admin-dashboard" onClick={handleDropdownItemClick}>
-                          <i className="fa-solid fa-chart-line"></i>
-                          <span>Admin Dashboard</span>
-                        </Link>
-                      )}
-                      {userRole === 'admin' && (
-                        <Link className="dropdown-item-modern" to="/delivery-dash" onClick={handleDropdownItemClick}>
-                          <i className="fa-solid fa-truck"></i>
-                          <span>Delivery Dashboard</span>
-                        </Link>
-                      )}
-                      {/* printer dashboard  */}
+              {!isLoggedIn && (
+                <li className="nav-item">
+                  <Link className={`nav-link-item ${location.pathname === '/signup' ? 'active' : ''}`} to="/signup">
+                    <UserPlus size={16} />
+                    <span>Signup</span>
+                  </Link>
+                </li>
+              )}
+              {!isLoggedIn && (
+                <li className="nav-item">
+                  <Link className={`nav-link-item ${location.pathname === '/signin' ? 'active' : ''}`} to="/signin">
+                    <LogIn size={16} />
+                    <span>SignIn</span>
+                  </Link>
+                </li>
+              )}
+              {isLoggedIn && (
+                <li className="nav-item profile-dropdown-container" ref={dropdownRef}>
+                  <button
+                    className="profile-trigger-btn"
+                    onClick={toggleDropdown}
+                    ref={profileButtonRef}
+                    aria-label="User Account Menu"
+                  >
+                    <div className="profile-avatar-box">
+                      {userEmail ? userEmail.charAt(0).toUpperCase() : <User size={18} />}
+                    </div>
+                  </button>
+                  {showDropdown && (
+                    <div className="modern-dropdown-menu" onClick={(e) => e.stopPropagation()}>
+                      <div className="dropdown-header-card">
+                        <div className="dropdown-user-email">{userEmail || 'Account'}</div>
+                        <span className="dropdown-role-tag">{userRole ? userRole.toUpperCase() : 'STUDENT'}</span>
+                      </div>
+                      <div className="dropdown-items">
                         {userRole === 'admin' && (
-                        <Link className="dropdown-item-modern" to="/printer-dashboard" onClick={handleDropdownItemClick}>
-                          <i className="fa-solid fa-truck"></i>
-                          <span>Printer Dashboard</span>
-                        </Link>
-                        
-                      )}
-                          {/* {userRole === 'admin' && (
-                        <Link className="dropdown-item-modern" to="/printed-orders" onClick={handleDropdownItemClick}>
-                          <i className="fa-solid fa-truck"></i>
-                          <span>Printed orders</span>
-                        </Link>
-                        
-                      )} */}
-                      {userRole === 'printer' && (
-                        <>
+                          <Link className="dropdown-item-modern" to="/admin-dashboard" onClick={handleDropdownItemClick}>
+                            <LayoutDashboard size={16} />
+                            <span>Admin Dashboard</span>
+                          </Link>
+                        )}
+                        {(userRole === 'admin' || userRole === 'delivery') && (
+                          <Link className="dropdown-item-modern" to="/delivery-dash" onClick={handleDropdownItemClick}>
+                            <Truck size={16} />
+                            <span>Delivery Dashboard</span>
+                          </Link>
+                        )}
+                        {(userRole === 'admin' || userRole === 'printer') && (
                           <Link className="dropdown-item-modern" to="/printer-dashboard" onClick={handleDropdownItemClick}>
-                            <i className="fa-solid fa-print"></i>
+                            <Printer size={16} />
                             <span>Printer Dashboard</span>
                           </Link>
-                          {/* <Link className="dropdown-item-modern" to="/printed-orders" onClick={handleDropdownItemClick}>
-                            <i className="fa-solid fa-list-check"></i>
-                            <span>Printed Orders</span>
-                          </Link> */}
-                        </>
-                      )}
-                      {userRole === 'delivery' && (
-                        <Link className="dropdown-item-modern" to="/delivery-dash" onClick={handleDropdownItemClick}>
-                          <i className="fa-solid fa-truck"></i>
-                          <span>Delivery Dashboard</span>
+                        )}
+                        <Link className="dropdown-item-modern" to="/profile" onClick={handleDropdownItemClick}>
+                          <User size={16} />
+                          <span>Profile</span>
                         </Link>
-                      )}
-                      <Link className="dropdown-item-modern" to="/profile" onClick={handleDropdownItemClick}>
-                        <i className="fa-solid fa-user-circle"></i>
-                        <span>Profile</span>
-                      </Link>
-                      <Link className="dropdown-item-modern" to="/orders" onClick={handleDropdownItemClick}>
-                        <i className="fa-solid fa-history"></i>
-                        <span>Order History</span>
-                      </Link>
-                      <button className="dropdown-item-modern logout-item" onClick={handleLogout}>
-                        <i className="fa-solid fa-sign-out-alt"></i>
-                        <span>Logout</span>
-                      </button>
+                        <Link className="dropdown-item-modern" to="/orders" onClick={handleDropdownItemClick}>
+                          <Package size={16} />
+                          <span>Order History</span>
+                        </Link>
+                        <button className="dropdown-item-modern logout-item" onClick={handleLogout}>
+                          <LogOut size={16} />
+                          <span>Logout</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </li>
+              )}
+              <li className="nav-item">
+                <Link className="nav-cart-pill" to="/cart">
+                  <ShoppingCart size={18} />
+                  <span>Cart</span>
+                  <span className="cart-count-badge">{totalItems}</span>
+                </Link>
               </li>
-            )}
-            <li className="nav-item" >
-              <Link className="nav-link active cart-link" to="cart">
-                <div className="cart-icon-container">
-                  <i className="fa-solid fa-shopping-cart cart-icon"></i>
-                  <span className="cart-count">{totalItems}</span>
-                </div>
-              </Link>
-            </li>
-          </ul>
+            </ul>
+          </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+
+      {/* MOBILE SLIDE-IN RIGHT DRAWER */}
+      {mobileMenuOpen && (
+        <div 
+          className="mobile-drawer-backdrop" 
+          onClick={closeMobileMenu}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside 
+        className={`mobile-drawer-panel ${mobileMenuOpen ? 'open' : ''}`}
+        aria-label="Mobile Menu Navigation"
+      >
+        {/* Drawer Top Bar */}
+        <div className="drawer-top-bar">
+          <div className="drawer-brand-chip">
+            <span className="drawer-logo-badge">PX</span>
+            <span className="drawer-logo-title">PadhaiXpress</span>
+          </div>
+
+          <button 
+            type="button" 
+            className="drawer-close-btn" 
+            onClick={closeMobileMenu}
+            aria-label="Close navigation menu"
+          >
+            <X size={22} />
+          </button>
+        </div>
+
+        {/* Drawer Profile / Greeting Header */}
+        <div className="drawer-profile-card">
+          <div className="avatar-circle">
+            {isLoggedIn ? (
+              <span className="avatar-initials">
+                {userEmail ? userEmail.charAt(0).toUpperCase() : "U"}
+              </span>
+            ) : (
+              <User size={24} className="avatar-guest-icon" />
+            )}
+          </div>
+
+          <div className="profile-info-stack">
+            {isLoggedIn ? (
+              <>
+                <div className="profile-name-row">
+                  <span className="profile-user-name">
+                    {userEmail ? userEmail.split('@')[0] : "Student User"}
+                  </span>
+                  <span className={`role-badge ${userRole || 'student'}`}>
+                    {userRole ? userRole.toUpperCase() : "STUDENT"}
+                  </span>
+                </div>
+                <span className="profile-user-email">{userEmail}</span>
+              </>
+            ) : (
+              <>
+                <h4 className="profile-guest-title">Welcome 👋</h4>
+                <p className="profile-guest-sub">Sign in to access your account & orders</p>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Menu Items Container (EXACT Navbar items ONLY) */}
+        <div className="drawer-menu-scroll">
+          <div className="drawer-cards-stack">
+            {/* 1. Home Card */}
+            <Link to="/" className="drawer-menu-card" onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <Home size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Home</span>
+                <span className="card-desc">Go to homepage</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            {/* 2. About Card */}
+            <Link to="/about" className="drawer-menu-card" onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <Info size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">About</span>
+                <span className="card-desc">Learn about us</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            {/* 3. Contact Card */}
+            <Link to="/contact" className="drawer-menu-card" onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <PhoneCall size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Contact</span>
+                <span className="card-desc">Reach our support</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            {/* Logged Out Specific Items (Signup & SignIn) */}
+            {!isLoggedIn && (
+              <>
+                <Link to="/signup" className="drawer-menu-card" onClick={closeMobileMenu}>
+                  <div className="card-icon-circle dark-btn">
+                    <UserPlus size={20} />
+                  </div>
+                  <div className="card-text-stack">
+                    <span className="card-title">Signup</span>
+                    <span className="card-desc">Create your account</span>
+                  </div>
+                  <ChevronRight size={18} className="card-arrow" />
+                </Link>
+
+                <Link to="/signin" className="drawer-menu-card" onClick={closeMobileMenu}>
+                  <div className="card-icon-circle orange-btn">
+                    <LogIn size={20} />
+                  </div>
+                  <div className="card-text-stack">
+                    <span className="card-title">SignIn</span>
+                    <span className="card-desc">Access your account</span>
+                  </div>
+                  <ChevronRight size={18} className="card-arrow" />
+                </Link>
+              </>
+            )}
+
+            {/* Logged In Specific Items (Profile, Dashboards & Logout) */}
+            {isLoggedIn && (
+              <>
+                {userRole === 'admin' && (
+                  <Link to="/admin-dashboard" className="drawer-menu-card" onClick={closeMobileMenu}>
+                    <div className="card-icon-circle blue">
+                      <LayoutDashboard size={20} />
+                    </div>
+                    <div className="card-text-stack">
+                      <span className="card-title">Admin Dashboard</span>
+                      <span className="card-desc">Manage system</span>
+                    </div>
+                    <ChevronRight size={18} className="card-arrow" />
+                  </Link>
+                )}
+
+                {(userRole === 'admin' || userRole === 'printer') && (
+                  <Link to="/printer-dashboard" className="drawer-menu-card" onClick={closeMobileMenu}>
+                    <div className="card-icon-circle green">
+                      <Printer size={20} />
+                    </div>
+                    <div className="card-text-stack">
+                      <span className="card-title">Printer Dashboard</span>
+                      <span className="card-desc">Manage print queues</span>
+                    </div>
+                    <ChevronRight size={18} className="card-arrow" />
+                  </Link>
+                )}
+
+                {(userRole === 'admin' || userRole === 'delivery') && (
+                  <Link to="/delivery-dash" className="drawer-menu-card" onClick={closeMobileMenu}>
+                    <div className="card-icon-circle purple">
+                      <Truck size={20} />
+                    </div>
+                    <div className="card-text-stack">
+                      <span className="card-title">Delivery Dashboard</span>
+                      <span className="card-desc">Track dispatches</span>
+                    </div>
+                    <ChevronRight size={18} className="card-arrow" />
+                  </Link>
+                )}
+
+                <Link to="/profile" className="drawer-menu-card" onClick={closeMobileMenu}>
+                  <div className="card-icon-circle">
+                    <User size={20} />
+                  </div>
+                  <div className="card-text-stack">
+                    <span className="card-title">Profile</span>
+                    <span className="card-desc">Manage your account</span>
+                  </div>
+                  <ChevronRight size={18} className="card-arrow" />
+                </Link>
+
+                <Link to="/orders" className="drawer-menu-card" onClick={closeMobileMenu}>
+                  <div className="card-icon-circle">
+                    <Package size={20} />
+                  </div>
+                  <div className="card-text-stack">
+                    <span className="card-title">Order History</span>
+                    <span className="card-desc">Track past orders</span>
+                  </div>
+                  <ChevronRight size={18} className="card-arrow" />
+                </Link>
+
+                <button 
+                  type="button" 
+                  className="drawer-menu-card logout-menu-card" 
+                  onClick={handleLogout}
+                >
+                  <div className="card-icon-circle red">
+                    <LogOut size={20} />
+                  </div>
+                  <div className="card-text-stack">
+                    <span className="card-title red-text">Logout</span>
+                    <span className="card-desc">Sign out safely</span>
+                  </div>
+                </button>
+              </>
+            )}
+
+            {/* Cart Card (Always shown at end) */}
+            <Link to="/cart" className="drawer-menu-card cart-highlight-card" onClick={closeMobileMenu}>
+              <div className="card-icon-circle orange-glow">
+                <ShoppingCart size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Cart</span>
+                <span className="card-desc">View shopping cart</span>
+              </div>
+              <span className="cart-badge-chip">
+                {totalItems} {totalItems === 1 ? 'Item' : 'Items'}
+              </span>
+            </Link>
+          </div>
+        </div>
+
+        {/* Drawer Footer Credit */}
+        <div className="drawer-bottom-support">
+          <div className="drawer-footer-credit">
+            Made with <span className="heart">❤️</span> by PadhaiXpress
+          </div>
+        </div>
+      </aside>
+    </>
   );
 }
 

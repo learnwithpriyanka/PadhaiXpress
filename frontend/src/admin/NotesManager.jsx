@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
+import AdminSidebar from './AdminSidebar';
  
 import './NotesManager.css';
 
@@ -85,22 +86,25 @@ export default function NotesManager() {
   };
 
   return (
-    <div className="nm-container">
-      <h2 className="nm-title">Notes Manager</h2>
+    <div className="admin-main-wrapper">
+      <AdminSidebar />
+      <div className="admin-content-area">
+        <div className="nm-container">
+          <h2 className="nm-title">Notes Manager</h2>
 
-      <div className="nm-header">
-        <div className="nm-year-card nm-card">
-          <div className="nm-label">Select Academic Year</div>
-          <select
-            className="nm-select"
-            value={year}
-            onChange={e => setYear(e.target.value)}
-          >
-            {yearsList.map(y => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </div>
+          <div className="nm-header">
+            <div className="nm-year-card nm-card">
+              <div className="nm-label">Select Academic Year</div>
+              <select
+                className="nm-select"
+                value={year}
+                onChange={e => setYear(e.target.value)}
+              >
+                {yearsList.map(y => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+            </div>
 
         <div className="nm-actions">
           <button className="nm-button nm-button--primary" onClick={() => setShowAdd(!showAdd)}>
@@ -223,7 +227,9 @@ export default function NotesManager() {
             </div>
           </div>
         ))}
+        </div>
       </div>
     </div>
-  );
+  </div>
+);
 }

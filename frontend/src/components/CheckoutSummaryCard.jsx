@@ -20,8 +20,8 @@ const COUPONS = {
 };
 
 const PROCESSING_CHARGE = 8; // ₹8 fixed
-const BASE_DELIVERY_CHARGE = 40; // ₹40 if subtotal <= 500
-const FREE_DELIVERY_THRESHOLD = 500; // Free if order > 500
+const BASE_DELIVERY_CHARGE = 40; // ₹40 if subtotal <= 700
+const FREE_DELIVERY_THRESHOLD = 700; // Free if order > 700
 const TAX_RATE = 0.04; // 4% GST on subtotal
 
 export default function CheckoutSummaryCard({ itemsSubtotal, onApplyCoupon, initialCoupon = '' }) {

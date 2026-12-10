@@ -2,9 +2,12 @@
   max-width: 700px;
   margin: 32px auto;
   padding: 24px;
-  background: #fffce7;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(234, 88, 12, 0.15);
   border-radius: 16px;
-  box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.06);
   width: 100%;
   box-sizing: border-box;
 }
@@ -21,12 +24,15 @@
   align-items: flex-start; 
   gap: 24px; 
   margin-bottom: 24px; 
-  background: #f9f9f9; 
+  background: rgba(255, 255, 255, 0.95); 
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 12px; 
   padding: 16px; 
-  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
   width: 100%;
   box-sizing: border-box;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .cart-item img { 

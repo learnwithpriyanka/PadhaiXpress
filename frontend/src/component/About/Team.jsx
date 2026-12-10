@@ -1,136 +1,151 @@
 import React from "react";
 import "./About.css";
 
+const teamMembers = [
+  {
+    name: "Priyanka Kumari",
+    role: "Project Manager & Developer",
+    bio: "Leads technical development and project architecture for PadhaiXpress.",
+    image: "media/image/priyanka.jpg",
+    links: {
+      linkedin: "https://www.linkedin.com/in/priyanka-kumari-b91791341/",
+      github: "https://github.com/learnwithpriyanka"
+    }
+  },
+  {
+    name: "Nikhil Kumar",
+    role: "Vision & Product Architect",
+    bio: "Leads the vision, product strategy, and platform development of PadhaiXpress.",
+    image: "media/image/nikhil.jpg",
+    links: {
+      linkedin: "https://www.linkedin.com/in/nikhil-gupta-a99947220?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app",
+      github: "#",
+      instagram: "https://www.instagram.com/",
+      youtube: "https://youtube.com/@nikhilinklu?si=HUWamUU01vDN1dhM"
+    }
+  },
+  {
+    name: "Navnit Kumar",
+    role: "Leader & Developer",
+    bio: "Drives engineering leadership, full-stack integration, and performance.",
+    image: "media/image/navnit.jpg",
+    links: {
+      linkedin: "https://www.linkedin.com/in/navnit-kumar-2b3564284?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app",
+      github: "https://github.com/NavnitRicky",
+      instagram: "https://www.instagram.com/rickysingh227?igsh=MjVjYnI2djl3MGVk",
+      youtube: "https://youtube.com/@collegelife_ricky?si=GovVNMgB8Gytc4TI"
+    }
+  },
+   {
+    name: "Harshita Kumari",
+    role: "Content Creator & Brand Promoter",
+    bio: "Drives PadhaiXpress's online presence through creative reels and campaigns.",
+    image: "media/image/harshita.jpg",
+    links: {
+      linkedin: "https://www.linkedin.com/in/harshita-tiwari-781b16343/",
+      
+      instagram: "https://www.instagram.com/harrshita._af?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==",
+      
+    }
+  },
+  
+  {
+    name: "Prachi Kumari",
+    role: "Data Collector",
+    bio: "Curates academic syllabi, workbook sets, and study resource data.",
+    image: "media/image/prachi.jpg",
+    links: {}
+  },
+  
+];
+
 function Team() {
   return (
-    <div className="team-container-bg">
-      <div className="team-container">
-        <h1 className="h11">Our Team</h1>
-
-        <div className="team">
-          <div className="team-member">
-            <img
-              src="media/image/priyanka.jpg"
-              alt="team-member"
-              className="navnit"
-            />
-          </div>
-
-          <div className="team-member-info">
-          <h3>Priyanka Kumari</h3>
-            <p><b>Project Manager
-            & Developer</b></p>
-           
-            <a href="https://www.linkedin.com/in/priyanka-kumari-b91791341/"> Linkedin<i class="fa-brands fa-linkedin"></i></a>
-            
-             <a href="https://github.com/learnwithpriyanka">Github <i className="fa-brands fa-github"></i></a>
-          </div>
+    <section id="team-section" className="team-container-bg">
+      <div className="team-container-inner">
+        <div className="about-section-header">
+          <span className="section-subtitle">The Team</span>
+          <h2 className="section-title">Meet Our Creators & Leaders</h2>
+          <p className="section-desc">The passionate minds dedicated to empowering student learning nationwide.</p>
         </div>
 
+        <div className="team-grid-modern">
+          {teamMembers.map((member, index) => (
+            <div className="team-card-modern glass-panel" key={index}>
+              <div className="team-avatar-frame">
+                <img
+                  src={member.image}
+                  alt={member.name}
+                  className="team-avatar-img"
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80";
+                  }}
+                />
+                <div className="avatar-ring-glow"></div>
+              </div>
 
-        <div className="team">
+              <div className="team-info-body">
+                <h3 className="team-member-name">{member.name}</h3>
+                <span className="team-member-role">{member.role}</span>
+                <p className="team-member-bio">{member.bio}</p>
 
-           <div className="team-member-info " >
-            <h3>Nikhil Kumar</h3>
-            <p><b>Creator & Developer</b></p>
-            <a href="https://www.linkedin.com/in/nikhil-gupta-a99947220?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app">Linkedin<i className="fa-brands fa-linkedin"></i></a>
-            <a href="">Github <i className="fa-brands fa-github"></i></a>
-            <br></br>
-            <a href="c:\Users\Priyanka\AppData\Local\Packages\5319275A.WhatsAppDesktop_cv1g1gvanyjgm\TempState\02F657D55EAF1C4840CE8D66FCDAF90C\WhatsApp Image 2025-03-16 at 17.37.30_d4ea62d1.jpg">Instagram <i class="fa-brands fa-instagram"></i></a>
-            <a href="https://youtube.com/@nikhilinklu?si=HUWamUU01vDN1dhM">Youtube<i class="fa-brands fa-youtube"></i></a>
-           
-          </div>
-          <div className="team-member">
-            <img
-              src="media/image/nikhil.jpg"
-              alt="team-member"
-              className="navnit"
-            />
-          </div>
+                {/* Social Icons */}
+                <div className="team-social-links">
+                  {member.links.linkedin && (
+                    <a
+                      href={member.links.linkedin}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="team-social-btn"
+                      title="LinkedIn"
+                    >
+                      <i className="fa-brands fa-linkedin-in"></i>
+                    </a>
+                  )}
 
-          
+                  {member.links.github && member.links.github !== "#" && (
+                    <a
+                      href={member.links.github}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="team-social-btn"
+                      title="GitHub"
+                    >
+                      <i className="fa-brands fa-github"></i>
+                    </a>
+                  )}
+
+                  {member.links.instagram && (
+                    <a
+                      href={member.links.instagram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="team-social-btn"
+                      title="Instagram"
+                    >
+                      <i className="fa-brands fa-instagram"></i>
+                    </a>
+                  )}
+
+                  {member.links.youtube && (
+                    <a
+                      href={member.links.youtube}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="team-social-btn"
+                      title="YouTube"
+                    >
+                      <i className="fa-brands fa-youtube"></i>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
-
-        <div className="team">
-          <div className="team-member">
-            <img
-              src="media/image/navnit.jpg"
-              alt="team-member"
-              className="navnit"
-            />
-          </div>
-
-          <div className="team-member-info">
-            <h3>Navnit Kumar</h3>
-            <p><b>Leader & Developer</b></p>
-
-            <a href="https://www.linkedin.com/in/navnit-kumar-2b3564284?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app">Linkedin<i class="fa-brands fa-linkedin"></i></a>
-            <a href="https://github.com/NavnitRicky">Github <i class="fa-brands fa-github"></i></a>
-            <br></br>
-            <a href="https://www.instagram.com/rickysingh227?igsh=MjVjYnI2djl3MGVk">Instagram <i className="fa-brands fa-instagram"></i></a>
-            <a href="https://youtube.com/@collegelife_ricky?si=GovVNMgB8Gytc4TI">Youtube<i className="fa-brands fa-youtube"></i></a>
-          </div>
-        </div>
-        
-
-        <div className="team">
-
-           <div className="team-member-info">
-            <h3>Gautam Kumar</h3>
-            <p><b>Finance Department</b></p>
-          </div>
-          <div className="team-member">
-            <img
-              src="media/image/Gautam.jpg"
-              alt="team-member"
-              className="navnit"
-            />
-          </div>
-
-          
-        </div>
-        
-        <div className="team">
-            <div className="team-member">
-            <img
-              src="media/image/prachi.jpg"
-              alt="team-member"
-              className="navnit"
-            />
-          </div>
-
-           <div className="team-member-info">
-
-            <h3>Prachi Kumari</h3>
-            <p><b>Data Collector </b></p>
-          </div>
-        
-
-          
-        </div> 
-          <div className="team">
-
-           <div className="team-member-info">
-            <h3>Sayani Datta</h3>
-            <p><b>PR Head  </b></p>
-          </div>
-          <div className="team-member">
-            <img
-              src="media/image/sayani.jpg"
-              alt="team-member"
-              className="navnit"
-            />
-          </div>
-
-          
-        </div>
-
-        
-
-        
-    
       </div>
-    </div>
+    </section>
   );
 }
 
