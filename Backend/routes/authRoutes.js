@@ -8,7 +8,7 @@ const authenticate = require('../middlewares/authenticate');
 
 // Ends the Supabase session server-side (admin sign-out by token).
 router.get("/logout", authenticate, logoutUser);
-// The authenticated user's Supabase basics + Mongo profile (if any).
+// The authenticated user's Supabase `users` row (if any).
 router.get("/profile", authenticate, getUserProfile);
 router.get('/user/address', authenticate, getUserAddress);
 router.get('/orders', authenticate, getOrderHistory);

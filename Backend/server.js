@@ -110,15 +110,15 @@ app.use((err, req, res, next) => {
   return res.status(status).json({ error: err.message || 'Server error' });
 });
 
-// Start Server — only AFTER the database is connected. Listening
-// while Mongo is down would accept requests that all fail, so the
-// process exits (non-zero, via connectDB) instead of serving.
+// Start Server. There is no database gate any more: the backend is
+// Supabase-only and the Supabase client is created lazily per
+// request, so the server boots and listens with no database env at
+// all. A request that needs Supabase answers 503 when it is not
+// configured. The process still exits non-zero if the HTTP port
+// cannot be bound.
 const PORT = Number.parseInt(process.env.PORT, 10) || 8080;
-const connectDB = require("./config/mongoose-connection");
-
-async function start() {
-  await connectDB();
-  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-}
-
-start();
+const server = app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+server.on('error', (err) => {
+  console.error(`Failed to start server on port ${PORT}: ${err.message}`);
+  process.exit(1);
+});

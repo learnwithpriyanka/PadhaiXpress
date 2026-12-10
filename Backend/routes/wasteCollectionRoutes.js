@@ -1,5 +1,5 @@
 const express = require('express');
-const WasteCollection = require('../models/wasteCollectionModel');
+const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
 const authenticate = require('../middlewares/authenticate');
 const requireAdmin = require('../middlewares/requireAdmin');
 
@@ -9,6 +9,56 @@ const router = express.Router();
 router.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'waste-collection' });
 });
+
+// The handlers below need the service-role client. When Supabase is
+// not configured they answer 503 instead of crashing.
+function requireSupabase(res) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    res.status(503).json({ error: 'Authentication is not configured' });
+    return null;
+  }
+  return supabase;
+}
+
+// The `waste_collection` table stores snake_case columns; the
+// validated request value (camelCase) is mapped on write, and rows
+// are returned as stored. `pickup_address` is a jsonb object and
+// `preferred_pickup_date` a timestamptz.
+function toWasteRow(userId, value) {
+  return {
+    user_id: userId,
+    estimated_weight: value.estimatedWeight,
+    weight_unit: value.weightUnit ?? null,
+    pickup_address: value.pickupAddress,
+    contact_phone: value.contactPhone,
+    preferred_pickup_date: value.preferredPickupDate.toISOString(),
+    preferred_pickup_time: value.preferredPickupTime ?? null,
+    waste_type: value.wasteType ?? null,
+    estimated_value: value.estimatedValue ?? null,
+    status: 'pending',
+  };
+}
+
+async function fetchWastePage(supabase, userId, page, limit, skip) {
+  // userId null means the admin view (every request); otherwise the
+  // count is scoped to the caller too, so totalPages is honest.
+  let listQuery = supabase.from('waste_collection').select('*');
+  let countQuery = supabase
+    .from('waste_collection')
+    .select('*', { count: 'exact', head: true });
+  if (userId) {
+    listQuery = listQuery.eq('user_id', userId);
+    countQuery = countQuery.eq('user_id', userId);
+  }
+  const { data: items, error } = await listQuery
+    .order('created_at', { ascending: false })
+    .range(skip, skip + limit - 1);
+  if (error) throw error;
+  const { count, error: countError } = await countQuery;
+  if (countError) throw countError;
+  return { items: items || [], total: count ?? 0 };
+}
 
 // --- shared helpers ---
 
@@ -108,17 +158,22 @@ function validateWasteCollection(body) {
 // The user id always comes from the authenticated token, never the body.
 router.post('/', authenticate, async (req, res) => {
   try {
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
     const { value, error } = validateWasteCollection(req.body);
     if (error) {
       return res.status(400).json({ error });
     }
 
-    const doc = await WasteCollection.create({
-      userId: req.user.id,
-      ...value,
-    });
+    const { data: row, error: insertError } = await supabase
+      .from('waste_collection')
+      .insert(toWasteRow(req.user.id, value))
+      .select()
+      .single();
+    if (insertError) throw insertError;
 
-    res.status(201).json(doc);
+    res.status(201).json(row);
   } catch (err) {
     console.error('Failed to create waste collection:', err);
     res.status(500).json({ error: 'Failed to create waste collection request' });
@@ -130,11 +185,11 @@ router.post('/', authenticate, async (req, res) => {
 // keeps the admin path unambiguous).
 router.get('/all', authenticate, requireAdmin, async (req, res) => {
   try {
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
     const { page, limit, skip } = parsePagination(req);
-    const [items, total] = await Promise.all([
-      WasteCollection.find().sort({ createdAt: -1 }).skip(skip).limit(limit),
-      WasteCollection.countDocuments(),
-    ]);
+    const { items, total } = await fetchWastePage(supabase, null, page, limit, skip);
     res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
   } catch (err) {
     console.error('Failed to fetch waste collections:', err);
@@ -146,12 +201,11 @@ router.get('/all', authenticate, requireAdmin, async (req, res) => {
 // customers' names, phones or addresses.
 router.get('/', authenticate, async (req, res) => {
   try {
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
     const { page, limit, skip } = parsePagination(req);
-    const filter = { userId: req.user.id };
-    const [items, total] = await Promise.all([
-      WasteCollection.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
-      WasteCollection.countDocuments(filter),
-    ]);
+    const { items, total } = await fetchWastePage(supabase, req.user.id, page, limit, skip);
     res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
   } catch (err) {
     console.error('Failed to fetch waste collections:', err);

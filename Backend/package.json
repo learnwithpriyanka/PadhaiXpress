@@ -20,7 +20,6 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^9.0.0",
-    "mongoose": "^8.13.2",
     "razorpay": "^2.9.6"
   },
   "devDependencies": {

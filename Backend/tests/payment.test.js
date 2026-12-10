@@ -1,8 +1,12 @@
-// Payment tests (Phase 2). node:test + node:assert, no new test deps.
+// Payment tests (Phase 2, Supabase-only storage). node:test +
+// node:assert, no new test deps.
 //
-// Razorpay, Supabase and the Mongo Payment model are stubbed through
-// require.cache BEFORE the router is loaded, so no real service is
-// ever called and no database is needed. The router is exercised over
+// Razorpay and Supabase are stubbed through require.cache BEFORE the
+// router is loaded, so no real service is ever called and no
+// database is needed. The Supabase fake is a chainable query builder
+// over the mutable fakeDb below, supporting the operations the
+// routes use (insert/select/update/delete, eq/in, single/
+// maybeSingle, order, range, count). The router is exercised over
 // real HTTP (express + fetch on an ephemeral port), including the
 // webhook's raw-body parsing, exactly as server.js mounts it.
 //
@@ -59,53 +63,10 @@ class FakeRazorpay {
   };
 }
 
-// Payment model: in-memory store. Only the methods the routes use
-// (new + save, findOne, deleteOne) are implemented.
-const paymentStore = new Map();
-let paymentSeq = 0;
-
-class FakePayment {
-  constructor(data) {
-    this._id = `pay_${++paymentSeq}`;
-    Object.assign(this, data);
-    if (this.status === undefined) this.status = 'created';
-  }
-  async save() {
-    paymentStore.set(this._id, this);
-    return this;
-  }
-  static async findOne(filter) {
-    for (const doc of paymentStore.values()) {
-      let match = true;
-      for (const [key, value] of Object.entries(filter)) {
-        if (doc[key] !== value) {
-          match = false;
-          break;
-        }
-      }
-      if (match) return doc;
-    }
-    return null;
-  }
-  static async deleteOne(filter) {
-    for (const [id, doc] of paymentStore.entries()) {
-      let match = true;
-      for (const [key, value] of Object.entries(filter)) {
-        if (doc[key] !== value) {
-          match = false;
-          break;
-        }
-      }
-      if (match) {
-        paymentStore.delete(id);
-        return { deletedCount: 1 };
-      }
-    }
-    return { deletedCount: 0 };
-  }
-}
-
-// Supabase: a tiny chainable query fake over the mutable fakeDb below.
+// Supabase: a chainable query fake over the mutable fakeDb below.
+// Supports the operations the payment routes use: insert/select/
+// update/delete, eq/in, single/maybeSingle, order, range, count,
+// and awaiting the query itself (thenable, resolves the list).
 const fakeDb = {
   products: [
     { id: 'prod-1', per_page_price: 2, pages: 100, name: 'Workbook A' },
@@ -145,15 +106,96 @@ const fakeDb = {
   ],
   orders: [],
   order_items: [],
+  payments: [],
 };
+
+let rowSeq = 0;
 
 function makeSupabaseFake() {
   return {
     from(table) {
-      const rows = fakeDb[table] || [];
+      if (!fakeDb[table]) fakeDb[table] = [];
+      const rows = fakeDb[table];
+      let op = 'select';
+      let payload = null;
+      let countOpt = null;
       const filters = [];
+      let orderBy = null;
+      let rangeFrom = null;
+      let rangeTo = null;
+
+      function applyFilters(list) {
+        return list.filter((row) =>
+          filters.every(([col, val, kind]) =>
+            kind === 'in'
+              ? val.map(String).includes(String(row[col]))
+              : String(row[col]) === String(val)
+          )
+        );
+      }
+
+      function execute() {
+        if (op === 'insert') {
+          const toInsert = Array.isArray(payload) ? payload : [payload];
+          const inserted = toInsert.map((item) => {
+            const row = { ...item };
+            if (row.id === undefined) row.id = `id_${++rowSeq}`;
+            if (row.created_at === undefined) row.created_at = new Date().toISOString();
+            if (row.updated_at === undefined) row.updated_at = new Date().toISOString();
+            rows.push(row);
+            return row;
+          });
+          return { data: inserted, error: null, count: null };
+        }
+        if (op === 'update') {
+          const matched = applyFilters(rows);
+          for (const row of matched) Object.assign(row, payload);
+          return { data: matched, error: null, count: null };
+        }
+        if (op === 'delete') {
+          const matched = applyFilters(rows);
+          for (const row of matched) {
+            const idx = rows.indexOf(row);
+            if (idx !== -1) rows.splice(idx, 1);
+          }
+          return { data: matched, error: null, count: null };
+        }
+        // select
+        let result = applyFilters(rows);
+        if (orderBy) {
+          const [col, opts] = orderBy;
+          const asc = opts?.ascending !== false;
+          result = [...result].sort((a, b) => {
+            if (a[col] < b[col]) return asc ? -1 : 1;
+            if (a[col] > b[col]) return asc ? 1 : -1;
+            return 0;
+          });
+        }
+        const total = result.length;
+        if (rangeFrom !== null) result = result.slice(rangeFrom, rangeTo + 1);
+        if (countOpt && countOpt.count === 'exact' && countOpt.head) {
+          return { data: null, error: null, count: total };
+        }
+        return { data: result, error: null, count: null };
+      }
+
       const query = {
-        select() {
+        select(_cols, opts) {
+          if (op === 'select') countOpt = opts || null;
+          return query;
+        },
+        insert(data) {
+          op = 'insert';
+          payload = data;
+          return query;
+        },
+        update(patch) {
+          op = 'update';
+          payload = patch;
+          return query;
+        },
+        delete() {
+          op = 'delete';
           return query;
         },
         eq(col, val) {
@@ -164,27 +206,38 @@ function makeSupabaseFake() {
           filters.push([col, vals, 'in']);
           return query;
         },
-        maybeSingle() {
-          const found = applyFilters()[0] ?? null;
-          return Promise.resolve({ data: found, error: null });
+        order(col, opts) {
+          orderBy = [col, opts];
+          return query;
         },
-        // Awaiting the query itself (no maybeSingle) resolves the list.
+        range(from, to) {
+          rangeFrom = from;
+          rangeTo = to;
+          return query;
+        },
+        maybeSingle() {
+          const { data } = execute();
+          return Promise.resolve({ data: (data && data[0]) ?? null, error: null });
+        },
+        single() {
+          const { data } = execute();
+          return Promise.resolve({ data: (data && data[0]) ?? null, error: null });
+        },
+        // Awaiting the query itself (no maybeSingle/single) resolves
+        // the list (or the count, for head queries).
         then(resolve, reject) {
-          return Promise.resolve({ data: applyFilters(), error: null }).then(resolve, reject);
+          return Promise.resolve(execute()).then(resolve, reject);
         },
       };
-      function applyFilters() {
-        return rows.filter((row) =>
-          filters.every(([col, val, op]) =>
-            op === 'in'
-              ? val.map(String).includes(String(row[col]))
-              : String(row[col]) === String(val)
-          )
-        );
-      }
       return query;
     },
   };
+}
+
+// Payment record lookup for assertions: the `payments` table rows in
+// fakeDb, keyed by Razorpay order id.
+function findPayment(orderId) {
+  return fakeDb.payments.find((p) => p.razorpay_order_id === orderId) || null;
 }
 
 // Authenticate: the test user is 'user-uuid-1' unless a test changes it.
@@ -207,7 +260,6 @@ stubModule(require.resolve('razorpay', { paths: [BACKEND_DIR] }), FakeRazorpay);
 stubModule(path.join(BACKEND_DIR, 'utils', 'supabaseAdmin.js'), {
   getSupabaseAdmin: () => makeSupabaseFake(),
 });
-stubModule(path.join(BACKEND_DIR, 'models', 'paymentModel.js'), FakePayment);
 stubModule(path.join(BACKEND_DIR, 'middlewares', 'authenticate.js'), fakeAuthenticate);
 
 // ---------------------------------------------------------------------------
@@ -232,13 +284,14 @@ after(async () => {
 });
 
 function resetState() {
-  paymentStore.clear();
   razorpayOrders.clear();
   stagedPayments.clear();
   paymentsFetchCount = 0;
   currentUserId = 'user-uuid-1';
   fakeDb.orders = [];
   fakeDb.order_items = [];
+  fakeDb.payments = [];
+  rowSeq = 0;
 }
 
 async function postJson(pathname, body) {
@@ -383,10 +436,10 @@ test('verify accepts a valid HMAC signature and a captured payment', async () =>
   assert.equal(data.payment_id, paymentId);
   assert.equal(data.amount, created.amount);
 
-  const record = await FakePayment.findOne({ razorpay_order_id: created.order_id });
+  const record = findPayment(created.order_id);
   assert.equal(record.status, 'paid');
   assert.equal(record.razorpay_payment_id, paymentId);
-  assert.ok(record.verifiedAt);
+  assert.ok(record.verified_at);
 });
 
 test('verify rejects a tampered signature', async () => {
@@ -404,7 +457,7 @@ test('verify rejects a tampered signature', async () => {
   assert.equal(status, 400);
   assert.match(data.error, /Invalid payment signature/);
 
-  const record = await FakePayment.findOne({ razorpay_order_id: created.order_id });
+  const record = findPayment(created.order_id);
   assert.equal(record.status, 'created');
 });
 
@@ -429,7 +482,7 @@ test('verify is idempotent: a second verify with the same payment id succeeds wi
   // The second verify short-circuited on the paid record — no new
   // Razorpay fetch, no duplicate record.
   assert.equal(paymentsFetchCount, 1);
-  assert.equal(paymentStore.size, 1);
+  assert.equal(fakeDb.payments.length, 1);
 });
 
 test('verify returns 409 when an already-paid order is presented with a different payment id', async () => {
@@ -488,7 +541,7 @@ test('verify rejects a payment Razorpay has not captured, or for the wrong amoun
   });
   assert.equal(amountRes.status, 402);
 
-  const record = await FakePayment.findOne({ razorpay_order_id: created.order_id });
+  const record = findPayment(created.order_id);
   assert.equal(record.status, 'created');
 });
 
@@ -540,7 +593,7 @@ test('webhook marks a payment paid on a valid payment.captured signature', async
   assert.equal(status, 200);
   assert.equal(data.received, true);
 
-  const record = await FakePayment.findOne({ razorpay_order_id: created.order_id });
+  const record = findPayment(created.order_id);
   assert.equal(record.status, 'paid');
   assert.equal(record.razorpay_payment_id, 'pay_hook1');
 });
@@ -565,7 +618,7 @@ test('webhook rejects an invalid signature and changes nothing', async () => {
   const { status } = await postRaw('/api/payment/webhook', rawBody, 'bad-signature');
   assert.equal(status, 400);
 
-  const record = await FakePayment.findOne({ razorpay_order_id: created.order_id });
+  const record = findPayment(created.order_id);
   assert.equal(record.status, 'created');
   assert.equal(record.razorpay_payment_id, undefined);
 });
@@ -594,6 +647,6 @@ test('webhook marks a payment failed on payment.failed', async () => {
   );
   assert.equal(status, 200);
 
-  const record = await FakePayment.findOne({ razorpay_order_id: created.order_id });
+  const record = findPayment(created.order_id);
   assert.equal(record.status, 'failed');
 });

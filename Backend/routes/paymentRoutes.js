@@ -4,18 +4,17 @@ const Razorpay = require('razorpay');
 const router = express.Router();
 const authenticate = require('../middlewares/authenticate');
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
-const Payment = require('../models/paymentModel');
 const { calculateItemBasePrice, priceOrder } = require('../utils/pricing');
 
-// Secure Razorpay payments (Phase 2).
+// Secure Razorpay payments (Phase 2, Supabase-only storage).
 //
 // The browser never decides what an order costs. The server fetches
 // product prices from Supabase, applies the same pricing and coupon
 // rules the checkout page shows, creates the Razorpay order, and
 // only marks money as received after (a) the HMAC signature checks
 // out AND (b) a live fetch from Razorpay confirms the payment is
-// captured for exactly this order and amount. The `Payment` record
-// is the source of truth for whether money was actually received.
+// captured for exactly this order and amount. The `payments` table
+// row is the source of truth for whether money was actually received.
 //
 // Endpoints:
 //   POST /create-order  (auth)  server-priced Razorpay order
@@ -24,6 +23,14 @@ const { calculateItemBasePrice, priceOrder } = require('../utils/pricing');
 //
 // The old POST /razorpay-order endpoint is gone: it took the amount
 // from the client, so any amount could be charged for any order.
+//
+// Storage note: the payment record is created in Supabase AFTER the
+// Razorpay order exists, because `payments.razorpay_order_id` is
+// NOT NULL — a record without a Razorpay order id cannot be saved.
+// If the insert fails after the Razorpay order was created, the
+// request answers 502 and the (unpaid, unrecorded) Razorpay order is
+// simply never payable through this API, since verify requires a
+// payment record to exist.
 
 // Lazily created on first use, so missing RAZORPAY_KEY_ID /
 // RAZORPAY_KEY_SECRET does not crash the server at require-time.
@@ -160,26 +167,93 @@ async function loadCoupon(supabase, couponCode, subtotal) {
   return { value: coupon };
 }
 
-// Shared final step of create-order: save the payment record, create
-// the Razorpay order for the server-computed amount, and return the
-// public checkout details. On a Razorpay failure the payment record
-// is removed again so no orphan "created" record can ever be paid.
-async function createRazorpayOrderForPayment(req, res, razorpay, payment) {
+// --- Supabase `payments` table -------------------------------------------
+// The table stores snake_case columns; the route logic below works
+// with a camelCase view of the same record. `items` is stored as-is
+// in the jsonb column (amounts are in paise; the authoritative
+// charged amount is `amount`).
+
+function mapPaymentRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    razorpay_order_id: row.razorpay_order_id,
+    razorpay_payment_id: row.razorpay_payment_id,
+    userId: row.user_id,
+    items: row.items || [],
+    amount: row.amount,
+    currency: row.currency,
+    couponCode: row.coupon_code,
+    supabaseOrderId: row.supabase_order_id,
+    status: row.status,
+    verifiedAt: row.verified_at,
+  };
+}
+
+async function insertPayment(supabase, data) {
+  const { data: row, error } = await supabase
+    .from('payments')
+    .insert({
+      razorpay_order_id: data.razorpayOrderId,
+      user_id: data.userId,
+      items: data.items,
+      amount: data.amount,
+      currency: data.currency,
+      coupon_code: data.couponCode ?? null,
+      supabase_order_id: data.supabaseOrderId ?? null,
+      status: 'created',
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return mapPaymentRow(row);
+}
+
+async function findPaymentByOrderId(supabase, razorpayOrderId) {
+  const { data: row, error } = await supabase
+    .from('payments')
+    .select('*')
+    .eq('razorpay_order_id', razorpayOrderId)
+    .maybeSingle();
+  if (error) throw error;
+  return mapPaymentRow(row);
+}
+
+async function updatePayment(supabase, id, patch) {
+  const { error } = await supabase.from('payments').update(patch).eq('id', id);
+  if (error) throw error;
+}
+
+// Shared final step of create-order: create the Razorpay order for
+// the server-computed amount, save the payment record, and return
+// the public checkout details. The Razorpay order is created first
+// because `payments.razorpay_order_id` is NOT NULL; if the record
+// insert then fails, the request answers 502 and the unpaid,
+// unrecorded Razorpay order can never be paid through this API
+// (verify requires a payment record to exist).
+async function createRazorpayOrderForPayment(req, res, supabase, razorpay, paymentData) {
   let razorOrder;
   try {
     razorOrder = await razorpay.orders.create({
-      amount: payment.amount,
-      currency: payment.currency,
-      receipt: `px_${payment._id}`,
+      amount: paymentData.amount,
+      currency: paymentData.currency,
+      receipt: `px_${crypto.randomUUID()}`,
     });
   } catch (err) {
-    await Payment.deleteOne({ _id: payment._id }).catch(() => {});
     console.error('Razorpay order error:', err.message);
     return res.status(502).json({ error: 'Payment gateway is unavailable. Please try again.' });
   }
 
-  payment.razorpay_order_id = razorOrder.id;
-  await payment.save();
+  let payment;
+  try {
+    payment = await insertPayment(supabase, {
+      ...paymentData,
+      razorpayOrderId: razorOrder.id,
+    });
+  } catch (err) {
+    console.error('Payment record error:', err.message);
+    return res.status(502).json({ error: 'Could not save the payment order. Please try again.' });
+  }
 
   return res.json({
     order_id: razorOrder.id,
@@ -294,18 +368,14 @@ router.post('/create-order', authenticate, async (req, res) => {
       }
     }
 
-    const payment = new Payment({
+    return createRazorpayOrderForPayment(req, res, supabase, razorpay, {
       userId: req.user.id,
       items: pricedItems,
       amount: amountPaise,
       currency: 'INR',
       couponCode: coupon ? coupon.code : null,
       supabaseOrderId,
-      status: 'created',
     });
-    await payment.save();
-
-    return createRazorpayOrderForPayment(req, res, razorpay, payment);
   } catch (error) {
     console.error('Create payment order error:', error.message);
     return res.status(500).json({ error: 'Failed to create payment order' });
@@ -350,7 +420,12 @@ router.post('/verify', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'Invalid payment signature' });
     }
 
-    const payment = await Payment.findOne({ razorpay_order_id });
+    const supabase = getSupabaseAdmin();
+    if (!supabase) {
+      return res.status(503).json({ error: 'Payment is not configured' });
+    }
+
+    const payment = await findPaymentByOrderId(supabase, razorpay_order_id);
     if (!payment) {
       return res.status(404).json({ error: 'Payment order not found.' });
     }
@@ -391,15 +466,16 @@ router.post('/verify', authenticate, async (req, res) => {
       return res.status(402).json({ error: 'Payment not verified' });
     }
 
-    payment.razorpay_payment_id = razorpay_payment_id;
-    payment.status = 'paid';
-    payment.verifiedAt = new Date();
-    await payment.save();
+    await updatePayment(supabase, payment.id, {
+      razorpay_payment_id,
+      status: 'paid',
+      verified_at: new Date().toISOString(),
+    });
 
     return res.json({
       verified: true,
       order_id: payment.razorpay_order_id,
-      payment_id: payment.razorpay_payment_id,
+      payment_id: razorpay_payment_id,
       amount: payment.amount,
     });
   } catch (error) {
@@ -445,22 +521,27 @@ router.post('/webhook', async (req, res) => {
   try {
     const entity = event.payload?.payment?.entity;
     if (entity?.order_id) {
+      const supabase = getSupabaseAdmin();
+      if (!supabase) {
+        console.error('Webhook handling error: Supabase is not configured');
+        return res.status(200).json({ received: true });
+      }
       if (event.event === 'payment.captured') {
-        const payment = await Payment.findOne({ razorpay_order_id: entity.order_id });
+        const payment = await findPaymentByOrderId(supabase, entity.order_id);
         // Idempotent: an already-paid record is left untouched.
         if (payment && payment.status !== 'paid') {
           if (entity.status === 'captured' && entity.amount === payment.amount) {
-            payment.razorpay_payment_id = entity.id;
-            payment.status = 'paid';
-            payment.verifiedAt = new Date();
-            await payment.save();
+            await updatePayment(supabase, payment.id, {
+              razorpay_payment_id: entity.id,
+              status: 'paid',
+              verified_at: new Date().toISOString(),
+            });
           }
         }
       } else if (event.event === 'payment.failed') {
-        const payment = await Payment.findOne({ razorpay_order_id: entity.order_id });
+        const payment = await findPaymentByOrderId(supabase, entity.order_id);
         if (payment && payment.status === 'created') {
-          payment.status = 'failed';
-          await payment.save();
+          await updatePayment(supabase, payment.id, { status: 'failed' });
         }
       }
     }

@@ -1,20 +1,23 @@
-// Auth is Supabase-only. There is no local signup/login here: the
-// old self-issued JWT cookie system was removed because it conflicted
-// with Supabase Auth, the cookie was never verified by anything, and
-// the frontend never called these endpoints (it signs in with
-// supabase.auth directly). Users are created in Supabase; the Mongo
-// rows below are keyed to the Supabase user by their UUID string
-// (req.user.id), never by a Mongo ObjectId.
-const mongoose = require('mongoose');
-const UserData = require('../models/usermodel');
-const OrderData = require('../models/orderModel');
-const Payment = require('../models/paymentModel');
-const Profile = require('../models/Profile');
+// Auth is Supabase-only, and so is all data now. There is no local
+// signup/login here (the old self-issued JWT cookie system was
+// removed), and there is no MongoDB any more: profiles, addresses,
+// orders and payment records all live in Supabase tables, keyed to
+// the Supabase user by their UUID string (req.user.id).
+//
+// Tables used here (see Backend/supabase/migrations/001_supabase_only.sql):
+//   users    — id (Supabase UUID), email, name, address (single
+//              address object or null), role
+//   orders   — user_id, address, total, status, payment_method,
+//              razorpay_payment_id, razorpay_order_id,
+//              razorpay_signature
+//   order_items — order_id, product_id, quantity, price, page_type
+//   payments — razorpay_order_id, razorpay_payment_id, user_id,
+//              items (jsonb), amount (paise), status
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
 
-// Address fields allowed from a request body. The Profile address
-// schema only defines these four — anything else in req.body is
-// dropped, never assigned or pushed (no mass assignment).
+// Address fields allowed from a request body. The `users.address`
+// value only ever holds these four — anything else in req.body is
+// dropped, never assigned (no mass assignment).
 const ADDRESS_FIELDS = ['street', 'city', 'state', 'pincode'];
 
 function pickAddressFields(body) {
@@ -35,6 +38,46 @@ function supabaseDisplayName(user) {
     user?.user_metadata?.name ||
     null
   );
+}
+
+// The handlers below need the service-role client. When Supabase is
+// not configured they answer 503 instead of crashing.
+function requireSupabase(res) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    res.status(503).json({ error: 'Authentication is not configured' });
+    return null;
+  }
+  return supabase;
+}
+
+async function findUserRow(supabase, userId) {
+  const { data: row, error } = await supabase
+    .from('users')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return row;
+}
+
+// Find the caller's `users` row, creating a minimal one when the
+// Supabase Auth user has no row yet (e.g. signed up before the row
+// was ever written). Used by the profile/address handlers.
+async function findOrCreateUserRow(supabase, user) {
+  const existing = await findUserRow(supabase, user.id);
+  if (existing) return existing;
+  const insert = { id: user.id };
+  if (user.email) insert.email = user.email;
+  const name = supabaseDisplayName(user);
+  if (name) insert.name = name;
+  const { data: row, error } = await supabase
+    .from('users')
+    .insert(insert)
+    .select()
+    .single();
+  if (error) throw error;
+  return row;
 }
 
 module.exports.logoutUser = async (req, res) => {
@@ -80,27 +123,21 @@ module.exports.logoutUser = async (req, res) => {
 
 module.exports.getUserProfile = async (req, res) => {
   try {
-    const supabaseUser = req.user || null;
-    const profile = supabaseUser
-      ? await Profile.findOne({ user: supabaseUser.id })
-      : null;
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
 
-    // 404 only when there is no profile row AND no Supabase user. A
-    // missing profile row alone is normal (the user never saved one)
-    // and returns the Supabase user with a null profile, not an error.
-    if (!profile && !supabaseUser) {
+    const row = await findUserRow(supabase, req.user.id);
+    if (!row) {
       return res.status(404).json({ error: 'User not found' });
     }
 
     res.json({
-      user: supabaseUser
-        ? {
-            id: supabaseUser.id,
-            email: supabaseUser.email,
-            name: supabaseDisplayName(supabaseUser),
-          }
-        : null,
-      profile: profile || null,
+      user: {
+        id: row.id,
+        email: row.email,
+        name: row.name || supabaseDisplayName(req.user),
+      },
+      profile: row,
     });
   } catch (error) {
     console.error('Error fetching user profile:', error);
@@ -110,12 +147,14 @@ module.exports.getUserProfile = async (req, res) => {
 
 module.exports.getUserAddress = async (req, res) => {
   try {
-    // Looked up by Supabase UUID string, not by Mongo _id (which is
-    // an ObjectId and can never equal a UUID).
-    const user = await UserData.findOne({ supabaseId: req.user.id });
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
 
-    // No Mongo row is normal for a Supabase-only user — not an error.
-    res.json({ address: user ? user.address : null });
+    const row = await findUserRow(supabase, req.user.id);
+
+    // No `users` row is normal for a Supabase-only user — not an
+    // error. The address is a single object (or null) on the row.
+    res.json({ address: row ? row.address ?? null : null });
   } catch (error) {
     console.error('Error fetching user address:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -124,8 +163,15 @@ module.exports.getUserAddress = async (req, res) => {
 
 module.exports.getOrderHistory = async (req, res) => {
   try {
-    const userId = req.user.id; // Supabase UUID string
-    const orders = await OrderData.find({ userId }).sort({ date: -1 });
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
+    const { data: orders, error } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
 
     // An empty order list is a successful empty result, not a 404.
     res.json({ orders: orders || [] });
@@ -164,9 +210,12 @@ module.exports.placeOrder = async (req, res) => {
       return res.status(400).json({ error: 'A valid order total is required.' });
     }
 
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
     // A backend order is only saved for a payment the server has
     // verified. The Razorpay fields the client sends are claims, not
-    // proof: the Payment record (written by /api/payment/verify or
+    // proof: the `payments` row (written by /api/payment/verify or
     // the webhook after a signature check AND a live Razorpay fetch)
     // is the source of truth. COD orders never reach this endpoint —
     // the frontend writes those straight to Supabase.
@@ -176,12 +225,17 @@ module.exports.placeOrder = async (req, res) => {
     ) {
       return res.status(402).json({ error: 'Payment not verified' });
     }
-    const payment = await Payment.findOne({ razorpay_order_id: razorpay_order_id.trim() });
+    const { data: payment, error: paymentError } = await supabase
+      .from('payments')
+      .select('*')
+      .eq('razorpay_order_id', razorpay_order_id.trim())
+      .maybeSingle();
+    if (paymentError) throw paymentError;
     if (
       !payment ||
       payment.status !== 'paid' ||
       payment.razorpay_payment_id !== razorpay_payment_id ||
-      payment.userId !== userId
+      payment.user_id !== userId
     ) {
       return res.status(402).json({ error: 'Payment not verified' });
     }
@@ -189,8 +243,8 @@ module.exports.placeOrder = async (req, res) => {
     // otherwise a cheap payment could be reused to order expensive
     // items. Only id + quantity are compared (names and per-item
     // prices are display data; the total below is authoritative).
-    // payment.items defaults to [] in the schema, but a legacy record
-    // may lack it — treat a missing list as "does not match", not a crash.
+    // A payment row without items is treated as "does not match",
+    // not a crash.
     const paidItemList = payment.items || [];
     const paidItems = new Map(
       paidItemList.map((it) => [`${it.productId}|${it.quantity}`, true])
@@ -202,21 +256,44 @@ module.exports.placeOrder = async (req, res) => {
       return res.status(402).json({ error: 'Order items do not match the verified payment.' });
     }
 
-    const newOrder = new OrderData({
-      userId,
-      address: address.trim(),
-      products,
-      // The server-computed amount from the verified payment record
-      // (paise -> rupees). A client-sent total is validated for shape
-      // above but never trusted as the amount charged.
-      total: payment.amount / 100,
-      date: new Date(),
-      razorpay_payment_id,
-      razorpay_order_id,
-      razorpay_signature,
-    });
+    const { data: order, error: orderError } = await supabase
+      .from('orders')
+      .insert({
+        user_id: userId,
+        address: address.trim(),
+        // The server-computed amount from the verified payment record
+        // (paise -> rupees). A client-sent total is validated for
+        // shape above but never trusted as the amount charged.
+        total: payment.amount / 100,
+        status: 'paid',
+        payment_method: 'razorpay',
+        razorpay_payment_id,
+        razorpay_order_id,
+        razorpay_signature: razorpay_signature || null,
+      })
+      .select()
+      .single();
+    if (orderError) throw orderError;
 
-    await newOrder.save();
+    // The paid payment record does not store a page type (its items
+    // are { productId, quantity, unitPrice }), and neither does the
+    // client payload here, so order_items.page_type is null.
+    const { error: itemsError } = await supabase
+      .from('order_items')
+      .insert(
+        products.map((p) => ({
+          order_id: order.id,
+          product_id: p.id,
+          quantity: p.quantity,
+          price: p.price,
+          page_type: null,
+        }))
+      );
+    if (itemsError) {
+      // Do not leave a bare order with no items behind.
+      await supabase.from('orders').delete().eq('id', order.id);
+      throw itemsError;
+    }
 
     res.status(201).json({ message: 'Order placed successfully' });
   } catch (error) {
@@ -227,17 +304,11 @@ module.exports.placeOrder = async (req, res) => {
 
 module.exports.UserProfile = async (req, res) => {
   try {
-    let profile = await Profile.findOne({ user: req.user.id });
-    if (!profile) {
-      profile = new Profile({
-        user: req.user.id,
-        name: supabaseDisplayName(req.user),
-        email: req.user.email,
-        addresses: [],
-      });
-      await profile.save();
-    }
-    res.json(profile);
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
+    const row = await findOrCreateUserRow(supabase, req.user);
+    res.json(row);
   } catch (error) {
     console.error('Error fetching profile:', error);
     res.status(500).json({ error: 'Server error' });
@@ -256,18 +327,20 @@ module.exports.AddAddress = async (req, res) => {
       }
     }
 
-    let profile = await Profile.findOne({ user: req.user.id });
-    if (!profile) {
-      profile = new Profile({
-        user: req.user.id,
-        name: supabaseDisplayName(req.user),
-        email: req.user.email,
-        addresses: [],
-      });
-    }
-    profile.addresses.push(value);
-    await profile.save();
-    res.status(201).json(profile.addresses[profile.addresses.length - 1]);
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
+    // The frontend stores ONE address in `users.address`; adding
+    // when one already exists replaces it.
+    const row = await findOrCreateUserRow(supabase, req.user);
+    const { data: updated, error: updateError } = await supabase
+      .from('users')
+      .update({ address: value })
+      .eq('id', row.id)
+      .select()
+      .single();
+    if (updateError) throw updateError;
+    res.status(201).json(updated.address);
   } catch (error) {
     console.error('Error adding address:', error);
     res.status(500).json({ error: 'Server error' });
@@ -276,18 +349,20 @@ module.exports.AddAddress = async (req, res) => {
 
 module.exports.UpdateAddress = async (req, res) => {
   try {
-    // A malformed id is a client error (400), not a lookup miss — and
-    // it must not reach the subdocument lookup, which can throw on an
-    // uncastable id.
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ error: 'Address id is not valid.' });
-    }
-    const profile = await Profile.findOne({ user: req.user.id });
-    if (!profile) {
+    // The `:id` in the route is accepted but ignored: the frontend
+    // stores ONE address in `users.address`, so there is no address
+    // id to look up. A malformed id is not an error here — the
+    // address is found by the caller's user id, not by the param.
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
+    const row = await findUserRow(supabase, req.user.id);
+    if (!row) {
       return res.status(404).json({ error: 'Profile not found' });
     }
-    const address = profile.addresses.id(req.params.id);
-    if (!address) return res.status(404).json({ error: 'Address not found' });
+    if (!row.address) {
+      return res.status(404).json({ error: 'Address not found' });
+    }
 
     const { value, error } = pickAddressFields(req.body || {});
     if (error) {
@@ -297,10 +372,17 @@ module.exports.UpdateAddress = async (req, res) => {
       return res.status(400).json({ error: 'No address fields to update.' });
     }
 
-    // Only the whitelisted fields above are applied — never the raw body.
-    Object.assign(address, value);
-    await profile.save();
-    res.json(address);
+    // Only the whitelisted fields above are applied — never the raw
+    // body. Fields not sent keep their existing value.
+    const merged = { ...row.address, ...value };
+    const { data: updated, error: updateError } = await supabase
+      .from('users')
+      .update({ address: merged })
+      .eq('id', row.id)
+      .select()
+      .single();
+    if (updateError) throw updateError;
+    res.json(updated.address);
   } catch (error) {
     console.error('Error updating address:', error);
     res.status(500).json({ error: 'Server error' });
@@ -309,18 +391,25 @@ module.exports.UpdateAddress = async (req, res) => {
 
 module.exports.DeleteAddress = async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ error: 'Address id is not valid.' });
-    }
-    const profile = await Profile.findOne({ user: req.user.id });
-    if (!profile) {
+    // The `:id` in the route is accepted but ignored (see
+    // UpdateAddress): the address is the single `users.address`
+    // value, found by the caller's user id.
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+
+    const row = await findUserRow(supabase, req.user.id);
+    if (!row) {
       return res.status(404).json({ error: 'Profile not found' });
     }
-    const address = profile.addresses.id(req.params.id);
-    if (!address) return res.status(404).json({ error: 'Address not found' });
+    if (!row.address) {
+      return res.status(404).json({ error: 'Address not found' });
+    }
 
-    profile.addresses.pull(req.params.id);
-    await profile.save();
+    const { error: updateError } = await supabase
+      .from('users')
+      .update({ address: null })
+      .eq('id', row.id);
+    if (updateError) throw updateError;
     res.json({ message: 'Address deleted' });
   } catch (error) {
     console.error('Error deleting address:', error);
