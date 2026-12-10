@@ -116,33 +116,6 @@ function Footer() {
                 >
                   <i className="fa-brands fa-telegram"></i>
                 </a>
-                <a 
-                  href="https://x.com" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-icon-btn" 
-                  title="Twitter/X"
-                >
-                  <i className="fa-brands fa-x-twitter"></i>
-                </a>
-                <a 
-                  href="https://linkedin.com" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-icon-btn" 
-                  title="LinkedIn"
-                >
-                  <i className="fa-brands fa-linkedin-in"></i>
-                </a>
-                <a 
-                  href="https://github.com" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  className="social-icon-btn" 
-                  title="GitHub"
-                >
-                  <i className="fa-brands fa-github"></i>
-                </a>
               </div>
             </div>
           </div>
@@ -229,14 +202,14 @@ function Footer() {
             <div className="footer-contact-list">
               <div className="footer-contact-item">
                 <Mail className="contact-icon" />
-                <a href="mailto:support@padhaiexpress.com" className="contact-link">
-                  support@padhaiexpress.com
+                <a href="mailto:support@padhaixpress.in" className="contact-link">
+                  support@padhaixpress.in
                 </a>
               </div>
               <div className="footer-contact-item">
                 <Phone className="contact-icon" />
-                <a href="tel:+919876543210" className="contact-link">
-                  +91 98765 43210
+                <a href="tel:+918294291858" className="contact-link">
+                  +91 82942 91858
                 </a>
               </div>
               <div className="footer-contact-item">

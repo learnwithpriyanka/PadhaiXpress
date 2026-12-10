@@ -135,6 +135,7 @@ function Navbar() {
   };
 
   return (
+    <>
     <nav className="navbar-modern">
       <div className="navbar-container">
         <Link className="navbar-brand-modern" to="/" state={{ color: "black" }}>
@@ -179,14 +180,15 @@ function Navbar() {
                   <span>Contact</span>
                 </Link>
               </li>
-              {!isLoggedIn && (
-                <li className="nav-item">
-                  <Link className={`nav-link-item ${location.pathname === '/signup' ? 'active' : ''}`} to="/signup">
-                    <UserPlus size={16} />
-                    <span>Signup</span>
-                  </Link>
-                </li>
-              )}
+            )}
+            {!isLoggedIn && (
+              <li className="nav-item">
+                <Link className={`nav-link-item ${location.pathname === '/signup' ? 'active' : ''}`} to="/signup">
+                  <UserPlus size={16} />
+                  <span>Signup</span>
+                </Link>
+              </li>
+            )}
               {!isLoggedIn && (
                 <li className="nav-item">
                   <Link className={`nav-link-item ${location.pathname === '/signin' ? 'active' : ''}`} to="/signin">

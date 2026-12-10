@@ -2,7 +2,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
 import './PrinterDashboard.css';
-import { createClient } from '@supabase/supabase-js';
 import { Link } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 

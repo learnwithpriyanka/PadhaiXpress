@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { useToast } from '../components/ToastContext';
 import { Loader2, AlertCircle, Camera, CheckCircle2 } from 'lucide-react';
-import './OrderVerification.css';
+import './Orderverification.css';
 
 const OrderVerification = () => {
   const { orderId } = useParams();

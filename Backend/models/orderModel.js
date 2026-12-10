@@ -2,8 +2,9 @@ const mongoose = require('mongoose');
 
 const orderSchema = new mongoose.Schema({
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    // Supabase Auth UUID (string). Storing it as an ObjectId threw a
+    // CastError on every query, because req.user.id is a UUID string.
+    type: String,
     required: true,
   },
   address: {

@@ -1,7 +1,7 @@
 require("dotenv").config();
 const express = require("express");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+const helmet = require("helmet");
+const rateLimit = require("express-rate-limit");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 
@@ -13,71 +13,112 @@ const wasteCollectionRoutes = require("./routes/wasteCollectionRoutes");
 
 const app = express();
 
-// Middleware
+// The app runs behind a proxy on Render, so the client IP comes from
+// X-Forwarded-For. Trusting one proxy hop makes req.ip (and therefore
+// the rate limiters below) see the real client IP instead of the
+// proxy's. Without this, every client would share one rate-limit
+// bucket. Only one hop is trusted — never trust an unbounded chain.
+app.set("trust proxy", 1);
+
+// Security headers (CSP, HSTS, X-Content-Type-Options, etc.).
+app.use(helmet());
+
+// Rate limiting. The general limiter covers every /api/ route; the
+// stricter one covers only the two payment endpoints a browser can
+// call repeatedly (create-order, verify). The Razorpay webhook is
+// deliberately NOT rate-limited: its HMAC signature is its auth, and
+// Razorpay retries non-2xx responses, so throttling it would cause
+// duplicate delivery attempts.
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 100, // 100 requests per IP per window
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again later." },
+});
+const paymentLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 10, // 10 payment attempts per IP per window
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many payment attempts. Please try again later." },
+});
+
+// CORS — allowlist only, never '*' with credentials.
+// Development: the Vite dev server. Production: the live site (both
+// apex and www). Extra origins can be added with ALLOWED_ORIGINS
+// (comma-separated) without a code change. Requests with no Origin
+// header (curl, server-to-server, mobile apps) are allowed.
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://padhaixpress.in',
+  'https://www.padhaixpress.in',
+  ...(process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
+    : []),
+];
 app.use(cors({
-  origin: "http://localhost:5173",
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Not allowed by CORS'));
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 
-// const nodemailer = require("nodemailer");
-// const cors = require("cors");
+// The Razorpay webhook needs the RAW request body to verify its
+// signature, so this path is parsed with express.raw() BEFORE the
+// JSON parser below. Middleware runs in registration order: the
+// raw parser claims the webhook request first, and the JSON
+// parser skips any request a previous parser already handled
+// (req._body), so the other routes are unaffected.
+app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// app.use(cors());
+// Health check — registered before listen, like every other route.
+// (It used to sit after app.listen(), which worked only because
+// Express registers routes lazily; route registration belongs here.)
+app.get("/", (req,res)=>{
+  res.send("server is working well!");
+});
 
-// MongoDB Connection
-const connectDB = require("./config/mongoose-connection");
-connectDB();
-
-
-
-
-
-
-// app.get("/datafetch",function(req,res){
-//   try{
-//   let data=jwt.decode("$2b$10$jl0TW71.epNWRTjl1IHGVO48Kp2y6QPkEnpg0YlNI5c1Wae7I9JTG","123456");
-//   res.send(data);
-//   }catch(err){
-//     res.send("token is not valid");
-//   }
-// });
-
-
-
-// app.get("/setcookie",function(req,res){
-
-//   res.cookie("user","priyanka" ,{maxAge: 1000*60*60*24, httpOnly:true,
-//     secure:true
-//   });
-//   res.send("cookie set successfully");
-// });
-
-// app.get("/readcookie",function(req,res){
-//   let cookie=req.cookies.user;
-//   res.send(cookie);
-// });
-
+// Rate limits apply to the API surface only, not the health check.
+app.use("/api/", apiLimiter);
+app.use("/api/payment/create-order", paymentLimiter);
+app.use("/api/payment/verify", paymentLimiter);
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/waste-collection", wasteCollectionRoutes);
 
-// Error handling middleware
+// Error handling middleware. Stack traces are logged server-side
+// (for debugging) but never sent to the client in production — a
+// production response is only the generic message, so internal
+// paths, library names and query details cannot leak.
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).json({ error: 'Server error' });
+  const status = err.status || 500;
+  if (process.env.NODE_ENV === 'production') {
+    return res.status(status).json({ error: 'Server error' });
+  }
+  return res.status(status).json({ error: err.message || 'Server error' });
 });
 
-// Start Server
- const PORT = 8080;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
-app.get("/", (req,res)=>{
-  res.send("server is working well!");
-});
+// Start Server — only AFTER the database is connected. Listening
+// while Mongo is down would accept requests that all fail, so the
+// process exits (non-zero, via connectDB) instead of serving.
+const PORT = Number.parseInt(process.env.PORT, 10) || 8080;
+const connectDB = require("./config/mongoose-connection");
+
+async function start() {
+  await connectDB();
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
+
+start();

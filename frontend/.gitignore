@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+# Env files (do not rely only on the root .gitignore — this folder must
+# protect itself if ever used standalone). .env.example stays committable.
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

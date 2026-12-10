@@ -1,20 +1,22 @@
 const express = require('express');
 const router = express.Router();
-// SignUp Route
-const {signupUser,loginUser,logoutUser,getUserProfile,getUserAddress, getOrderHistory, placeOrder, UserProfile, AddAddress, UpdateAddress, DeleteAddress} = require("../controllers/authController");
+// Auth is Supabase-only: there is no local /signup or /signin route
+// any more (the self-issued JWT system was removed). The frontend
+// signs users in with supabase.auth directly.
+const { logoutUser, getUserProfile, getUserAddress, getOrderHistory, placeOrder } = require("../controllers/authController");
 const authenticate = require('../middlewares/authenticate');
 
-router.post("/signup",signupUser);
-router.post("/signin",loginUser);
-router.get("/logout",logoutUser);
-router.get("/profile",getUserProfile);
+// Ends the Supabase session server-side (admin sign-out by token).
+router.get("/logout", authenticate, logoutUser);
+// The authenticated user's Supabase basics + Mongo profile (if any).
+router.get("/profile", authenticate, getUserProfile);
 router.get('/user/address', authenticate, getUserAddress);
 router.get('/orders', authenticate, getOrderHistory);
 router.post('/orders', authenticate, placeOrder);
-router.get("/",authenticate,UserProfile);
-router.post("/address",authenticate,AddAddress);
-router.put("/address/:id",authenticate,UpdateAddress);
-router.delete("/address/:id",authenticate,DeleteAddress);
 
+// NOTE: the address/profile handlers (UserProfile, AddAddress,
+// UpdateAddress, DeleteAddress) live ONLY under /api/profile
+// (routes/profile.js). They used to be mounted here too, which ran
+// the same handlers at two different paths — that duplication is gone.
 
 module.exports = router;

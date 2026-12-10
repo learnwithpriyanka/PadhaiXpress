@@ -1,8 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import './component/HomePage/homepage.css'
-import { BrowserRouter, Routes, Route, NavLink, Navigate } from "react-router-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import './component/HomePage/HomePage.css'
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Navbar from './Navbar.jsx'
 import RealTimeNotifications from './component/RealTimeNotifications.jsx'
@@ -16,10 +15,9 @@ import SignupPage from './component/SignUp/SignupPage.jsx';
 import NotFound from './NotFound.jsx';
 import NotesPage from './showpages/notes/NotesPage.jsx';
 import WorkbookPage from './showpages/workbook/WorkbookPage.jsx';
-// import MaintenancePage from './showpages/workbook/MaintenancePage.jsx';
 import RecycleaPage from './showpages/recycle/RecyclePage.jsx';
 import ProjectPage from './showpages/project/ProjectPage.jsx';
-import SignInPage from './component/SignIn/SignInPage.jsx'
+import SignInPage from './component/signIn/SignInPage.jsx'
 import ShoppingCart from './cartcomponent/ShoppingCart.jsx';
 import { CartProvider } from './cartcomponent/CartContext';
 
@@ -36,6 +34,7 @@ import ThirdYearEvenSem from './showpages/workbook/ThirdYearEvenSem';
 import FourthYearOddSem from './showpages/workbook/FourthYearOddSem';
 import FourthYearEvenSem from './showpages/workbook/FourthYearEvenSem';
 import Year1 from './showpages/workbook/Year1.jsx';
+import Year from './showpages/workbook/Year.jsx';
 import ForgotPassword from './component/signIn/ForgotPassword.jsx';
 import ProfilePage from './profile/ProfilePage.jsx';
 import { AuthProvider } from "./context/AuthContext";
@@ -59,7 +58,7 @@ import ShippingPolicy from './component/TermsOfService/ShippingPolicy.jsx';
 
 import { ToastProvider } from './components/ToastContext';
 import ScrollToTop from './components/ScrollToTop';
-import TermsandConditions from './component/TermsOfService/TermsandConditions.jsx';
+import TermsandConditions from './component/TermsOfService/TermsAndConditions.jsx';
 import CancellationPolicy from './component/TermsOfService/CancellationPolicy.jsx';
 import DeliveryDashboard from './delivery/DeliveryDashBoard.jsx';
 import FirstYearNotes from './showpages/notes/FirstYearNotes.jsx';
@@ -69,34 +68,6 @@ import ThirdYearNotes from './showpages/notes/ThirdYearNotes.jsx';
 import NotesManager from './admin/NotesManager.jsx';
 import IssueManager from './admin/IssueManager.jsx';
 
-
-const links = [
-  { to: '/admin-dashboard', label: 'Dashboard' },
-  { to: '/admin-dashboard/product-manager', label: 'Products' },
-  { to: '/admin-dashboard/coupons', label: 'Coupons' },
-  // Add more links as needed
-];
-
-export default function AdminSidebar() {
-  return (
-    <aside className="admin-sidebar">
-      <div className="admin-sidebar-header">Admin Panel</div>
-      <nav>
-        {links.map(link => (
-          <NavLink
-            key={link.to}
-            to={link.to}
-            className={({ isActive }) =>
-              isActive ? 'admin-sidebar-link active' : 'admin-sidebar-link'
-            }
-          >
-            {link.label}
-          </NavLink>
-        ))}
-      </nav>
-    </aside>
-  );
-}
 
 createRoot(document.getElementById('root')).render(
   <AuthProvider>
@@ -177,7 +148,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="year1/thirdyearallsem" element={<Year year="Third" sem="All" placeholder="Search Third Year workbooks..." />} />
               <Route path="year1/fourthyearoddsem" element={<FourthYearOddSem />} />
               <Route path="year1/fourthyearevensem" element={<FourthYearEvenSem />} />
-            </Route> */
+            </Route>
             <Route path="/notes" element={
               <ProtectedRoute>
                 <NotesPage />
@@ -209,7 +180,6 @@ createRoot(document.getElementById('root')).render(
 
 
             <Route path='/forgot-password' element={<ForgotPassword />} />
-            <Route path='/terms' element={<TermsandConditions />} />
             <Route path='/privacy' element={<PrivacyPolicy />} />
             <Route path="/shipping" element={<ShippingPolicy />} />
             <Route path="/cancellation" element={<CancellationPolicy />} />

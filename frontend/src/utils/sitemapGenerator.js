@@ -1,137 +1,137 @@
-// Sitemap Generator for PadhaixPress
+// Sitemap Generator for PadhaiXpress
 const baseUrl = 'https://www.padhaixpress.in';
 
 export const sitemapData = [
   {
     url: '/',
-    title: 'PadhaixPress - High-Quality Study Materials, Workbooks & Print-Ready PDFs',
-    description: 'PadhaixPress is an innovative educational platform providing high-quality study materials, workbooks, and print-ready PDFs for students and lifelong learners.',
+    title: 'PadhaiXpress - High-Quality Study Materials, Workbooks & Print-Ready PDFs',
+    description: 'PadhaiXpress is an innovative educational platform providing high-quality study materials, workbooks, and print-ready PDFs for students and lifelong learners.',
     priority: 1.0,
     changefreq: 'daily'
   },
   {
     url: '/about',
-    title: 'About Us - PadhaixPress Educational Platform',
-    description: 'Learn about PadhaixPress mission to make learning accessible, engaging, and affordable for everyone. Discover our team and educational vision.',
+    title: 'About Us - PadhaiXpress Educational Platform',
+    description: 'Learn about PadhaiXpress mission to make learning accessible, engaging, and affordable for everyone. Discover our team and educational vision.',
     priority: 0.8,
     changefreq: 'monthly'
   },
   {
     url: '/contact',
-    title: 'Contact Us - PadhaixPress Support',
-    description: 'Get in touch with PadhaixPress for support, feedback, or inquiries about our educational materials and services.',
+    title: 'Contact Us - PadhaiXpress Support',
+    description: 'Get in touch with PadhaiXpress for support, feedback, or inquiries about our educational materials and services.',
     priority: 0.7,
     changefreq: 'monthly'
   },
   {
     url: '/workbook',
-    title: 'Workbooks - Academic Study Materials | PadhaixPress',
+    title: 'Workbooks - Academic Study Materials | PadhaiXpress',
     description: 'Browse comprehensive workbooks for all academic years and semesters. High-quality study materials for school and college students.',
     priority: 0.9,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/firstyearoddsem',
-    title: 'First Year Odd Semester Workbooks - PadhaixPress',
+    title: 'First Year Odd Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for First Year Odd Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/firstyearevensem',
-    title: 'First Year Even Semester Workbooks - PadhaixPress',
+    title: 'First Year Even Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for First Year Even Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/secondyearoddsem',
-    title: 'Second Year Odd Semester Workbooks - PadhaixPress',
+    title: 'Second Year Odd Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for Second Year Odd Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/secondyearevensem',
-    title: 'Second Year Even Semester Workbooks - PadhaixPress',
+    title: 'Second Year Even Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for Second Year Even Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/thirdyearoddsem',
-    title: 'Third Year Odd Semester Workbooks - PadhaixPress',
+    title: 'Third Year Odd Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for Third Year Odd Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/thirdyearevensem',
-    title: 'Third Year Even Semester Workbooks - PadhaixPress',
+    title: 'Third Year Even Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for Third Year Even Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/fourthyearoddsem',
-    title: 'Fourth Year Odd Semester Workbooks - PadhaixPress',
+    title: 'Fourth Year Odd Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for Fourth Year Odd Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/workbook/year1/fourthyearevensem',
-    title: 'Fourth Year Even Semester Workbooks - PadhaixPress',
+    title: 'Fourth Year Even Semester Workbooks - PadhaiXpress',
     description: 'Comprehensive workbooks for Fourth Year Even Semester students. Download high-quality study materials and print-ready PDFs.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/notes',
-    title: 'Study Notes - Academic Resources | PadhaixPress',
+    title: 'Study Notes - Academic Resources | PadhaiXpress',
     description: 'Access comprehensive study notes and academic resources. High-quality educational content for students at all levels.',
     priority: 0.8,
     changefreq: 'weekly'
   },
   {
     url: '/recycle',
-    title: 'Recycle & Donate - Sustainable Education | PadhaixPress',
+    title: 'Recycle & Donate - Sustainable Education | PadhaiXpress',
     description: 'Support sustainable education through our recycle and donate program. Contribute to making education accessible for all.',
     priority: 0.7,
     changefreq: 'monthly'
   },
   {
     url: '/project',
-    title: 'Projects - Academic Projects & Resources | PadhaixPress',
+    title: 'Projects - Academic Projects & Resources | PadhaiXpress',
     description: 'Explore academic projects and resources. Comprehensive project materials for students and educators.',
     priority: 0.7,
     changefreq: 'monthly'
   },
   {
     url: '/signin',
-    title: 'Sign In - PadhaixPress Account',
-    description: 'Sign in to your PadhaixPress account to access personalized study materials and track your learning progress.',
+    title: 'Sign In - PadhaiXpress Account',
+    description: 'Sign in to your PadhaiXpress account to access personalized study materials and track your learning progress.',
     priority: 0.6,
     changefreq: 'monthly'
   },
   {
     url: '/signup',
-    title: 'Sign Up - Create PadhaixPress Account',
-    description: 'Create your PadhaixPress account to access high-quality study materials, workbooks, and educational resources.',
+    title: 'Sign Up - Create PadhaiXpress Account',
+    description: 'Create your PadhaiXpress account to access high-quality study materials, workbooks, and educational resources.',
     priority: 0.6,
     changefreq: 'monthly'
   },
   {
     url: '/terms',
-    title: 'Terms and Conditions - PadhaixPress',
-    description: 'Read PadhaixPress terms and conditions and user agreement for our educational platform and services.',
+    title: 'Terms and Conditions - PadhaiXpress',
+    description: 'Read PadhaiXpress terms and conditions and user agreement for our educational platform and services.',
     priority: 0.4,
     changefreq: 'yearly'
   },
   {
     url: '/privacy',
-    title: 'Privacy Policy - PadhaixPress',
-    description: 'Learn about PadhaixPress privacy policy and how we protect your data on our educational platform.',
+    title: 'Privacy Policy - PadhaiXpress',
+    description: 'Learn about PadhaiXpress privacy policy and how we protect your data on our educational platform.',
     priority: 0.4,
     changefreq: 'yearly'
   }
@@ -169,9 +169,9 @@ export const getPageSEOData = (pathname) => {
   
   // Default SEO data
   return {
-    title: 'PadhaixPress - High-Quality Study Materials, Workbooks & Print-Ready PDFs',
-    description: 'PadhaixPress is an innovative educational platform providing high-quality study materials, workbooks, and print-ready PDFs.',
-    keywords: 'PadhaixPress, study materials, workbooks, educational platform, print-ready PDFs',
+    title: 'PadhaiXpress - High-Quality Study Materials, Workbooks & Print-Ready PDFs',
+    description: 'PadhaiXpress is an innovative educational platform providing high-quality study materials, workbooks, and print-ready PDFs.',
+    keywords: 'PadhaiXpress, study materials, workbooks, educational platform, print-ready PDFs',
     canonicalUrl: pathname,
     structuredData: null
   };
@@ -179,18 +179,18 @@ export const getPageSEOData = (pathname) => {
 
 const generateKeywordsForPage = (pathname) => {
   const keywordMap = {
-    '/': 'PadhaixPress, study materials, workbooks, educational platform, print-ready PDFs, school students, college students, learning resources',
-    '/about': 'PadhaixPress about, educational platform, learning mission, student resources, academic materials',
-    '/contact': 'PadhaixPress contact, support, feedback, educational platform help',
+    '/': 'PadhaiXpress, study materials, workbooks, educational platform, print-ready PDFs, school students, college students, learning resources',
+    '/about': 'PadhaiXpress about, educational platform, learning mission, student resources, academic materials',
+    '/contact': 'PadhaiXpress contact, support, feedback, educational platform help',
     '/workbook': 'workbooks, academic workbooks, study materials, semester workbooks, college workbooks, student workbooks',
     '/notes': 'study notes, academic notes, educational resources, student notes, learning materials',
     '/recycle': 'recycle education, donate books, sustainable education, educational donation, student support',
     '/project': 'academic projects, student projects, educational projects, learning projects',
-    '/signin': 'PadhaixPress login, sign in, account access, student portal',
-    '/signup': 'PadhaixPress registration, create account, student signup, educational platform account'
+    '/signin': 'PadhaiXpress login, sign in, account access, student portal',
+    '/signup': 'PadhaiXpress registration, create account, student signup, educational platform account'
   };
   
-  return keywordMap[pathname] || 'PadhaixPress, educational platform, study materials, workbooks';
+  return keywordMap[pathname] || 'PadhaiXpress, educational platform, study materials, workbooks';
 };
 
 const generateStructuredDataForPage = (pathname, page) => {
@@ -202,7 +202,7 @@ const generateStructuredDataForPage = (pathname, page) => {
     "url": `${baseUrl}${page.url}`,
     "mainEntity": {
       "@type": "Organization",
-      "name": "PadhaixPress",
+      "name": "PadhaiXpress",
       "url": baseUrl,
       "description": "Innovative educational platform providing high-quality study materials, workbooks, and print-ready PDFs"
     }
@@ -213,7 +213,7 @@ const generateStructuredDataForPage = (pathname, page) => {
     baseStructuredData["@type"] = "CollectionPage";
     baseStructuredData["about"] = {
       "@type": "EducationalOrganization",
-      "name": "PadhaixPress",
+      "name": "PadhaiXpress",
       "description": "Educational platform providing academic workbooks and study materials"
     };
   }

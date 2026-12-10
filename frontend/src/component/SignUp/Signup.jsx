@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
 import "./signup.css";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { supabase } from '../../supabaseClient';

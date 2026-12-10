@@ -1,6 +1,6 @@
 // NotesPage.jsx
 import { motion } from 'framer-motion';
-import './NotesPage.css';
+import './Notespage.css';
 import { Link } from 'react-router-dom'
 
 export default function NotesPage() {

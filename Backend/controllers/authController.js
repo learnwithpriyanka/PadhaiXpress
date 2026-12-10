@@ -1,95 +1,121 @@
-const userData = require('../models/usermodel');
-const bcrypt = require('bcryptjs');
-const generateToken = require('../utils/generateToken');
+// Auth is Supabase-only. There is no local signup/login here: the
+// old self-issued JWT cookie system was removed because it conflicted
+// with Supabase Auth, the cookie was never verified by anything, and
+// the frontend never called these endpoints (it signs in with
+// supabase.auth directly). Users are created in Supabase; the Mongo
+// rows below are keyed to the Supabase user by their UUID string
+// (req.user.id), never by a Mongo ObjectId.
+const mongoose = require('mongoose');
 const UserData = require('../models/usermodel');
 const OrderData = require('../models/orderModel');
+const Payment = require('../models/paymentModel');
+const Profile = require('../models/Profile');
+const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
 
-module.exports.signupUser = async (req, res) => {
-    console.log("Request Body:", req.body);
-    const { name, email, password, universityId, address, role, confirmPassword } = req.body;
+// Address fields allowed from a request body. The Profile address
+// schema only defines these four — anything else in req.body is
+// dropped, never assigned or pushed (no mass assignment).
+const ADDRESS_FIELDS = ['street', 'city', 'state', 'pincode'];
 
-    try {
-        // Validate required fields
-        if (!name || !email || !password || !universityId) {
-            return res.status(400).json({ error: "Name, email, password, and university ID are required." });
-        }
-        // Optionally check confirmPassword if provided
-        if (confirmPassword !== undefined && password !== confirmPassword) {
-            return res.status(400).json({ error: "Passwords do not match." });
-        }
-
-        // Check if the user already exists
-        const existingUser = await userData.findOne({ email });
-        if (existingUser) {
-            return res.status(400).json({ error: "Email is already registered." });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const user = new userData({
-            name,
-            email,
-            password: hashedPassword,
-            universityId,
-            address: address || null,
-            role: role || 'customer',
-        });
-        await user.save();
-
-        let token = generateToken({ email });
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: true,
-            maxAge: 1000 * 60 * 60 * 24 * 30,
-        });
-
-        // Send a success response
-        res.status(201).json({ message: "User registered successfully." });
-    } catch (err) {
-        console.error("Error during user signup:", err.message);
-        res.status(500).json({ error: "Internal server error. Please try again later." });
+function pickAddressFields(body) {
+  const picked = {};
+  for (const field of ADDRESS_FIELDS) {
+    if (body[field] === undefined) continue;
+    if (typeof body[field] !== 'string' || !body[field].trim()) {
+      return { error: `${field} must be a non-empty string` };
     }
-};
+    picked[field] = body[field].trim();
+  }
+  return { value: picked };
+}
 
-module.exports.loginUser = async (req, res) => {
-    const { email, password } = req.body;
+function supabaseDisplayName(user) {
+  return (
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    null
+  );
+}
 
-    try {
-        let user = await userData.findOne({ email });
-        if (!user) {
-            return res.status(400).json({ error: "User not found " });
-        }
-        bcrypt.compare(password, user.password).then((result) => {
-            if (result) {
-                let token = generateToken({ email });
-                res.cookie("token", token, {
-                    httpOnly: true,
-                    secure: true,
-                    maxAge: 1000 * 60 * 60 * 24 * 30,
-                });
-                res.status(200).json({ message: "Login successful" });
-            } else {
-                res.status(400).json({ error: "Invalid credentials" });
-            }
-        });
-    } catch (err) {
-        res.status(500).json({ error: "Internal server error" });
-    }
-};
+module.exports.logoutUser = async (req, res) => {
+  // Drop any legacy local-JWT cookie left over from the old auth system.
+  res.clearCookie('token');
 
-module.exports.logoutUser = async (req, res) => { };
-module.exports.getUserProfile = async (req, res) => { };
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return res.status(200).json({
+      message:
+        'Signed out locally. Server-side sign-out is not configured — call supabase.auth.signOut() in the client to end the Supabase session.',
+    });
+  }
 
-module.exports.getUserAddress = async (req, res) => {
+  const token = req.accessToken;
+  if (!token) {
+    return res.status(200).json({
+      message:
+        'No session token was sent. Call supabase.auth.signOut() in the client to clear the local session.',
+    });
+  }
+
+  // signOut can throw (e.g. network failure to Supabase); a throw here
+  // must not become an unhandled rejection — the client still has to
+  // clear its own session either way.
+  let signOutError = null;
   try {
-    const userId = req.user.id; // Assuming user ID is available in req.user
-    const user = await UserData.findById(userId);
+    ({ error: signOutError } = await supabase.auth.admin.signOut(token));
+  } catch (err) {
+    signOutError = err;
+  }
+  if (signOutError) {
+    // The token may already be expired or revoked; the client must
+    // still clear its own session.
+    return res.status(200).json({
+      message:
+        'Server-side sign-out did not complete (the session may already have ended). Call supabase.auth.signOut() in the client to clear the local session.',
+    });
+  }
 
-    if (!user) {
+  return res.status(200).json({ message: 'Signed out successfully.' });
+};
+
+module.exports.getUserProfile = async (req, res) => {
+  try {
+    const supabaseUser = req.user || null;
+    const profile = supabaseUser
+      ? await Profile.findOne({ user: supabaseUser.id })
+      : null;
+
+    // 404 only when there is no profile row AND no Supabase user. A
+    // missing profile row alone is normal (the user never saved one)
+    // and returns the Supabase user with a null profile, not an error.
+    if (!profile && !supabaseUser) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    res.json({ address: user.address }); // Assuming `address` is a field in the user schema
+    res.json({
+      user: supabaseUser
+        ? {
+            id: supabaseUser.id,
+            email: supabaseUser.email,
+            name: supabaseDisplayName(supabaseUser),
+          }
+        : null,
+      profile: profile || null,
+    });
+  } catch (error) {
+    console.error('Error fetching user profile:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+module.exports.getUserAddress = async (req, res) => {
+  try {
+    // Looked up by Supabase UUID string, not by Mongo _id (which is
+    // an ObjectId and can never equal a UUID).
+    const user = await UserData.findOne({ supabaseId: req.user.id });
+
+    // No Mongo row is normal for a Supabase-only user — not an error.
+    res.json({ address: user ? user.address : null });
   } catch (error) {
     console.error('Error fetching user address:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -98,14 +124,11 @@ module.exports.getUserAddress = async (req, res) => {
 
 module.exports.getOrderHistory = async (req, res) => {
   try {
-    const userId = req.user.id; // Assuming user ID is available in req.user
-    const orders = await OrderData.find({ userId });
+    const userId = req.user.id; // Supabase UUID string
+    const orders = await OrderData.find({ userId }).sort({ date: -1 });
 
-    if (!orders || orders.length === 0) {
-      return res.status(404).json({ error: 'No orders found' });
-    }
-
-    res.json({ orders });
+    // An empty order list is a successful empty result, not a 404.
+    res.json({ orders: orders || [] });
   } catch (error) {
     console.error('Error fetching order history:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -114,14 +137,79 @@ module.exports.getOrderHistory = async (req, res) => {
 
 module.exports.placeOrder = async (req, res) => {
   try {
-    const userId = req.user.id; // Assuming user ID is available in req.user
+    const userId = req.user.id; // Supabase UUID string
     const { address, products, total, razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body;
+
+    // Shape validation (unchanged).
+    if (typeof address !== 'string' || !address.trim()) {
+      return res.status(400).json({ error: 'A delivery address is required.' });
+    }
+    if (!Array.isArray(products) || products.length === 0) {
+      return res.status(400).json({ error: 'At least one product is required.' });
+    }
+    for (const product of products) {
+      if (
+        !product ||
+        typeof product.id !== 'string' ||
+        typeof product.name !== 'string' ||
+        typeof product.quantity !== 'number' ||
+        product.quantity <= 0 ||
+        typeof product.price !== 'number' ||
+        product.price < 0
+      ) {
+        return res.status(400).json({ error: 'Each product needs an id, name, quantity and price.' });
+      }
+    }
+    if (typeof total !== 'number' || !Number.isFinite(total) || total < 0) {
+      return res.status(400).json({ error: 'A valid order total is required.' });
+    }
+
+    // A backend order is only saved for a payment the server has
+    // verified. The Razorpay fields the client sends are claims, not
+    // proof: the Payment record (written by /api/payment/verify or
+    // the webhook after a signature check AND a live Razorpay fetch)
+    // is the source of truth. COD orders never reach this endpoint —
+    // the frontend writes those straight to Supabase.
+    if (
+      typeof razorpay_order_id !== 'string' || !razorpay_order_id.trim() ||
+      typeof razorpay_payment_id !== 'string' || !razorpay_payment_id.trim()
+    ) {
+      return res.status(402).json({ error: 'Payment not verified' });
+    }
+    const payment = await Payment.findOne({ razorpay_order_id: razorpay_order_id.trim() });
+    if (
+      !payment ||
+      payment.status !== 'paid' ||
+      payment.razorpay_payment_id !== razorpay_payment_id ||
+      payment.userId !== userId
+    ) {
+      return res.status(402).json({ error: 'Payment not verified' });
+    }
+    // The items being ordered must be the items that were paid for —
+    // otherwise a cheap payment could be reused to order expensive
+    // items. Only id + quantity are compared (names and per-item
+    // prices are display data; the total below is authoritative).
+    // payment.items defaults to [] in the schema, but a legacy record
+    // may lack it — treat a missing list as "does not match", not a crash.
+    const paidItemList = payment.items || [];
+    const paidItems = new Map(
+      paidItemList.map((it) => [`${it.productId}|${it.quantity}`, true])
+    );
+    const itemsMatch =
+      products.length === paidItemList.length &&
+      products.every((p) => paidItems.has(`${p.id}|${p.quantity}`));
+    if (!itemsMatch) {
+      return res.status(402).json({ error: 'Order items do not match the verified payment.' });
+    }
 
     const newOrder = new OrderData({
       userId,
-      address,
+      address: address.trim(),
       products,
-      total,
+      // The server-computed amount from the verified payment record
+      // (paise -> rupees). A client-sent total is validated for shape
+      // above but never trusted as the amount charged.
+      total: payment.amount / 100,
       date: new Date(),
       razorpay_payment_id,
       razorpay_order_id,
@@ -137,61 +225,105 @@ module.exports.placeOrder = async (req, res) => {
   }
 };
 
-
-
-
-module.exports.UserProfile= async (req, res) => {
+module.exports.UserProfile = async (req, res) => {
   try {
-      let profile = await Profile.findOne({ user: req.user.id });
-      if (!profile) {
-          profile = new Profile({
-              user: req.user.id,
-              name: req.user.name,
-              email: req.user.email,
-              addresses: []
-          });
-          await profile.save();
+    let profile = await Profile.findOne({ user: req.user.id });
+    if (!profile) {
+      profile = new Profile({
+        user: req.user.id,
+        name: supabaseDisplayName(req.user),
+        email: req.user.email,
+        addresses: [],
+      });
+      await profile.save();
+    }
+    res.json(profile);
+  } catch (error) {
+    console.error('Error fetching profile:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+module.exports.AddAddress = async (req, res) => {
+  try {
+    const { value, error } = pickAddressFields(req.body || {});
+    if (error) {
+      return res.status(400).json({ error });
+    }
+    for (const field of ADDRESS_FIELDS) {
+      if (value[field] === undefined) {
+        return res.status(400).json({ error: `${field} is required.` });
       }
-      res.json(profile);
+    }
+
+    let profile = await Profile.findOne({ user: req.user.id });
+    if (!profile) {
+      profile = new Profile({
+        user: req.user.id,
+        name: supabaseDisplayName(req.user),
+        email: req.user.email,
+        addresses: [],
+      });
+    }
+    profile.addresses.push(value);
+    await profile.save();
+    res.status(201).json(profile.addresses[profile.addresses.length - 1]);
   } catch (error) {
-      res.status(500).json({ error: 'Server error' });
+    console.error('Error adding address:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 };
 
-
-
-module.exports.AddAddress=async (req, res) => {
+module.exports.UpdateAddress = async (req, res) => {
   try {
-      const profile = await Profile.findOne({ user: req.user.id });
-      profile.addresses.push(req.body);
-      await profile.save();
-      res.json(profile.addresses[profile.addresses.length - 1]);
+    // A malformed id is a client error (400), not a lookup miss — and
+    // it must not reach the subdocument lookup, which can throw on an
+    // uncastable id.
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Address id is not valid.' });
+    }
+    const profile = await Profile.findOne({ user: req.user.id });
+    if (!profile) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+    const address = profile.addresses.id(req.params.id);
+    if (!address) return res.status(404).json({ error: 'Address not found' });
+
+    const { value, error } = pickAddressFields(req.body || {});
+    if (error) {
+      return res.status(400).json({ error });
+    }
+    if (Object.keys(value).length === 0) {
+      return res.status(400).json({ error: 'No address fields to update.' });
+    }
+
+    // Only the whitelisted fields above are applied — never the raw body.
+    Object.assign(address, value);
+    await profile.save();
+    res.json(address);
   } catch (error) {
-      res.status(500).json({ error: 'Server error' });
+    console.error('Error updating address:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 };
 
-module.exports.UpdateAddress=async (req, res) => {
+module.exports.DeleteAddress = async (req, res) => {
   try {
-      const profile = await Profile.findOne({ user: req.user.id });
-      const address = profile.addresses.id(req.params.id);
-      if (!address) return res.status(404).json({ error: 'Address not found' });
-      
-      Object.assign(address, req.body);
-      await profile.save();
-      res.json(address);
-  } catch (error) {
-      res.status(500).json({ error: 'Server error' });
-  }
-};
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Address id is not valid.' });
+    }
+    const profile = await Profile.findOne({ user: req.user.id });
+    if (!profile) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+    const address = profile.addresses.id(req.params.id);
+    if (!address) return res.status(404).json({ error: 'Address not found' });
 
-module.exports.DeleteAddress=async (req, res) => {
-  try {
-      const profile = await Profile.findOne({ user: req.user.id });
-      profile.addresses.pull(req.params.id);
-      await profile.save();
-      res.json({ message: 'Address deleted' });
+    profile.addresses.pull(req.params.id);
+    await profile.save();
+    res.json({ message: 'Address deleted' });
   } catch (error) {
-      res.status(500).json({ error: 'Server error' });
+    console.error('Error deleting address:', error);
+    res.status(500).json({ error: 'Server error' });
   }
 };

@@ -25,6 +25,7 @@ const cartReducer = (state, action) => {
 
 export const CartProvider = ({ children }) => {
   const [cart, dispatch] = useReducer(cartReducer, []);
+  const { showToast } = useToast();
 
   // Load cart from Supabase on mount
   useEffect(() => {
@@ -58,9 +59,7 @@ export const CartProvider = ({ children }) => {
       
       if (!user) {
         console.log('No user found, user needs to sign in');
-        if (toastContext?.showToast) {
-          toastContext.showToast('⚠️ Please sign in to add items to cart');
-        }
+        showToast('⚠️ Please sign in to add items to cart');
         // Don't redirect here - let the component handle navigation
         return;
       }

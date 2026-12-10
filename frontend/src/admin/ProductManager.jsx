@@ -23,7 +23,7 @@ import {
 import './ProductManager.css';
 import AdminSidebar from './AdminSidebar';
 import { PDFDocument } from 'pdf-lib';
-import Klimage from '../assets/Klimage.png';
+import Klimage from '../assets/klimage.png';
 
 const DEFAULT_BOOK_IMAGE = Klimage;
 

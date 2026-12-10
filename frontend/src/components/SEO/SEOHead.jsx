@@ -43,7 +43,7 @@ const SEOHead = ({
     updateMetaTag('title', title);
     updateMetaTag('description', description);
     updateMetaTag('keywords', keywords);
-    updateMetaTag('author', 'PadhaixPress');
+    updateMetaTag('author', 'PadhaiXpress');
     updateMetaTag('robots', 'index, follow');
     updateMetaTag('language', 'English');
 
@@ -53,7 +53,7 @@ const SEOHead = ({
     updatePropertyTag('og:title', title);
     updatePropertyTag('og:description', description);
     updatePropertyTag('og:image', fullOgImage);
-    updatePropertyTag('og:site_name', 'PadhaixPress');
+    updatePropertyTag('og:site_name', 'PadhaiXpress');
     updatePropertyTag('og:locale', 'en_US');
 
     // Update Twitter Card tags
@@ -92,7 +92,7 @@ const SEOHead = ({
     // Cleanup function
     return () => {
       // Reset title to default when component unmounts
-      document.title = 'PadhaixPress - High-Quality Study Materials, Workbooks & Print-Ready PDFs';
+      document.title = 'PadhaiXpress - High-Quality Study Materials, Workbooks & Print-Ready PDFs';
     };
   }, [title, description, keywords, canonicalUrl, ogImage, ogType, twitterCard, structuredData, fullCanonicalUrl, fullOgImage]);
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
+import { createRetryPaymentOrder, verifyPayment } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import { 
   Package, 
@@ -144,6 +145,20 @@ const Order = () => {
       await loadRazorpayScript();
       if (!window.Razorpay) {
         alert('Payment gateway is loading. Please try again in a moment.');
+        setLoading(prev => ({ ...prev, [order.id]: false }));
+        return;
+      }
+
+      // Secure retry (Phase 2): the server creates the Razorpay order
+      // for this order's own stored total — the browser never sets the
+      // amount. The payment is only recorded as paid after the server
+      // verifies the signature and confirms it with Razorpay.
+      let serverOrder;
+      try {
+        serverOrder = await createRetryPaymentOrder(order.id);
+      } catch (err) {
+        alert('Could not start payment: ' + err.message);
+        setLoading(prev => ({ ...prev, [order.id]: false }));
         return;
       }
 
@@ -153,12 +168,12 @@ const Order = () => {
         .eq('id', order.id);
 
       const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: Math.round(order.total * 100),
-        currency: 'INR',
+        key: serverOrder.key_id,
+        amount: serverOrder.amount, // paise, the order's stored total
+        currency: serverOrder.currency || 'INR',
         name: 'PadhaiXpress',
         description: `Payment for Order #${order.id}`,
-        receipt: `receipt_${Date.now()}`,
+        order_id: serverOrder.order_id,
         theme: { color: '#ea580c' },
         modal: {
           ondismiss: function () {
@@ -171,6 +186,34 @@ const Order = () => {
         },
         prefill: { name: 'Customer', email: 'customer@example.com' },
         handler: async function (response) {
+          try {
+            const verification = await verifyPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            if (!verification.verified) {
+              throw new Error('Payment could not be verified.');
+            }
+          } catch (err) {
+            // Put the order back to a retryable state. If money was
+            // captured, the server recorded the payment for
+            // reconciliation — the customer must not pay again blindly.
+            await supabase
+              .from('orders')
+              .update({ payment_method: 'cod', status: 'pending' })
+              .eq('id', order.id);
+            alert(
+              'Payment verification failed: ' +
+                err.message +
+                ' If money was deducted, please contact support with payment ID ' +
+                response.razorpay_payment_id +
+                '.'
+            );
+            setLoading(prev => ({ ...prev, [order.id]: false }));
+            return;
+          }
+
           let retryCount = 0;
           const maxRetries = 3;
           const updateOrder = async () => {

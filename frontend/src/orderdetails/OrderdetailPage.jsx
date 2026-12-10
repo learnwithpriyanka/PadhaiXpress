@@ -3,6 +3,7 @@ import { useCart } from '../cartcomponent/CartContext';
 import { useNavigate, Link } from 'react-router-dom';
 import './OrderdetailPage.css';
 import { supabase } from '../supabaseClient';
+import { createPaymentOrder, verifyPayment } from '../services/api';
 import { useToast } from '../components/ToastContext';
 import { 
   Lock, 
@@ -213,14 +214,32 @@ const OrderdetailPage = () => {
     setPaymentMethod(method);
   };
 
-  const createRazorpayOrder = (amount) => {
+  // Secure checkout (Phase 2): the server creates the Razorpay order
+  // and prices it from its own product data — the browser sends only
+  // product ids, quantities and page types, never an amount. After
+  // Razorpay returns, the server verifies the signature AND confirms
+  // the payment with Razorpay before the order is written as paid.
+  const createRazorpayOrder = async () => {
+    let serverOrder;
+    try {
+      const items = cart.map((item) => ({
+        productId: item.product_id || item.id,
+        quantity: item.quantity,
+        pageType: item.page_type || 'double',
+      }));
+      serverOrder = await createPaymentOrder(items, appliedCoupon?.code);
+    } catch (err) {
+      setError('Could not start payment: ' + err.message);
+      return;
+    }
+
     const options = {
-      key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-      amount: Math.round(amount * 100), // in paise
-      currency: 'INR',
+      key: serverOrder.key_id,
+      amount: serverOrder.amount, // paise, computed on the server
+      currency: serverOrder.currency || 'INR',
       name: 'PadhaiXpress',
       description: 'Order Payment',
-      receipt: `receipt_${Date.now()}`,
+      order_id: serverOrder.order_id,
       prefill: {
         name: formData.fullName,
         contact: formData.phoneNumber,
@@ -228,6 +247,19 @@ const OrderdetailPage = () => {
       theme: { color: '#ea580c' },
       handler: async function (response) {
         try {
+          const verification = await verifyPayment({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          });
+          if (!verification.verified) {
+            setError(
+              'Payment could not be verified. If money was deducted, please contact support with payment ID ' +
+                response.razorpay_payment_id +
+                ' — do not pay again.'
+            );
+            return;
+          }
           const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
           const razorpayInfo = {
             razorpay_payment_id: response.razorpay_payment_id,
@@ -244,7 +276,11 @@ const OrderdetailPage = () => {
           });
           navigate('/order-success', { state: { address: fullAddress, order } });
         } catch (err) {
-          setError('Order placement failed: ' + err.message);
+          setError(
+            'Payment verification failed: ' +
+              err.message +
+              '. If money was deducted, please contact support — do not pay again.'
+          );
         }
       },
     };
@@ -361,7 +397,7 @@ const OrderdetailPage = () => {
           setError('Payment gateway is loading. Please try again in a moment.');
           return;
         }
-        createRazorpayOrder(finalTotal);
+        createRazorpayOrder();
       }
     } catch (error) {
       console.error('Order placement error:', error);

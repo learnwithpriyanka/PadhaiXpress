@@ -1,5 +1,5 @@
 import React from 'react';
-import './homepage.css';
+import './HomePage.css';
 import { Link } from 'react-router-dom';
 import { 
   Sparkles, 

@@ -2,8 +2,9 @@ const mongoose = require('mongoose');
 
 const wasteCollectionSchema = new mongoose.Schema({
   userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'UserData',
+    // Supabase Auth UUID (string), taken from the authenticated request
+    // (req.user.id). Never accepted from a request body.
+    type: String,
     required: true
   },
   estimatedWeight: {
@@ -61,8 +62,8 @@ const wasteCollectionSchema = new mongoose.Schema({
     type: Date
   },
   collectorId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'UserData'
+    // Supabase Auth UUID (string) of the assigned collector.
+    type: String
   },
   collectionRoute: {
     type: String

@@ -1,8 +1,8 @@
-// Comprehensive SEO Keywords for PadhaixPress
+// Comprehensive SEO Keywords for PadhaiXpress
 export const seoKeywords = {
   // Primary Keywords
   primary: [
-    'PadhaixPress',
+    'PadhaiXpress',
     'study materials',
     'workbooks',
     'K L UNIVERSITY workbooks', 
@@ -128,12 +128,12 @@ export const seoKeywords = {
 export const getPageKeywords = (page) => {
   const keywordMap = {
     '/': [...seoKeywords.primary, ...seoKeywords.educational, ...seoKeywords.userIntent],
-    '/about': [...seoKeywords.primary, 'about PadhaixPress', 'educational mission', 'learning platform'],
+    '/about': [...seoKeywords.primary, 'about PadhaiXpress', 'educational mission', 'learning platform'],
     '/workbook': [...seoKeywords.educational, ...seoKeywords.yearSpecific, ...seoKeywords.subjects],
     '/notes': [...seoKeywords.educational, 'study notes', 'academic notes', 'learning notes'],
     '/recycle': [...seoKeywords.sustainability, 'recycle education', 'donate books'],
     '/project': [...seoKeywords.educational, 'academic projects', 'student projects'],
-    '/contact': [...seoKeywords.primary, 'contact PadhaixPress', 'support'],
+    '/contact': [...seoKeywords.primary, 'contact PadhaiXpress', 'support'],
     '/signin': [...seoKeywords.primary, 'login', 'sign in', 'account access'],
     '/signup': [...seoKeywords.primary, 'register', 'create account', 'sign up']
   };
@@ -146,12 +146,12 @@ export const generateStructuredData = (page, data = {}) => {
   const baseData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": data.title || "PadhaixPress",
+    "name": data.title || "PadhaiXpress",
     "description": data.description || "Educational platform providing high-quality study materials",
     "url": `https://www.padhaixpress.in${page}`,
     "mainEntity": {
       "@type": "Organization",
-      "name": "PadhaixPress",
+      "name": "PadhaiXpress",
       "url": "https://www.padhaixpress.in",
       "description": "Innovative educational platform providing high-quality study materials, workbooks, and print-ready PDFs"
     }
@@ -162,7 +162,7 @@ export const generateStructuredData = (page, data = {}) => {
     baseData["@type"] = "CollectionPage";
     baseData["about"] = {
       "@type": "EducationalOrganization",
-      "name": "PadhaixPress",
+      "name": "PadhaiXpress",
       "description": "Educational platform providing academic workbooks and study materials"
     };
   }

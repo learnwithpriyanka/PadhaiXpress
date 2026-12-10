@@ -30,7 +30,7 @@ const WhyChoose = () => {
     <section className="why-choose-section">
       <div className="why-choose-container">
         <h2 className="why-choose-title">
-          Why Choose PadhaixPress?
+          Why Choose PadhaiXpress?
         </h2>
         
         <div className="benefits-grid">
