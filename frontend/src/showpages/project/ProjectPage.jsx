@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PDFDocument } from 'pdf-lib';
-import { Upload, FileText, Eye, Trash2, Plus, Printer, CheckCircle2, X } from 'lucide-react';
+import { Upload, FileText, Eye, Trash2, Plus, Minus, Printer, CheckCircle2, X, MapPin, CreditCard, ClipboardCheck, Truck, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../supabaseClient';
 import { getPrintSettings, createPrintOrder, verifyPrintPayment } from '../../services/api';
 import './ProjectPage.css';
@@ -123,15 +123,26 @@ export default function ProjectPage({ variant = 'project' }) {
 
   return (
     <main className="pp-wrap">
-      <header className="pp-head">
-        <Printer size={30} color="#ea580c" />
-        <div><h1>{capstone ? 'Capstone Diary' : 'Print Your Project'}</h1>
-        <p>{capstone
-          ? 'Apni capstone diary ki PDF upload karo, binding select karo — price turant calculate hoga. Phir address bharo aur payment karo, hum print + bind karke deliver karenge.'
-          : 'Apni PDF upload karo — project, notes, assignment ya book. Binding + printing choose karo, hum print karke deliver karenge.'}</p></div>
+      <header className="pp-hero">
+        <span className="pp-hero-icon"><Printer size={28} /></span>
+        <div className="pp-hero-text">
+          <span className="pp-hero-badge">{capstone ? 'KL University · Capstone' : 'Custom Printing'}</span>
+          <h1>{capstone ? 'Capstone Diary' : 'Print Your Project'}</h1>
+          <p>{capstone
+            ? 'Apni capstone diary ki PDF upload karo, binding select karo — price turant calculate hoga. Phir address bharo aur payment karo, hum print + bind karke deliver karenge.'
+            : 'Apni PDF upload karo — project, notes, assignment ya book. Binding + printing choose karo, hum print karke deliver karenge.'}</p>
+          <div className="pp-hero-points">
+            <span><ShieldCheck size={15} /> Private PDF</span>
+            <span><Truck size={15} /> Home delivery</span>
+            <span><CreditCard size={15} /> COD available</span>
+          </div>
+        </div>
       </header>
-      <ol className="pp-steps">{['PDF & Options','Address','Review & Pay'].map((s,i)=>(
-        <li key={s} className={step===i+1?'active':''}>{i+1}. {s}</li>))}</ol>
+      <ol className="pp-steps">{[['PDF & Options',Printer],['Address',MapPin],['Review & Pay',ClipboardCheck]].map(([s,Icon],i)=>(
+        <li key={s} className={step===i+1?'active':step>i+1?'done':''}>
+          <span className="pp-step-dot">{step>i+1 ? <CheckCircle2 size={16}/> : <Icon size={15}/>}</span>
+          <span className="pp-step-label">{s}</span>
+        </li>))}</ol>
       {message && <div className="pp-error" role="alert">{message}</div>}
 
       {step === 1 && <>
@@ -150,27 +161,50 @@ export default function ProjectPage({ variant = 'project' }) {
               <button className="pp-icon" title="Preview" onClick={()=>setPreview(URL.createObjectURL(b.file))}><Eye size={18}/></button>
               <button className="pp-icon" title="Remove" onClick={()=>remove(b.id)}><Trash2 size={18}/></button>
             </div>
-            <div className="pp-grid">
-              <label>Binding
-                <select value={b.bindingType} onChange={e=>update(b.id,{bindingType:e.target.value})}>
-                  <option value="tape">Tape Binding ({inr(settings.binding_tape)})</option>
-                  <option value="spiral">Spiral Binding ({inr(settings.binding_spiral)})</option>
-                  <option value="book">Book Binding ({inr(settings.binding_book)})</option>
-                  <option value="none">No Binding</option>
-                </select></label>
-              <label>Printing
-                <select value={b.colourMode} onChange={e=>update(b.id,{colourMode:e.target.value})}>
-                  <option value="bw">Black & White</option><option value="colour">Colour</option>
-                </select></label>
-              <label>Sides
-                <select value={b.sideType} onChange={e=>update(b.id,{sideType:e.target.value})}>
-                  <option value="single">Single-sided</option><option value="double">Double-sided</option>
-                </select></label>
-              <label>Copies
-                <input type="number" min="1" max="100" value={b.copies}
-                  onChange={e=>update(b.id,{copies:Math.max(1,Math.min(100,Number(e.target.value)||1))})} /></label>
+            <div className="pp-opt-group">
+              <span className="pp-opt-label">Binding</span>
+              <div className="pp-chips">
+                {[['tape','Tape',settings.binding_tape],['spiral','Spiral',settings.binding_spiral],
+                  ['book','Book',settings.binding_book],['none','No Binding',0]].map(([v,label,price]) => (
+                  <button type="button" key={v} aria-pressed={b.bindingType===v}
+                    className={`pp-chip${b.bindingType===v?' selected':''}`}
+                    onClick={()=>update(b.id,{bindingType:v})}>
+                    {label}{price ? <small>{inr(price)}</small> : null}
+                  </button>))}
+              </div>
             </div>
-            <div className="pp-line">Printing {inr(b.printing)} + Binding {inr(b.binding)} = <b>{inr(b.total)}</b></div>
+            <div className="pp-opt-row">
+              <div className="pp-opt-group">
+                <span className="pp-opt-label">Printing</span>
+                <div className="pp-chips">
+                  {[['bw','Black & White'],['colour','Colour']].map(([v,label]) => (
+                    <button type="button" key={v} aria-pressed={b.colourMode===v}
+                      className={`pp-chip${b.colourMode===v?' selected':''}`}
+                      onClick={()=>update(b.id,{colourMode:v})}>{label}</button>))}
+                </div>
+              </div>
+              <div className="pp-opt-group">
+                <span className="pp-opt-label">Sides</span>
+                <div className="pp-chips">
+                  {[['single','Single-sided'],['double','Double-sided']].map(([v,label]) => (
+                    <button type="button" key={v} aria-pressed={b.sideType===v}
+                      className={`pp-chip${b.sideType===v?' selected':''}`}
+                      onClick={()=>update(b.id,{sideType:v})}>{label}</button>))}
+                </div>
+              </div>
+              <div className="pp-opt-group">
+                <span className="pp-opt-label">Copies</span>
+                <div className="pp-stepper">
+                  <button type="button" aria-label="Copies kam karo"
+                    onClick={()=>update(b.id,{copies:Math.max(1,b.copies-1)})}><Minus size={16}/></button>
+                  <input type="number" inputMode="numeric" min="1" max="100" value={b.copies} aria-label="Copies"
+                    onChange={e=>update(b.id,{copies:Math.max(1,Math.min(100,Number(e.target.value)||1))})} />
+                  <button type="button" aria-label="Copies badhao"
+                    onClick={()=>update(b.id,{copies:Math.min(100,b.copies+1)})}><Plus size={16}/></button>
+                </div>
+              </div>
+            </div>
+            <div className="pp-line pp-book-total"><span>Printing {inr(b.printing)} + Binding {inr(b.binding)}</span><b>{inr(b.total)}</b></div>
           </section>
         ))}
         {books.length > 0 && <>
@@ -183,9 +217,10 @@ export default function ProjectPage({ variant = 'project' }) {
       {step === 2 && <section className="pp-card">
         <h2>Delivery Address</h2>
         <div className="pp-grid">
-          {[['fullName','Full Name *'],['phone','Mobile Number *'],['city','City *'],['state','State *'],['pincode','PIN Code *'],['landmark','Landmark (optional)']]
-            .map(([k,label]) => (
-            <label key={k}>{label}<input value={address[k]} onChange={e=>setAddress({...address,[k]:e.target.value})} /></label>))}
+          {[['fullName','Full Name *','name','text'],['phone','Mobile Number *','tel','tel'],['city','City *','address-level2','text'],['state','State *','address-level1','text'],['pincode','PIN Code *','postal-code','numeric'],['landmark','Landmark (optional)','','text']]
+            .map(([k,label,auto,mode]) => (
+            <label key={k}>{label}<input value={address[k]} autoComplete={auto || undefined} inputMode={mode}
+              onChange={e=>setAddress({...address,[k]:e.target.value})} /></label>))}
         </div>
         <label className="pp-full">Complete Address *
           <textarea rows="3" value={address.address} onChange={e=>setAddress({...address,address:e.target.value})} /></label>
@@ -204,8 +239,14 @@ export default function ProjectPage({ variant = 'project' }) {
         <p className="pp-muted">{address.fullName}, {address.phone}<br/>{address.address}, {address.city}, {address.state} — {address.pincode}{address.landmark?` (${address.landmark})`:''}</p>
         <Summary priced={priced} settings={settings} />
         <div className="pp-pay">
-          <label><input type="radio" checked={paymentMethod==='cod'} onChange={()=>setPaymentMethod('cod')} /> Cash on Delivery</label>
-          <label><input type="radio" checked={paymentMethod==='online'} onChange={()=>setPaymentMethod('online')} /> Pay Online (Razorpay)</label>
+          <label className={`pp-pay-card${paymentMethod==='cod'?' selected':''}`}>
+            <input type="radio" checked={paymentMethod==='cod'} onChange={()=>setPaymentMethod('cod')} />
+            <span><b>Cash on Delivery</b><small>Delivery par cash / UPI se pay karo</small></span>
+          </label>
+          <label className={`pp-pay-card${paymentMethod==='online'?' selected':''}`}>
+            <input type="radio" checked={paymentMethod==='online'} onChange={()=>setPaymentMethod('online')} />
+            <span><b>Pay Online (Razorpay)</b><small>UPI, card ya netbanking se abhi pay karo</small></span>
+          </label>
         </div>
         <div className="pp-row">
           <button className="pp-btn ghost" onClick={()=>setStep(2)}>Back</button>
@@ -213,6 +254,16 @@ export default function ProjectPage({ variant = 'project' }) {
             {busy ? 'Order ho raha hai…' : paymentMethod==='cod' ? `Order Karo · ${inr(priced.total)}` : `Pay ${inr(priced.total)}`}</button>
         </div>
       </section>}
+
+      {books.length > 0 && step !== 2 && (
+        <div className="pp-sticky-bar">
+          <div className="pp-sticky-total"><small>Total</small><b>{inr(priced.total)}</b></div>
+          {step === 1
+            ? <button className="pp-btn pp-sticky-btn" onClick={()=>setStep(2)}>Next — Address</button>
+            : <button className="pp-btn pp-sticky-btn" disabled={busy} onClick={placeOrder}>
+                {busy ? 'Order ho raha hai…' : paymentMethod==='cod' ? 'Order Karo' : `Pay ${inr(priced.total)}`}</button>}
+        </div>
+      )}
 
       {preview && <div className="pp-modal" onClick={()=>setPreview(null)}>
         <button className="pp-icon pp-modal-x"><X/></button>

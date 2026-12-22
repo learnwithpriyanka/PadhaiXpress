@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { DEFAULT_LAB_SETTINGS, clearLabSettingsCache } from '../services/labPricing';
+import './pricingSettings.css';
 
 // Lab Workbook Pricing — admin sets customer rates + printer payout rates.
 // Same settings drive book list, cart, checkout and backend payment, so
@@ -64,42 +65,42 @@ export default function LabPricingSettings() {
   };
 
   const field = ([key, label, hint]) => (
-    <label key={key} style={{ display: 'block', marginBottom: 14 }}>
-      <span style={{ fontWeight: 700, fontSize: 14 }}>{label}</span>
-      <input type="number" step="any" min="0" value={form[key]}
-        onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-        style={{ display: 'block', width: '100%', maxWidth: 320, padding: 10, marginTop: 4,
-          borderRadius: 10, border: '1px solid #fed7aa' }} />
-      <span style={{ fontSize: 12, color: '#64748b' }}>{hint}</span>
+    <label key={key} className="ps-field">
+      {label}
+      <input type="number" inputMode="decimal" step="any" min="0" value={form[key]}
+        onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+      <span className="ps-hint">{hint}</span>
     </label>
   );
 
   const example = (mult) => (2 * 100 * Number(mult || 0) + Number(form.binding_charge || 0)).toFixed(2);
 
   return (
-    <section style={{ margin: '24px auto', maxWidth: 820, padding: '0 16px' }}>
-      <h1 style={{ color: '#9a3412' }}>📚 Lab Workbook Pricing</h1>
-      <p style={{ color: '#475569' }}>
-        Yahan rate badlo to book section, cart, checkout aur payment — har jagah ek hi price dikhega.
-        Per-page price har book ka Product Manager se set hota hai.
-      </p>
-      {loading ? <p>Loading…</p> : (<>
-        <h2 style={{ color: '#9a3412' }}>Customer Rates</h2>
-        {CUSTOMER_FIELDS.map(field)}
-        <p style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 12, padding: 12 }}>
-          Example: per-page ₹2, 100 pages wali book — Double-sided <b>₹{example(form.double_multiplier)}</b>,
-          Single-sided <b>₹{example(form.single_multiplier)}</b>
+    <section className="ps-wrap">
+      <div className="ps-card">
+        <h1 className="ps-title">📚 Lab Workbook Pricing</h1>
+        <p className="ps-subtitle">
+          Yahan rate badlo to book section, cart, checkout aur payment — har jagah ek hi price dikhega.
+          Per-page price har book ka Product Manager se set hota hai.
         </p>
-        <h2 style={{ color: '#9a3412' }}>🧾 Printer Payout Rates</h2>
-        <p style={{ color: '#64748b', fontSize: 13 }}>Ye rates customer ko kabhi nahi dikhte, sirf printer payout calculate hota hai.</p>
-        {PRINTER_FIELDS.map(field)}
-        <button onClick={save} disabled={saving}
-          style={{ padding: '12px 28px', borderRadius: 9999, border: 'none', background: '#ea580c',
-            color: '#fff', fontWeight: 800, cursor: saving ? 'wait' : 'pointer' }}>
+        {loading ? <p>Loading…</p> : (<>
+          <h2 className="ps-section-title">Customer Rates</h2>
+          <div className="ps-grid">{CUSTOMER_FIELDS.map(field)}</div>
+          <p className="ps-example">
+            Example: per-page ₹2, 100 pages wali book — Double-sided <b>₹{example(form.double_multiplier)}</b>,
+            Single-sided <b>₹{example(form.single_multiplier)}</b>
+          </p>
+        </>)}
+      </div>
+      {!loading && <div className="ps-card printer">
+        <h2 className="ps-section-title green">🧾 Printer Payout Rates</h2>
+        <p className="ps-subtitle">Ye rates customer ko kabhi nahi dikhte, sirf printer payout calculate hota hai.</p>
+        <div className="ps-grid">{PRINTER_FIELDS.map(field)}</div>
+        <button onClick={save} disabled={saving} className="ps-save">
           {saving ? 'Saving…' : 'Save Pricing'}
         </button>
-        {message && <p style={{ marginTop: 14 }}>{message}</p>}
-      </>)}
+        {message && <p className={`ps-msg ${message.startsWith('✅') ? 'ok' : message.startsWith('❌') ? 'err' : 'note'}`}>{message}</p>}
+      </div>}
     </section>
   );
 }

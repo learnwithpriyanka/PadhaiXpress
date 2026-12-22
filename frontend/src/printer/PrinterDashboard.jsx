@@ -573,11 +573,11 @@ const PrinterDashboard = () => {
           type="button"
           onClick={() => setOpenPanel(openPanel === 'custom' ? null : 'custom')}
           style={{
-            padding: '10px 20px',
-            backgroundColor: openPanel === 'custom' ? '#2e7d32' : '#4CAF50',
-            color: 'white', border: 'none', cursor: 'pointer',
-            borderRadius: '8px', fontWeight: '600',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)', transition: 'all 0.3s ease'
+            flex: '1 1 220px', minHeight: '52px', padding: '13px 20px',
+            background: openPanel === 'custom' ? 'linear-gradient(135deg,#2e7d32,#1b5e20)' : 'linear-gradient(135deg,#43a047,#2e7d32)',
+            color: 'white', border: 'none', cursor: 'pointer', fontSize: '15px',
+            borderRadius: '999px', fontWeight: '800',
+            boxShadow: '0 12px 24px -12px rgba(46,125,50,0.8)', transition: 'all 0.2s ease'
           }}
         >
           📚 Custom Workbook Orders {openPanel === 'custom' ? '▲' : '▼'}
@@ -586,11 +586,11 @@ const PrinterDashboard = () => {
           type="button"
           onClick={() => setOpenPanel(openPanel === 'capstone' ? null : 'capstone')}
           style={{
-            padding: '10px 20px',
-            backgroundColor: openPanel === 'capstone' ? '#c2410c' : '#ea580c',
-            color: 'white', border: 'none', cursor: 'pointer',
-            borderRadius: '8px', fontWeight: '600',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)', transition: 'all 0.3s ease'
+            flex: '1 1 220px', minHeight: '52px', padding: '13px 20px',
+            background: openPanel === 'capstone' ? 'linear-gradient(135deg,#c2410c,#9a3412)' : 'linear-gradient(135deg,#f97316,#ea580c)',
+            color: 'white', border: 'none', cursor: 'pointer', fontSize: '15px',
+            borderRadius: '999px', fontWeight: '800',
+            boxShadow: '0 12px 24px -12px rgba(234,88,12,0.85)', transition: 'all 0.2s ease'
           }}
         >
           📓 Capstone Diary Orders {openPanel === 'capstone' ? '▲' : '▼'}
@@ -606,8 +606,9 @@ const PrinterDashboard = () => {
       {openPanel && (
         <div style={{ marginBottom: '16px' }}>
           <button type="button" onClick={() => setOpenPanel(null)}
-            style={{ padding: '10px 20px', backgroundColor: '#0f172a', color: 'white', border: 'none',
-              cursor: 'pointer', borderRadius: '8px', fontWeight: '700' }}>
+            style={{ minHeight: '50px', padding: '12px 22px', backgroundColor: '#0f172a', color: 'white', border: 'none',
+              cursor: 'pointer', borderRadius: '999px', fontWeight: '800', fontSize: '15px',
+              boxShadow: '0 12px 24px -14px rgba(15,23,42,0.8)' }}>
             ← Back to Printer Home
           </button>
         </div>

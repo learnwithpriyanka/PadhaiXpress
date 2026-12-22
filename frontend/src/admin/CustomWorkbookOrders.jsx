@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import CustomPrintOrdersPanel from '../components/CustomPrintOrdersPanel';
 import { getPrintSettings, updatePrintSettings } from '../services/api';
 import './CustomWorkbookOrders.css';
+import './pricingSettings.css';
 
 // Admin → Custom Workbooks: Print Your Project orders + pricing settings.
 // (Existing section, completed — not a duplicate module.)
@@ -27,36 +28,38 @@ export default function CustomWorkbookOrders({ kind = 'all' }) {
   };
   return (
     <div>
-      <section style={{ maxWidth: 1100, margin: '24px auto', padding: '0 12px' }}>
-        <h2 style={{ color: '#9a3412' }}>🖨️ Print Pricing Settings</h2>
-        <p style={{ color: '#64748b' }}>Ye rates customer page aur server dono use karte hain. Hardcoded kuch nahi hai.</p>
-        {settings ? <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 12 }}>
-            {FIELDS.map(([k, label]) => (
-              <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontWeight: 700, fontSize: 13 }}>
-                {label}
-                <input type="number" step="0.1" min="0" value={settings[k] ?? ''}
-                  onChange={e => setSettings({ ...settings, [k]: e.target.value })}
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }} />
-              </label>
-            ))}
-          </div>
-          <h3 style={{ color: '#9a3412', marginTop: 22 }}>🧾 Printer Payout Rates</h3>
-          <p style={{ color: '#64748b' }}>Printer ko per order kitna dena hai — in rates se payout calculate hota hai. Customer price printer ko nahi dikhta, sirf uska payout dikhta hai.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 12 }}>
+      <section className="ps-wrap">
+        <div className="ps-card">
+          <h2 className="ps-title">🖨️ Print Pricing Settings</h2>
+          <p className="ps-subtitle">Ye rates customer page aur server dono use karte hain. Hardcoded kuch nahi hai.</p>
+          {settings ? <>
+            <div className="ps-grid">
+              {FIELDS.map(([k, label]) => (
+                <label key={k} className="ps-field">
+                  {label}
+                  <input type="number" inputMode="decimal" step="0.1" min="0" value={settings[k] ?? ''}
+                    onChange={e => setSettings({ ...settings, [k]: e.target.value })} />
+                </label>
+              ))}
+            </div>
+          </> : <p>Loading settings…</p>}
+        </div>
+        {settings && <div className="ps-card printer">
+          <h3 className="ps-section-title green">🧾 Printer Payout Rates</h3>
+          <p className="ps-subtitle">Printer ko per order kitna dena hai — in rates se payout calculate hota hai. Customer price printer ko nahi dikhta, sirf uska payout dikhta hai.</p>
+          <div className="ps-grid">
             {PRINTER_FIELDS.map(([k, label]) => (
-              <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontWeight: 700, fontSize: 13 }}>
+              <label key={k} className="ps-field">
                 {label}
-                <input type="number" step="0.1" min="0" value={settings[k] ?? ''}
-                  onChange={e => setSettings({ ...settings, [k]: e.target.value })}
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #bbf7d0' }} />
+                <input type="number" inputMode="decimal" step="0.1" min="0" value={settings[k] ?? ''}
+                  onChange={e => setSettings({ ...settings, [k]: e.target.value })} />
               </label>
             ))}
           </div>
-          <button onClick={save} style={{ marginTop: 14, background: '#ea580c', color: '#fff', border: 'none', borderRadius: 999, padding: '11px 24px', fontWeight: 800, cursor: 'pointer' }}>
-            Save Pricing</button>
-        </> : <p>Loading settings…</p>}
-        {msg && <p style={{ color: msg.includes('✓') ? '#16a34a' : '#b91c1c' }}>{msg}</p>}
+          <button onClick={save} className="ps-save">Save Pricing</button>
+          {msg && <p className={`ps-msg ${msg.includes('✓') ? 'ok' : 'err'}`}>{msg}</p>}
+        </div>}
+        {!settings && msg && <p className="ps-msg err">{msg}</p>}
       </section>
       <CustomPrintOrdersPanel mode="admin" defaultKind={kind} />
     </div>

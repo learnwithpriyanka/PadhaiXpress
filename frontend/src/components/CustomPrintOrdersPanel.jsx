@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { listPrintOrders, setPrintOrderStatus, assignPrintOrder, listPrintStaff, getPrintFileUrl } from '../services/api';
+import './CustomPrintOrdersPanel.css';
 
 // Shared Custom Workbook orders panel for Admin / Printer / Delivery.
 // mode: 'admin' | 'printer' | 'delivery' — backend scopes rows + transitions.
@@ -17,6 +18,12 @@ const NEXT = {
   delivery: ['assigned_to_delivery','picked_up','out_for_delivery','delivered','delivery_failed'],
 };
 const inr = (n) => `₹${(Number(n)||0).toFixed(2)}`;
+const statusClass = (status) =>
+  ['delivered'].includes(status) ? 'done'
+  : ['delivery_failed','cancelled'].includes(status) ? 'bad'
+  : ['printed','ready_for_dispatch'].includes(status) ? 'ready'
+  : ['accepted_by_printer','printing','in_print','assigned_to_delivery','picked_up','out_for_delivery'].includes(status) ? 'working'
+  : 'new';
 export const ORDER_KIND_LABELS = { capstone_diary: 'Capstone Diary', custom_print: 'Custom Print' };
 export const orderKindLabel = (o) => ORDER_KIND_LABELS[o?.order_kind] || 'Custom Print';
 
@@ -46,91 +53,92 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
     (!search || JSON.stringify(o).toLowerCase().includes(search.toLowerCase())));
 
   return (
-    <section style={{ margin: '24px auto', maxWidth: 1100, padding: '0 12px' }}>
-      <h2 style={{ color: '#9a3412' }}>{defaultKind === 'capstone_diary' ? '📓 Capstone Diary Orders' : '📚 Custom Workbook — Print Orders'}</h2>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…"
-          style={{ flex: '1 1 220px', padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }} />
-        <select value={filter} onChange={e => setFilter(e.target.value)} style={{ padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }}>
+    <section className="cpop">
+      <h2 className="cpop-title">{defaultKind === 'capstone_diary' ? '📓 Capstone Diary Orders' : '📚 Custom Workbook — Print Orders'}</h2>
+      <div className="cpop-toolbar">
+        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…" />
+        <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Status filter">
           <option value="all">All statuses</option>
           {NEXT.admin.map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
         </select>
-        <select value={kindFilter} onChange={e => setKindFilter(e.target.value)} style={{ padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }}>
+        <select value={kindFilter} onChange={e => setKindFilter(e.target.value)} aria-label="Order type filter">
           <option value="all">All order types</option>
           <option value="capstone_diary">Capstone Diary</option>
           <option value="custom_print">Custom Print</option>
         </select>
-        <button onClick={load} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 700 }}>Refresh</button>
+        <button onClick={load} className="cpop-refresh">Refresh</button>
       </div>
       {mode === 'printer' && !loading && visible.length > 0 && (
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '12px 0' }}>
-          <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 14, padding: '12px 18px' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#9a3412' }}>TOTAL PAYOUT ({visible.length} orders)</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#ea580c' }}>{inr(visible.reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
+        <div className="cpop-payouts">
+          <div className="cpop-payout-card total">
+            <div className="cpop-payout-label">TOTAL PAYOUT ({visible.length} orders)</div>
+            <div className="cpop-payout-amount">{inr(visible.reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
           </div>
-          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: '12px 18px' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>PRINTED / READY PAYOUT</div>
-            <div style={{ fontSize: 24, fontWeight: 900, color: '#16a34a' }}>{inr(visible.filter(o => ['printed','ready_for_dispatch'].includes(o.status)).reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
+          <div className="cpop-payout-card ready">
+            <div className="cpop-payout-label">PRINTED / READY PAYOUT</div>
+            <div className="cpop-payout-amount">{inr(visible.filter(o => ['printed','ready_for_dispatch'].includes(o.status)).reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
           </div>
         </div>
       )}
       {loading && <p>Loading orders…</p>}
-      {error && <p style={{ color: '#b91c1c', background: '#fef2f2', padding: 12, borderRadius: 10 }}>{error}</p>}
-      {!loading && !error && visible.length === 0 && <p style={{ color: '#64748b' }}>{kindFilter === 'capstone_diary' ? 'Abhi koi Capstone Diary order nahi aaya.' : 'No custom print orders yet.'}</p>}
+      {error && <p className="cpop-error">{error}</p>}
+      {!loading && !error && visible.length === 0 && <p className="cpop-empty">{kindFilter === 'capstone_diary' ? 'Abhi koi Capstone Diary order nahi aaya.' : 'No custom print orders yet.'}</p>}
       {visible.map(o => (
-        <article key={o.id} style={{ background: '#fff', border: '1px solid #ffedd5', borderRadius: 14, padding: 14, marginBottom: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <span><b>{o.order_code || `#${o.id}`}</b>{' '}
-              <span style={{ background: o.order_kind === 'capstone_diary' ? '#ea580c' : '#e0e7ff',
-                color: o.order_kind === 'capstone_diary' ? '#fff' : '#3730a3',
-                padding: '2px 10px', borderRadius: 999, fontWeight: 700, fontSize: 12 }}>{orderKindLabel(o)}</span></span>
-            <span style={{ background: '#fff7ed', color: '#9a3412', padding: '2px 10px', borderRadius: 999, fontWeight: 700, fontSize: 13 }}>
+        <article key={o.id} className="cpop-card">
+          <div className="cpop-card-head">
+            <span className="cpop-order-code">{o.order_code || `#${o.id}`}
+              <span className={`cpop-kind ${o.order_kind === 'capstone_diary' ? 'capstone' : 'custom'}`}>{orderKindLabel(o)}</span></span>
+            <span className={`cpop-status ${statusClass(o.status)}`}>
               {PRINT_STATUS_LABELS[o.status] || o.status}</span>
           </div>
-          <div style={{ color: '#475569', fontSize: 14, marginTop: 6 }}>
-            {o.delivery_name} · {o.phone} · {o.address}{o.city ? `, ${o.city}` : ''}{o.state ? `, ${o.state}` : ''} {o.pincode}
-            {o.landmark ? ` (Landmark: ${o.landmark})` : ''}<br />
-            {mode !== 'printer' && <>Total <b>{inr(o.total_amount)}</b> · {String(o.payment_method || '').toUpperCase()} · Payment: {o.payment_status || '—'}</>}
-            {mode === 'printer' && o.printerPayout != null && <>Your payout: <b style={{ color: '#16a34a' }}>{inr(o.printerPayout)}</b></>}
-            {mode === 'admin' && o.printerPayout != null && <><br />Printer payout: <b>{inr(o.printerPayout)}</b> · Margin: <b style={{ color: '#16a34a' }}>{inr(o.margin)}</b></>}
-            {o.placed_at ? ` · ${new Date(o.placed_at).toLocaleString('en-IN')}` : ''}
+          <div className="cpop-meta">
+            <b>{o.delivery_name}</b> · {o.phone}<br />
+            {o.address}{o.city ? `, ${o.city}` : ''}{o.state ? `, ${o.state}` : ''} {o.pincode}
+            {o.landmark ? ` (Landmark: ${o.landmark})` : ''}
+            {o.placed_at ? <><br />{new Date(o.placed_at).toLocaleString('en-IN')}</> : null}
           </div>
-          <button onClick={() => setOpenId(openId === o.id ? null : o.id)}
-            style={{ marginTop: 8, background: 'none', border: 'none', color: '#ea580c', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-            {openId === o.id ? 'Hide details' : (mode === 'printer' ? 'View books & download PDF' : 'View books & price breakdown')}
+          <div className="cpop-money">
+            {mode !== 'printer' && <span>Total <b>{inr(o.total_amount)}</b></span>}
+            {mode !== 'printer' && <span>{String(o.payment_method || '').toUpperCase()} · {o.payment_status || '—'}</span>}
+            {mode === 'printer' && o.printerPayout != null && <span>Your payout <b className="green">{inr(o.printerPayout)}</b></span>}
+            {mode === 'admin' && o.printerPayout != null && <span>Printer payout <b>{inr(o.printerPayout)}</b></span>}
+            {mode === 'admin' && o.printerPayout != null && <span>Margin <b className="green">{inr(o.margin)}</b></span>}
+          </div>
+          <button onClick={() => setOpenId(openId === o.id ? null : o.id)} className="cpop-toggle"
+            aria-expanded={openId === o.id}>
+            {openId === o.id ? 'Hide details ▲' : (mode === 'printer' ? 'View books & download PDF ▼' : 'View books & price breakdown ▼')}
           </button>
           {openId === o.id && (
-            <div style={{ marginTop: 8, fontSize: 14 }}>
+            <div className="cpop-items">
               {(Array.isArray(o.items) ? o.items : []).map((it, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, padding: '6px 0', borderTop: '1px solid #fff7ed' }}>
-                  <span>{it.fileName} — {it.pages} pages × {it.copies} copies, {it.colourMode === 'colour' ? 'Colour' : 'Black & White'}, {it.sideType}-sided, {it.bindingType} binding</span>
-                  <span>{mode !== 'printer' && <>Print {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b>{' '}</>}
-                    {it.printerPayout != null && <>{mode === 'printer' ? 'Your payout' : 'Printer payout'}: <b style={{ color: '#16a34a' }}>{inr(it.printerPayout)}</b>{' '}</>}
-                    <button onClick={() => download(o, i)} style={{ color: '#ea580c', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}>Download PDF</button></span>
+                <div key={i} className="cpop-item">
+                  <span><b>{it.fileName}</b><br />{it.pages} pages × {it.copies} copies · {it.colourMode === 'colour' ? 'Colour' : 'Black & White'} · {it.sideType}-sided · {it.bindingType} binding
+                    {mode !== 'printer' && <><br />Print {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b></>}
+                    {it.printerPayout != null && <><br />{mode === 'printer' ? 'Your payout' : 'Printer payout'}: <b style={{ color: '#15803d' }}>{inr(it.printerPayout)}</b></>}
+                  </span>
+                  <button onClick={() => download(o, i)} className="cpop-download">⬇ Download PDF</button>
                 </div>
               ))}
-              {mode !== 'printer' && o.price_breakdown && <div style={{ color: '#475569' }}>
+              {mode !== 'printer' && o.price_breakdown && <div className="cpop-breakdown">
                 Subtotal {inr(o.price_breakdown.subtotal)} · Processing {inr(o.price_breakdown.processingCharge)} ·
                 Delivery {inr(o.price_breakdown.deliveryCharge)} · Tax {inr(o.price_breakdown.tax)}</div>}
             </div>
           )}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, fontWeight: 700 }}>Update status:</label>
-            <select defaultValue="" disabled={busy} onChange={e => e.target.value && act(() => setPrintOrderStatus(o.id, e.target.value))}
-              style={{ padding: 8, borderRadius: 8, border: '1px solid #fed7aa' }}>
+          <div className="cpop-actions">
+            <label>Update status:</label>
+            <select defaultValue="" disabled={busy} aria-label="Update status"
+              onChange={e => e.target.value && act(() => setPrintOrderStatus(o.id, e.target.value))}>
               <option value="">Choose…</option>
               {NEXT[mode].map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
             </select>
             {mode === 'admin' && <>
-              <select defaultValue={o.assigned_printer_id || ''} disabled={busy}
-                onChange={e => act(() => assignPrintOrder(o.id, { printerId: e.target.value || null }))}
-                style={{ padding: 8, borderRadius: 8, border: '1px solid #fed7aa' }}>
+              <select defaultValue={o.assigned_printer_id || ''} disabled={busy} aria-label="Assign printer"
+                onChange={e => act(() => assignPrintOrder(o.id, { printerId: e.target.value || null }))}>
                 <option value="">Assign printer…</option>
                 {staff.filter(s => s.role === 'printer' || s.role === 'admin').map(s => <option key={s.id} value={s.id}>{s.email} ({s.role})</option>)}
               </select>
-              <select defaultValue={o.assigned_delivery_id || ''} disabled={busy}
-                onChange={e => act(() => assignPrintOrder(o.id, { deliveryId: e.target.value || null }))}
-                style={{ padding: 8, borderRadius: 8, border: '1px solid #fed7aa' }}>
+              <select defaultValue={o.assigned_delivery_id || ''} disabled={busy} aria-label="Assign delivery"
+                onChange={e => act(() => assignPrintOrder(o.id, { deliveryId: e.target.value || null }))}>
                 <option value="">Assign delivery…</option>
                 {staff.filter(s => s.role === 'delivery' || s.role === 'admin').map(s => <option key={s.id} value={s.id}>{s.email} ({s.role})</option>)}
               </select>

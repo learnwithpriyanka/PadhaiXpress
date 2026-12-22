@@ -1,0 +1,63 @@
+/* Custom Print orders panel — admin / printer / delivery. Mobile-first. */
+.cpop{margin:22px auto;max-width:1100px;padding:0 12px;box-sizing:border-box}
+.cpop *, .cpop *::before, .cpop *::after{box-sizing:border-box}
+.cpop-title{color:#9a3412;font-size:clamp(1.25rem,4vw,1.6rem);margin:0 0 4px;letter-spacing:-.01em}
+.cpop-toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.cpop-toolbar input[type="search"],.cpop-toolbar select{min-height:48px;padding:11px 13px;border:1.5px solid #fed7aa;
+  border-radius:12px;font:inherit;font-size:16px;background:#fff;color:#0f172a}
+.cpop-toolbar input[type="search"]{flex:1 1 220px;min-width:0}
+.cpop-toolbar select{flex:1 1 160px;min-width:0}
+.cpop-toolbar input:focus,.cpop-toolbar select:focus{outline:2px solid #fdba74;border-color:#ea580c}
+.cpop-refresh{min-height:48px;padding:11px 20px;border:none;border-radius:12px;background:linear-gradient(135deg,#f97316,#ea580c);
+  color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 20px -12px rgba(234,88,12,.85)}
+.cpop-payouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px;margin:14px 0}
+.cpop-payout-card{border-radius:16px;padding:16px 18px}
+.cpop-payout-card.total{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:1px solid #fed7aa}
+.cpop-payout-card.ready{background:#f0fdf4;border:1px solid #bbf7d0}
+.cpop-payout-label{font-size:.74rem;font-weight:800;letter-spacing:.05em}
+.cpop-payout-card.total .cpop-payout-label{color:#9a3412}
+.cpop-payout-card.ready .cpop-payout-label{color:#166534}
+.cpop-payout-amount{font-size:1.65rem;font-weight:900;line-height:1.2;margin-top:3px}
+.cpop-payout-card.total .cpop-payout-amount{color:#ea580c}
+.cpop-payout-card.ready .cpop-payout-amount{color:#16a34a}
+.cpop-empty{background:#fff;border:1px dashed #fed7aa;border-radius:16px;padding:26px 18px;text-align:center;color:#64748b}
+.cpop-error{color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:13px 15px;border-radius:14px;line-height:1.5}
+.cpop-card{background:#fff;border:1px solid #ffedd5;border-radius:17px;padding:17px;margin-bottom:13px;
+  box-shadow:0 10px 26px -18px rgba(234,88,12,.4)}
+.cpop-card-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px}
+.cpop-order-code{font-weight:900;color:#0f172a;overflow-wrap:anywhere}
+.cpop-kind{display:inline-block;margin-left:7px;padding:3px 11px;border-radius:999px;font-weight:800;font-size:.74rem;vertical-align:2px}
+.cpop-kind.capstone{background:#ea580c;color:#fff}
+.cpop-kind.custom{background:#e0e7ff;color:#3730a3}
+.cpop-status{padding:5px 13px;border-radius:999px;font-weight:800;font-size:.8rem;white-space:nowrap}
+.cpop-status.new{background:#fff7ed;color:#9a3412}
+.cpop-status.working{background:#eff6ff;color:#1d4ed8}
+.cpop-status.ready{background:#f0fdf4;color:#15803d}
+.cpop-status.done{background:#dcfce7;color:#166534}
+.cpop-status.bad{background:#fef2f2;color:#b91c1c}
+.cpop-meta{color:#475569;font-size:.92rem;line-height:1.65;margin-top:8px;overflow-wrap:anywhere}
+.cpop-meta b{color:#0f172a}
+.cpop-money{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cpop-money span{background:#fff7ed;border:1px solid #ffedd5;border-radius:999px;padding:6px 13px;font-size:.86rem;color:#475569}
+.cpop-money .green{color:#15803d;font-weight:900}
+.cpop-toggle{margin-top:10px;min-height:44px;background:none;border:none;color:#ea580c;font:inherit;font-weight:800;cursor:pointer;padding:6px 0}
+.cpop-items{margin-top:6px;font-size:.92rem}
+.cpop-item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 14px;
+  padding:11px 0;border-top:1px solid #fff7ed;line-height:1.55;overflow-wrap:anywhere}
+.cpop-download{min-height:44px;padding:9px 16px;border:1.5px solid #fdba74;border-radius:999px;background:#fff7ed;
+  color:#c2410c;font:inherit;font-weight:800;cursor:pointer}
+.cpop-download:hover{background:#ffedd5}
+.cpop-breakdown{color:#64748b;background:#fff7ed;border-radius:11px;padding:10px 13px;margin-top:9px;line-height:1.6}
+.cpop-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px;align-items:center}
+.cpop-actions label{font-size:.84rem;font-weight:800;color:#334155}
+.cpop-actions select{flex:1 1 180px;min-width:0;min-height:48px;padding:11px 12px;border:1.5px solid #fed7aa;
+  border-radius:12px;font:inherit;font-size:16px;background:#fff;color:#0f172a}
+.cpop-actions select:focus{outline:2px solid #fdba74;border-color:#ea580c}
+@media (max-width:480px){
+  .cpop{padding:0 10px}
+  .cpop-card{padding:15px 13px;border-radius:15px}
+  .cpop-toolbar select{flex-basis:calc(50% - 5px)}
+  .cpop-refresh{flex:1 1 100%}
+  .cpop-item{align-items:flex-start;flex-direction:column}
+  .cpop-download{width:100%}
+}
