@@ -11,6 +11,7 @@ const PrinterDashboard = () => {
   const [rawPrintedOrders, setRawPrintedOrders] = useState([]);
   const [checkedItems, setCheckedItems] = useState({});
   const [filter, setFilter] = useState('all');
+  const [openPanel, setOpenPanel] = useState(null); // 'custom' | 'capstone' | null — panels hidden until button click
 
   useEffect(() => {
     fetchOrders();
@@ -569,24 +570,34 @@ const PrinterDashboard = () => {
     <div style={styles.container}>
       <div style={styles.header}>🖨️ Printer Dashboard</div>
       
-      <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-        <a href="#custom-workbook-orders" 
+      <div style={{ textAlign: 'center', marginBottom: '20px', display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+        <button
+          type="button"
+          onClick={() => setOpenPanel(openPanel === 'custom' ? null : 'custom')}
           style={{
-            display: 'inline-block',
             padding: '10px 20px',
-            backgroundColor: '#4CAF50',
-            color: 'white',
-            textDecoration: 'none',
-            borderRadius: '8px',
-            fontWeight: '600',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-            transition: 'all 0.3s ease',
-            marginRight: '10px'
+            backgroundColor: openPanel === 'custom' ? '#2e7d32' : '#4CAF50',
+            color: 'white', border: 'none', cursor: 'pointer',
+            borderRadius: '8px', fontWeight: '600',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1)', transition: 'all 0.3s ease'
           }}
         >
-          Custom Workbook Orders (neeche)
-        </a>
-        <Link to="/printed-orders/odd" style={{ ...styles.exportBtn, marginRight: '10px', textDecoration: 'none', display: 'inline-block', marginBottom: 0 }}>
+          📚 Custom Workbook Orders {openPanel === 'custom' ? '▲' : '▼'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpenPanel(openPanel === 'capstone' ? null : 'capstone')}
+          style={{
+            padding: '10px 20px',
+            backgroundColor: openPanel === 'capstone' ? '#c2410c' : '#ea580c',
+            color: 'white', border: 'none', cursor: 'pointer',
+            borderRadius: '8px', fontWeight: '600',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.1)', transition: 'all 0.3s ease'
+          }}
+        >
+          📓 Capstone Diary Orders {openPanel === 'capstone' ? '▲' : '▼'}
+        </button>
+        <Link to="/printed-orders/odd" style={{ ...styles.exportBtn, textDecoration: 'none', display: 'inline-block', marginBottom: 0 }}>
           View Printed Orders (Odd Sem)
         </Link>
         <Link to="/printed-orders/even" style={{ ...styles.exportBtn, textDecoration: 'none', display: 'inline-block', marginBottom: 0 }}>
@@ -594,8 +605,12 @@ const PrinterDashboard = () => {
         </Link>
       </div>
 
-      <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="printer" /></div>
-      <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="capstone_diary" /></div>
+      {openPanel === 'custom' && (
+        <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="custom_print" /></div>
+      )}
+      {openPanel === 'capstone' && (
+        <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="capstone_diary" /></div>
+      )}
       {/* Consolidated Print List Section */}
       <div style={{marginBottom: '40px'}}>
         <h2 style={styles.sectionHeader}>📑 Consolidated Print List</h2>
