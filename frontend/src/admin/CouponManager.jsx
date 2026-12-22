@@ -44,10 +44,23 @@ function CouponManager() {
   const [typeFilter, setTypeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [copiedCode, setCopiedCode] = useState(null);
+  const [usages, setUsages] = useState([]);
+  const [usageError, setUsageError] = useState('');
 
   useEffect(() => {
     fetchCoupons();
+    fetchUsages();
   }, []);
+
+  async function fetchUsages() {
+    const { data, error } = await supabase
+      .from('coupon_usages')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) setUsageError(error.message);
+    else setUsages(data || []);
+  }
 
   async function fetchCoupons() {
     setLoading(true);
@@ -588,6 +601,63 @@ function CouponManager() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Coupon Usage Tracking */}
+        <div className="cm-form-card" style={{ marginTop: '1.5rem' }}>
+          <div className="cm-form-header">
+            <div className="cm-form-title">
+              <Ticket size={20} color="#6366f1" />
+              <h2>Coupon Usage — kisne, kitni baar, kitna discount</h2>
+            </div>
+          </div>
+          {usageError ? (
+            <p style={{ color: '#b91c1c', fontSize: '0.9rem' }}>
+              Usage data load nahi hua: {usageError}. Agar table nahi bani hai to Supabase SQL Editor me
+              Backend/supabase/migrations/002_coupon_usages.sql run karo.
+            </p>
+          ) : usages.length === 0 ? (
+            <p style={{ color: '#64748b', fontSize: '0.9rem' }}>Abhi tak koi coupon use nahi hua hai. Jab koi order me coupon lagega, yahan dikhega.</p>
+          ) : (
+            <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '1rem' }}>
+                {Object.entries(usages.reduce((acc, u) => {
+                  acc[u.coupon_code] = acc[u.coupon_code] || { count: 0, discount: 0 };
+                  acc[u.coupon_code].count += 1;
+                  acc[u.coupon_code].discount += Number(u.discount_amount || 0);
+                  return acc;
+                }, {})).map(([code, agg]) => (
+                  <span key={code} style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '9999px', padding: '6px 14px', fontSize: '0.85rem', fontWeight: 700, color: '#9a3412' }}>
+                    {code}: {agg.count} baar use · kul ₹{agg.discount} discount
+                  </span>
+                ))}
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+                  <thead>
+                    <tr style={{ textAlign: 'left', color: '#64748b', borderBottom: '2px solid #e2e8f0' }}>
+                      <th style={{ padding: '8px' }}>Coupon</th>
+                      <th style={{ padding: '8px' }}>User</th>
+                      <th style={{ padding: '8px' }}>Discount mila</th>
+                      <th style={{ padding: '8px' }}>Order total</th>
+                      <th style={{ padding: '8px' }}>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usages.map((u) => (
+                      <tr key={u.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '8px', fontWeight: 800, fontFamily: 'monospace' }}>{u.coupon_code}</td>
+                        <td style={{ padding: '8px' }}>{u.user_name || u.user_email || u.user_id || '—'}</td>
+                        <td style={{ padding: '8px', color: '#15803d', fontWeight: 700 }}>₹{Number(u.discount_amount || 0)}</td>
+                        <td style={{ padding: '8px' }}>{u.order_total != null ? `₹${Number(u.order_total)}` : '—'}</td>
+                        <td style={{ padding: '8px', color: '#64748b' }}>{new Date(u.created_at).toLocaleString('en-IN')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

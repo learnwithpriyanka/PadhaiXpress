@@ -46,7 +46,7 @@ const loadRazorpayScript = () => {
   });
 };
 
-async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clearCart, paymentMethod }) {
+async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clearCart, paymentMethod, couponInfo }) {
   const user = (await supabase.auth.getUser()).data.user;
   if (!user) throw new Error('Not logged in');
 
@@ -67,6 +67,21 @@ async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clea
     .single();
 
   if (orderError) throw orderError;
+
+  // Record coupon usage for admin tracking (who, coupon, discount).
+  // Online payments are also recorded server-side on verify; the
+  // payment_id guard there prevents double counting.
+  if (couponInfo?.code && paymentMethod !== 'online') {
+    const { error: usageError } = await supabase.from('coupon_usages').insert([{
+      coupon_code: couponInfo.code,
+      user_id: user.id,
+      user_email: user.email || null,
+      discount_amount: couponInfo.discount || 0,
+      order_total: total,
+      order_id: String(order.id),
+    }]);
+    if (usageError) console.error('Coupon usage tracking failed:', usageError.message);
+  }
 
   // 2. Add order items
   const orderItems = cart.map(item => ({
@@ -390,6 +405,7 @@ const OrderdetailPage = () => {
           razorpayInfo: {},
           clearCart,
           paymentMethod: 'cod',
+          couponInfo: appliedCoupon ? { code: appliedCoupon.code, discount } : null,
         });
         navigate('/order-success', { state: { address: fullAddress, order } });
       } else {

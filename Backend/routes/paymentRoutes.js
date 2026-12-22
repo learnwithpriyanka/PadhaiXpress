@@ -4,7 +4,7 @@ const Razorpay = require('razorpay');
 const router = express.Router();
 const authenticate = require('../middlewares/authenticate');
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
-const { calculateItemBasePrice, priceOrder } = require('../utils/pricing');
+const { calculateItemBasePrice, calculateCouponDiscount, priceOrder } = require('../utils/pricing');
 
 // Secure Razorpay payments (Phase 2, Supabase-only storage).
 //
@@ -263,6 +263,46 @@ async function createRazorpayOrderForPayment(req, res, supabase, razorpay, payme
   });
 }
 
+
+// Record a coupon usage (who, which coupon, how much discount) and
+// bump coupons.times_used, once a payment is verified paid. Best
+// effort: a tracking failure must never fail a verified payment.
+// Idempotent per payment_id so verify + webhook cannot double-count.
+async function recordCouponUsage(supabase, payment, razorpayPaymentId) {
+  try {
+    if (!payment.couponCode) return;
+    const { data: existing } = await supabase
+      .from('coupon_usages').select('id').eq('payment_id', razorpayPaymentId).maybeSingle();
+    if (existing) return;
+    const { data: coupon } = await supabase
+      .from('coupons').select('*').eq('code', payment.couponCode).maybeSingle();
+    const subtotal = (payment.items || []).reduce(
+      (acc, it) => acc + (Number(it.unitPrice) || 0) * (Number(it.quantity) || 0), 0);
+    const discount = calculateCouponDiscount(coupon, subtotal);
+    let userEmail = null; let userName = null;
+    const { data: userRow } = await supabase
+      .from('users').select('email, name').eq('id', payment.userId).maybeSingle();
+    if (userRow) { userEmail = userRow.email || null; userName = userRow.name || null; }
+    await supabase.from('coupon_usages').insert({
+      coupon_code: payment.couponCode,
+      user_id: payment.userId,
+      user_email: userEmail,
+      user_name: userName,
+      discount_amount: discount,
+      order_total: payment.amount ? payment.amount / 100 : null,
+      order_id: payment.supabaseOrderId,
+      payment_id: razorpayPaymentId,
+    });
+    if (coupon) {
+      await supabase.from('coupons')
+        .update({ times_used: Number(coupon.times_used || 0) + 1 })
+        .eq('id', coupon.id);
+    }
+  } catch (err) {
+    console.error('Coupon usage tracking error:', err.message);
+  }
+}
+
 // POST /api/payment/create-order
 //
 // Fresh checkout: body { items: [{ productId, quantity, pageType? }], couponCode? }
@@ -471,6 +511,7 @@ router.post('/verify', authenticate, async (req, res) => {
       status: 'paid',
       verified_at: new Date().toISOString(),
     });
+    await recordCouponUsage(supabase, payment, razorpay_payment_id);
 
     return res.json({
       verified: true,
@@ -536,6 +577,7 @@ router.post('/webhook', async (req, res) => {
               status: 'paid',
               verified_at: new Date().toISOString(),
             });
+            await recordCouponUsage(supabase, payment, entity.id);
           }
         }
       } else if (event.event === 'payment.failed') {
