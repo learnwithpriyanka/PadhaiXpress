@@ -2,12 +2,14 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import CustomPrintOrdersPanel from '../components/CustomPrintOrdersPanel';
 import { supabase } from '../supabaseClient';
+import { useLabPricing, labPrinterCost } from '../services/labPricing';
 import './PrinterDashboard.css';
 import { Link } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 
 const PrinterDashboard = () => {
   const [rawActiveOrders, setRawActiveOrders] = useState([]);
+  const labSettings = useLabPricing();
   const [rawPrintedOrders, setRawPrintedOrders] = useState([]);
   const [checkedItems, setCheckedItems] = useState({});
   const [filter, setFilter] = useState('all');
@@ -177,11 +179,7 @@ const PrinterDashboard = () => {
     });
   }, [printedOrders, filter]);
 
-  const perBookPrinterCost = (pages, pageType) => {
-    const pageCount = Number(pages) || 0;
-    const rate = pageType === 'single' ? 0.85 : 0.43;
-    return pageCount * rate + 53;
-  };
+  const perBookPrinterCost = (pages, pageType) => labPrinterCost(pages, pageType, labSettings);
 
   const printedStats = useMemo(() => {
     return filteredPrintedOrders.reduce(

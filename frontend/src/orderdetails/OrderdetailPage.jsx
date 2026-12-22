@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import './OrderdetailPage.css';
 import { supabase } from '../supabaseClient';
 import { createPaymentOrder, verifyPayment } from '../services/api';
+import { useLabPricing, labBookPrice, labDeliveryCharge } from '../services/labPricing';
 import { useToast } from '../components/ToastContext';
 import { 
   Lock, 
@@ -115,6 +116,7 @@ const OrderdetailPage = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [addressType, setAddressType] = useState(''); // 'klu' or 'other'
+  const labSettings = useLabPricing();
   const [user, setUser] = useState(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [formData, setFormData] = useState({
@@ -165,26 +167,18 @@ const OrderdetailPage = () => {
     checkAuthAndCart();
   }, [navigate, cart, showToast]);
 
-  const calculateItemBasePrice = (item) => {
-    const perPagePrice = Number(item.product?.per_page_price) || 0;
-    const pages = Number(item.product?.pages) || 0;
-    const doublePrice = perPagePrice * pages;
-    const basePrice = item.page_type === 'single'
-      ? ((doublePrice * 1.30) + 70)
-      : ((doublePrice * 0.75) + 70);
-    return Number(basePrice.toFixed(2));
-  };
+  const calculateItemBasePrice = (item) => labBookPrice(item.product, item.page_type, labSettings);
 
   const originalTotal = cart.reduce((acc, item) => 
     acc + (calculateItemBasePrice(item) * item.quantity), 0
   );
   const total = originalTotal;
-  const deliveryCharge = total > 700 ? 0 : 40;
-  const processingCharge = 8; // Fixed processing charge
-  const tax = total * 0.04; // GST calculation
+  const deliveryCharge = labDeliveryCharge(total, labSettings);
+  const processingCharge = Number(labSettings.processing_charge);
+  const tax = total * (Number(labSettings.tax_rate_percent) / 100); // GST calculation
   const discountedTotalAfterCoupon = Math.max(0, total - discount);
   const finalTotal = discountedTotalAfterCoupon + deliveryCharge + processingCharge + tax;
-  const progressPercent = Math.min((total / 700) * 100, 100);
+  const progressPercent = Math.min((total / Number(labSettings.free_delivery_threshold)) * 100, 100);
 
   useEffect(() => {
     loadRazorpayScript();
@@ -674,7 +668,7 @@ const OrderdetailPage = () => {
                 <>
                   <div className="free-delivery-text">
                     <Truck size={18} className="truck-icon" />
-                    <span>🚚 <strong>₹{(700 - total).toFixed(2)}</strong> left to unlock FREE Delivery</span>
+                    <span>🚚 <strong>₹{(Number(labSettings.free_delivery_threshold) - total).toFixed(2)}</strong> left to unlock FREE Delivery</span>
                   </div>
                   <div className="free-delivery-progress-track">
                     <div className="free-delivery-progress-fill" style={{ width: `${progressPercent}%` }}></div>

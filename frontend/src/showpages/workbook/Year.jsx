@@ -4,6 +4,7 @@ import { supabase } from '../../supabaseClient';
 import "./WorkBook.css";
 import { useCart } from '../../cartcomponent/CartContext';
 import { checkOrderStatus } from '../../utils/orderControl';
+import { useLabPricing, labBookPrice } from '../../services/labPricing';
 import { useToast } from '../../components/ToastContext';
 import Klimage from '../../assets/klimage.png';
 import CustomPdfViewer from '../../components/CustomPdfViewer';
@@ -35,6 +36,7 @@ const Year = ({
   cart: cartProp = []
 }) => {
   const [search, setSearch] = useState("");
+  const labSettings = useLabPricing();
   const [products, setProducts] = useState([]);
   const [showAll, setShowAll] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -48,16 +50,13 @@ const Year = ({
   const toastContext = useToast();
   const showToast = toastContext?.showToast || ((msg) => alert(msg));
 
-  const getOriginalPrice = (pages) => {
-    const basePrice = Number(pages || 0) * 0.75 + 70;
-    return Number.isFinite(basePrice) ? basePrice : 0;
-  };
+  const getOriginalPrice = (product) => labBookPrice(product, 'double', labSettings);
 
   // Compute total cart items count and total price
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
   const totalCartPrice = cart.reduce((acc, item) => {
     const pages = item.pages || 0;
-    const originalPrice = item.price ? Number(item.price) : getOriginalPrice(pages);
+    const originalPrice = item.price ? Number(item.price) : getOriginalPrice(item.product || item);
     return acc + (originalPrice * (item.quantity || 1));
   }, 0).toFixed(2);
 
@@ -249,7 +248,7 @@ const Year = ({
             ) : displayedData.length > 0 ? (
               displayedData.map((wb, index) => {
                 const cartItem = cart.find((cartItem) => cartItem.product_id === wb.id);
-                const originalPrice = getOriginalPrice(wb.pages).toFixed(2);
+                const originalPrice = getOriginalPrice(wb).toFixed(2);
 
                 return (
                   <div 

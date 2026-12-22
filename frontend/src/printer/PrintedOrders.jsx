@@ -1,6 +1,7 @@
 // frontend/src/printer/PrintedOrders.jsx
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { useLabPricing, labPrinterCost } from '../services/labPricing';
 import { Link, useParams } from 'react-router-dom';
 import PrinterPaymentManager from './PrinterPaymentManager';
 
@@ -21,6 +22,7 @@ const PROCESSED_STATUSES = new Set(['printed', 'out-for-delivery', 'delivered'])
 
 const PrintedOrders = () => {
   const [orders, setOrders] = useState([]);
+  const labSettings = useLabPricing();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const { semester } = useParams();
@@ -193,12 +195,7 @@ const PrintedOrders = () => {
   }, [orders, filters.startDate, filters.endDate, semester]);
 
   // Printer payout helpers
-  const perBookPrinterCost = (pages, pageType) => {
-    const pageCount = Number(pages) || 0;
-    const isSingle = String(pageType || '').toLowerCase().includes('single');
-    const rate = isSingle ? 0.85 : 0.43;
-    return pageCount * rate + 53;
-  };
+  const perBookPrinterCost = (pages, pageType) => labPrinterCost(pages, pageType, labSettings);
 
   const getOrderPrinterTotals = (order) => {
     let items = Array.isArray(order.order_items) ? order.order_items : [];

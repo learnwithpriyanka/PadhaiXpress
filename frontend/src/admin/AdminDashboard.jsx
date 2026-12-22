@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { useLabPricing, labBookPrice } from '../services/labPricing';
 import { Link, useNavigate } from 'react-router-dom';
 import OrderStatusProgressBar from '../component/OrderStatusProgressBar';
 import { 
@@ -39,6 +40,7 @@ const statusOptions = [
 
 const AdminDashboard = () => {
   const [orders, setOrders] = useState([]);
+  const labSettings = useLabPricing();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deletingOrderId, setDeletingOrderId] = useState(null);
@@ -279,15 +281,7 @@ const AdminDashboard = () => {
     return '#6b7280';
   };
 
-  const calculateItemPrice = (item) => {
-    const perPagePrice = Number(item.product?.per_page_price) || 0;
-    const pages = Number(item.product?.pages) || 0;
-    const doublePrice = perPagePrice * pages;
-    if (item.page_type === 'single') {
-      return ((doublePrice * 1.30) + 70).toFixed(2);
-    }
-    return ((doublePrice * 0.75) + 70).toFixed(2);
-  };
+  const calculateItemPrice = (item) => labBookPrice(item.product, item.page_type, labSettings).toFixed(2);
 
   const totalBooksCount = filteredOrders.reduce(
     (sum, order) => sum + ((order.order_items || []).reduce((s, it) => s + (Number(it.quantity) || 0), 0)),

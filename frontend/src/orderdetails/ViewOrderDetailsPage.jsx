@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { useLabPricing, labBookPrice, labDeliveryCharge } from '../services/labPricing';
 import { 
   Package, 
   Calendar, 
@@ -38,6 +39,7 @@ const ViewOrderDetailsPage = () => {
   const { orderid } = useParams();
   const navigate = useNavigate();
   const [order, setOrder] = useState(null);
+  const labSettings = useLabPricing();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState(false);
@@ -68,17 +70,9 @@ const ViewOrderDetailsPage = () => {
     setTimeout(() => setCopiedId(false), 2000);
   };
 
-  const deliveryCharge = order?.total > 700 ? 0 : 40;
+  const deliveryCharge = labDeliveryCharge(order?.total || 0, labSettings);
 
-  const calculateItemBasePrice = (item) => {
-    const perPagePrice = Number(item.product?.per_page_price) || 0;
-    const pages = Number(item.product?.pages) || 0;
-    const doublePrice = perPagePrice * pages;
-    const basePrice = item.page_type === 'single'
-      ? ((doublePrice * 1.30) + 70)
-      : ((doublePrice * 0.75) + 70);
-    return Number(basePrice.toFixed(2));
-  };
+  const calculateItemBasePrice = (item) => labBookPrice(item.product, item.page_type, labSettings);
 
   const calculateItemPrice = (item) => {
     if (item.price != null) {

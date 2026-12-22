@@ -1,0 +1,57 @@
+const express = require('express');
+const router = express.Router();
+const authenticate = require('../middlewares/authenticate');
+const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
+const { DEFAULT_LAB_SETTINGS, loadLabSettings, clearLabSettingsCache } = require('../utils/pricing');
+
+// Lab Workbook pricing settings. Customer fields are public (the book
+// list/cart/checkout all read them so the price is identical everywhere);
+// printer payout rates are margin-private and only returned to
+// admin/printer tokens.
+const stripPrinterRates = (settings) =>
+  Object.fromEntries(Object.entries(settings).filter(([k]) => !k.startsWith('printer_')));
+
+async function getRole(supabase, userId) {
+  const { data } = await supabase.from('users').select('role').eq('id', userId).maybeSingle();
+  return data?.role || 'customer';
+}
+
+router.get('/settings', async (req, res) => {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return res.json({ settings: stripPrinterRates(DEFAULT_LAB_SETTINGS), configured: false });
+  const { settings, configured } = await loadLabSettings(supabase);
+  let staff = false;
+  const token = req.headers.authorization?.split(' ')[1];
+  if (token) {
+    try {
+      const { data } = await supabase.auth.getUser(token);
+      if (data?.user) staff = ['admin', 'printer'].includes(await getRole(supabase, data.user.id));
+    } catch { /* public settings still served */ }
+  }
+  res.json({ settings: staff ? settings : stripPrinterRates(settings), configured });
+});
+
+router.put('/settings', authenticate, async (req, res) => {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return res.status(503).json({ error: 'Not configured' });
+  if ((await getRole(supabase, req.user.id)) !== 'admin')
+    return res.status(403).json({ error: 'Admin access required' });
+  const patch = { id: 1, updated_at: new Date().toISOString() };
+  for (const k of Object.keys(DEFAULT_LAB_SETTINGS)) {
+    if (req.body?.[k] !== undefined) {
+      const v = Number(req.body[k]);
+      if (!Number.isFinite(v) || v < 0)
+        return res.status(400).json({ error: `${k} must be a non-negative number` });
+      patch[k] = v;
+    }
+  }
+  const { data, error } = await supabase.from('lab_pricing_settings').upsert(patch).select().single();
+  if (error)
+    return res.status(502).json({
+      error: 'Lab pricing setup incomplete: run Backend/supabase/migrations/006_lab_workbook_pricing.sql in Supabase SQL Editor.',
+    });
+  clearLabSettingsCache();
+  res.json({ settings: { ...DEFAULT_LAB_SETTINGS, ...data }, configured: true });
+});
+
+module.exports = router;

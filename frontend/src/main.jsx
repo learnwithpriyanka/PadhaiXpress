@@ -52,6 +52,7 @@ import PrinterDashboard from './printer/PrinterDashboard';
 import PrintedOrders from './printer/PrintedOrders';
 import PrivacyPolicy from './component/PrivacyPolicy/PrivacyPolicy.jsx';
 import ProductManager from './admin/ProductManager.jsx';
+import LabPricingSettings from './admin/LabPricingSettings.jsx';
 import CouponManager from './admin/CouponManager.jsx';
 import CustomWorkbookOrders from './admin/CustomWorkbookOrders.jsx';
 import DeliveredOrders from './admin/DeliveredOrders.jsx';
@@ -109,6 +110,11 @@ createRoot(document.getElementById('root')).render(
                 <ProductManager />
               </PrivateRoute>
             }></Route>
+            <Route path='/admin-dashboard/lab-pricing' element={
+              <PrivateRoute allowedRoles={['admin']}>
+                <LabPricingSettings />
+              </PrivateRoute>
+            } />
             <Route path='/admin-dashboard/coupons' element={
               <PrivateRoute allowedRoles={['admin']}>
                 <CouponManager />

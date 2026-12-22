@@ -16,6 +16,40 @@ const DELIVERY_CHARGE = 40;
 const PROCESSING_CHARGE = 8;
 const TAX_RATE = 0.04;
 
+// Admin-configurable Lab Workbook pricing (lab_pricing_settings table,
+// migration 006). Defaults equal the previously hardcoded values.
+const DEFAULT_LAB_SETTINGS = {
+  single_multiplier: 1.30,
+  double_multiplier: 0.75,
+  binding_charge: 70,
+  delivery_charge: 40,
+  free_delivery_threshold: 700,
+  processing_charge: 8,
+  tax_rate_percent: 4,
+  printer_single_rate: 0.85,
+  printer_double_rate: 0.43,
+  printer_book_charge: 53,
+};
+
+let settingsCache = { value: null, at: 0 };
+// Load settings from Supabase (service-role client), cached 30s.
+// Falls back to defaults if the table does not exist yet.
+async function loadLabSettings(supabase) {
+  if (settingsCache.value && Date.now() - settingsCache.at < 30000) return settingsCache.value;
+  let settings = { ...DEFAULT_LAB_SETTINGS };
+  let configured = false;
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from('lab_pricing_settings').select('*').eq('id', 1).maybeSingle();
+      if (!error && data) { settings = { ...DEFAULT_LAB_SETTINGS, ...data }; configured = true; }
+    } catch { /* defaults */ }
+  }
+  const result = { settings, configured };
+  settingsCache = { value: result, at: Date.now() };
+  return result;
+}
+function clearLabSettingsCache() { settingsCache = { value: null, at: 0 }; }
+
 function round2(n) {
   return Math.round(n * 100) / 100;
 }
@@ -25,14 +59,14 @@ function round2(n) {
 // Single side costs 30% more than the double-side base, double side
 // costs 25% less, plus a flat Rs 70 binding charge — exactly as the
 // frontend computes it. Rounded to 2 decimals per unit, as there.
-function calculateItemBasePrice(product, pageType) {
+function calculateItemBasePrice(product, pageType, settings = DEFAULT_LAB_SETTINGS) {
   const perPagePrice = Number(product?.per_page_price) || 0;
   const pages = Number(product?.pages) || 0;
   const doublePrice = perPagePrice * pages;
   const basePrice =
     pageType === 'single'
-      ? doublePrice * 1.3 + 70
-      : doublePrice * 0.75 + 70;
+      ? doublePrice * Number(settings.single_multiplier) + Number(settings.binding_charge)
+      : doublePrice * Number(settings.double_multiplier) + Number(settings.binding_charge);
   return round2(basePrice);
 }
 
@@ -56,20 +90,23 @@ function calculateCouponDiscount(coupon, subtotal) {
 // Returns { subtotal, discount, delivery, processing, tax, total }.
 // Delivery is free above Rs 700 of subtotal (before discount); the
 // processing fee is a flat Rs 8; GST is 4% of the subtotal.
-function priceOrder(items, coupon) {
+function priceOrder(items, coupon, settings = DEFAULT_LAB_SETTINGS) {
   const subtotal = items.reduce(
     (acc, item) => acc + item.unitPrice * item.quantity,
     0
   );
   const discount = calculateCouponDiscount(coupon, subtotal);
-  const delivery = subtotal > FREE_DELIVERY_ABOVE ? 0 : DELIVERY_CHARGE;
-  const processing = PROCESSING_CHARGE;
-  const tax = subtotal * TAX_RATE;
+  const delivery = subtotal > Number(settings.free_delivery_threshold) ? 0 : Number(settings.delivery_charge);
+  const processing = Number(settings.processing_charge);
+  const tax = subtotal * (Number(settings.tax_rate_percent) / 100);
   const total = Math.max(0, subtotal - discount) + delivery + processing + tax;
   return { subtotal, discount, delivery, processing, tax, total };
 }
 
 module.exports = {
+  DEFAULT_LAB_SETTINGS,
+  loadLabSettings,
+  clearLabSettingsCache,
   calculateItemBasePrice,
   calculateCouponDiscount,
   priceOrder,

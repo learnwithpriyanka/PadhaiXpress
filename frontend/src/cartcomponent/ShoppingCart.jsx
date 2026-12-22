@@ -3,6 +3,7 @@ import { useCart } from './CartContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { checkOrderStatus } from '../utils/orderControl';
 import { supabase } from '../supabaseClient';
+import { useLabPricing, labBookPrice, labDeliveryCharge } from '../services/labPricing';
 import { 
   ShoppingBag, 
   ShoppingCart as CartIcon, 
@@ -27,6 +28,7 @@ const ShoppingCart = () => {
   const { cart, updateCartItem, removeFromCart } = useCart();
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
+  const labSettings = useLabPricing();
   const [orderStatus, setOrderStatus] = useState({ enabled: true, settings: null, nextOpenTime: null });
   const [timeLeft, setTimeLeft] = useState('');
   const [user, setUser] = useState(null);
@@ -99,22 +101,14 @@ const ShoppingCart = () => {
     removeFromCart(itemId);
   };
 
-  const calculateItemBasePrice = (item) => {
-    const perPagePrice = Number(item.product?.per_page_price) || 0;
-    const pages = Number(item.product?.pages) || 0;
-    const doublePrice = perPagePrice * pages;
-    const basePrice = item.page_type === 'single'
-      ? ((doublePrice * 1.30) + 70)
-      : ((doublePrice * 0.75) + 70);
-    return Number(basePrice.toFixed(2));
-  };
+  const calculateItemBasePrice = (item) => labBookPrice(item.product, item.page_type, labSettings);
 
   const total = cart.reduce((acc, item) =>
     acc + (calculateItemBasePrice(item) * item.quantity), 0
   );
 
-  const deliveryCharge = total > 700 ? 0 : 40;
-  const progressPercent = Math.min((total / 700) * 100, 100);
+  const deliveryCharge = labDeliveryCharge(total, labSettings);
+  const progressPercent = Math.min((total / Number(labSettings.free_delivery_threshold)) * 100, 100);
 
   const handleBuyNow = () => {
     if (!cart.length) {
@@ -302,7 +296,7 @@ const ShoppingCart = () => {
                   ) : (
                     <>
                       <div className="progress-status-text">
-                        <span>🎉 <strong>₹{(700 - total).toFixed(2)}</strong> away from FREE Delivery</span>
+                        <span>🎉 <strong>₹{(Number(labSettings.free_delivery_threshold) - total).toFixed(2)}</strong> away from FREE Delivery</span>
                       </div>
                       <div className="progress-bar-track">
                         <div className="progress-bar-fill" style={{ width: `${progressPercent}%` }}></div>

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
+import { useLabPricing, labPrinterCost } from '../services/labPricing';
 
 const PrinterPaymentManager = ({ semester }) => {
   const [payments, setPayments] = useState([]);
+  const labSettings = useLabPricing();
   const [orders, setOrders] = useState([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [newPayment, setNewPayment] = useState({
@@ -105,12 +107,7 @@ const PrinterPaymentManager = ({ semester }) => {
     return false;
   };
 
-  const perBookPrinterCost = (pages, pageType) => {
-    const pageCount = Number(pages) || 0;
-    const isSingle = String(pageType || '').toLowerCase().includes('single');
-    const rate = isSingle ? 0.85 : 0.43;
-    return pageCount * rate + 53;
-  };
+  const perBookPrinterCost = (pages, pageType) => labPrinterCost(pages, pageType, labSettings);
 
   const stats = useMemo(() => {
     const calculatePayout = (orderList) => {

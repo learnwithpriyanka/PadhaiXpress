@@ -4,7 +4,7 @@ const Razorpay = require('razorpay');
 const router = express.Router();
 const authenticate = require('../middlewares/authenticate');
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
-const { calculateItemBasePrice, calculateCouponDiscount, priceOrder } = require('../utils/pricing');
+const { calculateItemBasePrice, calculateCouponDiscount, priceOrder, loadLabSettings } = require('../utils/pricing');
 
 // Secure Razorpay payments (Phase 2, Supabase-only storage).
 //
@@ -124,7 +124,7 @@ async function priceItemsFromSupabase(supabase, items) {
     pricedItems.push({
       productId: item.productId,
       quantity: item.quantity,
-      unitPrice: calculateItemBasePrice(product, item.pageType),
+      unitPrice: calculateItemBasePrice(product, item.pageType, (await loadLabSettings(supabase)).settings),
     });
   }
   const subtotal = pricedItems.reduce((acc, it) => acc + it.unitPrice * it.quantity, 0);
@@ -402,7 +402,7 @@ router.post('/create-order', authenticate, async (req, res) => {
         coupon = couponRow;
       }
 
-      const pricing = priceOrder(pricedItems, coupon);
+      const pricing = priceOrder(pricedItems, coupon, (await loadLabSettings(supabase)).settings);
       amountPaise = Math.round(pricing.total * 100);
       if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
         return res.status(400).json({ error: 'Nothing to charge for this order.' });
