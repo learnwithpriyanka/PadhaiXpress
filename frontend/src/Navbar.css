@@ -688,3 +688,16 @@
     flex: none;
   }
 }
+
+/* Drawer open: background must not scroll or chain-scroll */
+.mobile-drawer-backdrop {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+.mobile-drawer-panel {
+  overscroll-behavior: contain;
+}
+.drawer-menu-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
