@@ -31,6 +31,11 @@ app.set("trust proxy", 1);
 // of those and break the site and checkout, so each external origin
 // the frontend actually uses is listed explicitly — nothing wider.
 app.use(helmet({
+  // Helmet defaults to Referrer-Policy: no-referrer, which makes
+  // OpenStreetMap tile servers return 403 "Access blocked" (their
+  // tile policy requires a valid referer). strict-origin-when-cross-origin
+  // sends only the origin, which satisfies OSM without leaking paths.
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
