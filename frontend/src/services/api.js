@@ -5,9 +5,10 @@ import { supabase } from '../supabaseClient';
 // backend validates it and derives the user id from it — the browser
 // never sends a user id, and never sends an amount.
 //
-// VITE_API_URL is documented in frontend/.env.example; the fallback is
-// the local backend for development.
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+// VITE_API_URL is documented in frontend/.env.example. In production the
+// backend serves this frontend from the same origin, so the fallback is
+// same-origin (''); in development it is the local backend.
+const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
 
 async function api(path, { method = 'GET', body } = {}) {
   const {

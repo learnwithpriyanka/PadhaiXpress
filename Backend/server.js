@@ -3,6 +3,8 @@ const express = require("express");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const cookieParser = require("cookie-parser");
+const path = require("path");
+const fs = require("fs");
 const cors = require("cors");
 
 // Import routes
@@ -83,9 +85,24 @@ app.use(cookieParser());
 // Health check — registered before listen, like every other route.
 // (It used to sit after app.listen(), which worked only because
 // Express registers routes lazily; route registration belongs here.)
-app.get("/", (req,res)=>{
-  res.send("server is working well!");
+app.get("/api/health", (req, res) => {
+  res.json({ ok: true });
 });
+
+// Serve the built React frontend from the same app (single Hostinger
+// Node.js deployment: website + API on padhaixpress.in). When the
+// frontend build is absent (backend-only run), / stays a plain
+// health response so the deployment is still verifiable.
+const frontendDist = path.join(__dirname, "..", "frontend", "dist");
+const frontendIndex = path.join(frontendDist, "index.html");
+const hasFrontend = fs.existsSync(frontendIndex);
+if (hasFrontend) {
+  app.use(express.static(frontendDist));
+} else {
+  app.get("/", (req, res) => {
+    res.send("server is working well!");
+  });
+}
 
 // Rate limits apply to the API surface only, not the health check.
 app.use("/api/", apiLimiter);
@@ -96,6 +113,14 @@ app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/waste-collection", wasteCollectionRoutes);
+
+// SPA fallback: non-API GET routes return the React app so client
+// routing works on refresh/deep links. API misses stay JSON 404s.
+if (hasFrontend) {
+  app.get(/^(?!\/api\/).*/, (req, res) => {
+    res.sendFile(frontendIndex);
+  });
+}
 
 // Error handling middleware. Stack traces are logged server-side
 // (for debugging) but never sent to the client in production — a
