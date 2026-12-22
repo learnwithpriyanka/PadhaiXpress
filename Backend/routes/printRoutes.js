@@ -163,7 +163,21 @@ router.get('/orders', authenticate, async (req, res) => {
   else if (role !== 'admin') q = q.eq('user_id', req.user.id);
   const { data, error } = await q;
   if (error) return res.status(502).json({ error: migrationHint });
-  res.json({ orders: data || [], role });
+  let orders = data || [];
+  if (role === 'printer') {
+    // Printer must never see what the customer was charged (margin is
+    // private). Strip all pricing from the response server-side.
+    orders = orders.map((o) => {
+      const { total_amount, price_breakdown, ...rest } = o;
+      return {
+        ...rest,
+        items: Array.isArray(o.items)
+          ? o.items.map(({ printingCharge, bindingCharge, lineTotal, ...item }) => item)
+          : o.items,
+      };
+    });
+  }
+  res.json({ orders, role });
 });
 
 router.patch('/orders/:id/status', authenticate, async (req, res) => {

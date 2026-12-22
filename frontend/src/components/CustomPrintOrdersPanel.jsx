@@ -78,23 +78,23 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
           <div style={{ color: '#475569', fontSize: 14, marginTop: 6 }}>
             {o.delivery_name} · {o.phone} · {o.address}{o.city ? `, ${o.city}` : ''}{o.state ? `, ${o.state}` : ''} {o.pincode}
             {o.landmark ? ` (Landmark: ${o.landmark})` : ''}<br />
-            Total <b>{inr(o.total_amount)}</b> · {String(o.payment_method || '').toUpperCase()} · Payment: {o.payment_status || '—'}
+            {mode !== 'printer' && <>Total <b>{inr(o.total_amount)}</b> · {String(o.payment_method || '').toUpperCase()} · Payment: {o.payment_status || '—'}</>}
             {o.placed_at ? ` · ${new Date(o.placed_at).toLocaleString('en-IN')}` : ''}
           </div>
           <button onClick={() => setOpenId(openId === o.id ? null : o.id)}
             style={{ marginTop: 8, background: 'none', border: 'none', color: '#ea580c', fontWeight: 700, cursor: 'pointer', padding: 0 }}>
-            {openId === o.id ? 'Hide details' : 'View books & price breakdown'}
+            {openId === o.id ? 'Hide details' : (mode === 'printer' ? 'View books & download PDF' : 'View books & price breakdown')}
           </button>
           {openId === o.id && (
             <div style={{ marginTop: 8, fontSize: 14 }}>
               {(Array.isArray(o.items) ? o.items : []).map((it, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, padding: '6px 0', borderTop: '1px solid #fff7ed' }}>
                   <span>{it.fileName} — {it.pages} pages × {it.copies} copies, {it.colourMode === 'colour' ? 'Colour' : 'Black & White'}, {it.sideType}-sided, {it.bindingType} binding</span>
-                  <span>Print {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b>{' '}
+                  <span>{mode !== 'printer' && <>Print {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b>{' '}</>}
                     <button onClick={() => download(o, i)} style={{ color: '#ea580c', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}>Download PDF</button></span>
                 </div>
               ))}
-              {o.price_breakdown && <div style={{ color: '#475569' }}>
+              {mode !== 'printer' && o.price_breakdown && <div style={{ color: '#475569' }}>
                 Subtotal {inr(o.price_breakdown.subtotal)} · Processing {inr(o.price_breakdown.processingCharge)} ·
                 Delivery {inr(o.price_breakdown.deliveryCharge)} · Tax {inr(o.price_breakdown.tax)}</div>}
             </div>
