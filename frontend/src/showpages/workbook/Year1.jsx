@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import "./Year1.css";
 import { useNavigate } from "react-router-dom";
+import { GraduationCap, Calendar, BookOpen, ArrowRight, RotateCcw } from "lucide-react";
 
 function Year1() {
     const [year, setYear] = useState('');

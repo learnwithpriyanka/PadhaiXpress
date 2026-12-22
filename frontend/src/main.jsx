@@ -148,6 +148,7 @@ createRoot(document.getElementById('root')).render(
               <Route path="year1/thirdyearallsem" element={<Year year="Third" sem="All" placeholder="Search Third Year workbooks..." />} />
               <Route path="year1/fourthyearoddsem" element={<FourthYearOddSem />} />
               <Route path="year1/fourthyearevensem" element={<FourthYearEvenSem />} />
+              <Route path="year1/fourthyearallsem" element={<Year year="Fourth" sem="All" placeholder="Search Fourth Year workbooks..." />} />
             </Route>
             <Route path="/notes" element={
               <ProtectedRoute>
