@@ -136,10 +136,11 @@ async function priceItemsFromSupabase(supabase, items) {
 // { error }.
 async function loadCoupon(supabase, couponCode, subtotal) {
   const code = String(couponCode).trim();
+  // Case-insensitive: SAVE10, save10 and Save10 are the same coupon.
   const { data: coupon, error } = await supabase
     .from('coupons')
     .select('*')
-    .eq('code', code)
+    .ilike('code', code.replace(/[%_\\]/g, '\\$&'))
     .eq('is_active', true)
     .maybeSingle();
   if (error) {

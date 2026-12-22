@@ -129,7 +129,9 @@ function makeSupabaseFake() {
           filters.every(([col, val, kind]) =>
             kind === 'in'
               ? val.map(String).includes(String(row[col]))
-              : String(row[col]) === String(val)
+              : kind === 'ilike'
+                ? String(row[col]).toLowerCase() === String(val).replace(/\\(.)/g, '$1').toLowerCase()
+                : String(row[col]) === String(val)
           )
         );
       }
@@ -200,6 +202,10 @@ function makeSupabaseFake() {
         },
         eq(col, val) {
           filters.push([col, val, 'eq']);
+          return query;
+        },
+        ilike(col, val) {
+          filters.push([col, val, 'ilike']);
           return query;
         },
         in(col, vals) {

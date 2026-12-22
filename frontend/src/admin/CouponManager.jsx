@@ -105,6 +105,7 @@ function CouponManager() {
     setSuccess('');
     const couponData = {
       ...form,
+      code: form.code.trim().toUpperCase(),
       discount_value: form.discount_value ? Number(form.discount_value) : null,
       min_order_value: form.min_order_value ? Number(form.min_order_value) : null,
       max_uses: form.max_uses ? Number(form.max_uses) : null,

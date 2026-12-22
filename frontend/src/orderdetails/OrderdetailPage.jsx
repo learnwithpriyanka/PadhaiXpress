@@ -314,7 +314,7 @@ const OrderdetailPage = () => {
       const { data, error } = await supabase
         .from('coupons')
         .select('*')
-        .eq('code', couponCode.trim())
+        .ilike('code', couponCode.trim().replace(/[%_\\]/g, '\\$&'))
         .eq('is_active', true)
         .maybeSingle();
       if (error) {
