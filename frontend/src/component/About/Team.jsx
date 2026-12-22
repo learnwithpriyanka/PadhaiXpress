@@ -50,6 +50,16 @@ const teamMembers = [
   },
   
   {
+    name: "Gautam Kumar",
+    role: "Finance & Accounts Lead",
+    bio: "Manages accounts, payments, and financial records for PadhaiXpress.",
+    image: "media/image/Gautam.jpg",
+    links: {
+      linkedin: "https://www.linkedin.com/in/gautam-kumar24"
+    }
+  },
+  
+  {
     name: "Prachi Kumari",
     role: "Data Collector",
     bio: "Curates academic syllabi, workbook sets, and study resource data.",
