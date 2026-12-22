@@ -1,6 +1,6 @@
 {
   "name": "PadhaiXpress",
-  "short_name": "PXpress",
+  "short_name": "PadhaiXpress",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -15,7 +15,10 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  "theme_color": "#ea580c",
+  "background_color": "#fff7ed",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/",
+  "description": "KL University workbooks, notes and print PDFs \u2014 Vijayawada"
 }

@@ -58,6 +58,7 @@ import ShippingPolicy from './component/TermsOfService/ShippingPolicy.jsx';
 
 import { ToastProvider } from './components/ToastContext';
 import ScrollToTop from './components/ScrollToTop';
+import InstallPrompt from './components/InstallPrompt.jsx';
 import TermsandConditions from './component/TermsOfService/TermsAndConditions.jsx';
 import CancellationPolicy from './component/TermsOfService/CancellationPolicy.jsx';
 import DeliveryDashboard from './delivery/DeliveryDashBoard.jsx';
@@ -75,6 +76,7 @@ createRoot(document.getElementById('root')).render(
       <CartProvider>
         <BrowserRouter>
           <ScrollToTop />
+          <InstallPrompt />
           <SEOWrapper>
             <Navbar />
             <RealTimeNotifications />
@@ -221,3 +223,10 @@ createRoot(document.getElementById('root')).render(
     </ToastProvider>
   </AuthProvider>
 );
+
+// Register service worker (enables Install App on mobile).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
