@@ -74,69 +74,86 @@ function Year1() {
         }
     };
 
+    const years = [
+        { value: '1', label: '1st Year' },
+        { value: '2', label: '2nd Year' },
+        { value: '3', label: '3rd Year' },
+        { value: '4', label: '4th Year' },
+        { value: 'all', label: 'All Workbooks' },
+    ];
+    const semesters = [
+        { value: '1', label: 'Odd Sem', hint: '1st, 3rd, 5th, 7th' },
+        { value: '2', label: 'Even Sem', hint: '2nd, 4th, 6th, 8th' },
+        { value: 'all', label: 'All', hint: 'Both semesters' },
+    ];
+
     return (
         <div className="simple-year1">
             <div className="portal-card">
-                {/* Header Icon & Title */}
                 <div className="portal-card-header">
                     <div className="portal-icon-wrapper">
-                        <GraduationCap size={24} />
+                        <GraduationCap size={26} />
                     </div>
-                    <h2 className="portal-title">Select Year & Semester</h2>
-                    <p className="portal-subtitle">Choose your academic year and semester to continue.</p>
+                    <h2 className="portal-title">Select Year &amp; Semester</h2>
+                    <p className="portal-subtitle">Choose your academic year and semester to see your workbooks.</p>
                 </div>
 
-                {/* Form Inputs */}
                 <div className="portal-form-body">
                     <div className="portal-form-group">
-                        <label className="portal-label">
-                            <Calendar size={14} className="label-icon" />
-                            <span>Academic Year</span>
-                        </label>
-                        <div className="select-wrapper">
-                            <select
-                                className="portal-select"
-                                value={year}
-                                onChange={handleYearChange}
-                            >
-                                <option value="">Select Year</option>
-                                <option value="all">All Workbooks</option>
-                                <option value="1">1st Year</option>
-                                <option value="2">2nd Year</option>
-                                <option value="3">3rd Year</option>
-                                <option value="4">4th Year</option>
-                            </select>
+                        <span className="portal-label">
+                            <Calendar size={15} className="label-icon" />
+                            Academic Year
+                        </span>
+                        <div className="portal-options portal-options-year" role="radiogroup" aria-label="Academic Year">
+                            {years.map((y) => (
+                                <button
+                                    key={y.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={year === y.value}
+                                    className={`portal-option${year === y.value ? ' is-selected' : ''}`}
+                                    onClick={() => handleYearChange({ target: { value: y.value } })}
+                                >
+                                    {y.label}
+                                </button>
+                            ))}
                         </div>
                     </div>
 
                     <div className="portal-form-group">
-                        <label className="portal-label">
-                            <BookOpen size={14} className="label-icon" />
-                            <span>Semester</span>
-                        </label>
-                        <div className="select-wrapper">
-                            <select
-                                className="portal-select"
-                                value={semester}
-                                onChange={(e) => setSemester(e.target.value)}
-                            >
-                                <option value="">Select Semester</option>
-                                <option value="all">All</option>
-                                <option value="1">Odd Sem (1st, 3rd, 5th, 7th)</option>
-                                <option value="2">Even Sem (2nd, 4th, 6th, 8th)</option>
-                            </select>
+                        <span className="portal-label">
+                            <BookOpen size={15} className="label-icon" />
+                            Semester
+                        </span>
+                        <div className="portal-options portal-options-sem" role="radiogroup" aria-label="Semester">
+                            {semesters.map((sem) => (
+                                <button
+                                    key={sem.value}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={semester === sem.value}
+                                    disabled={year === 'all'}
+                                    className={`portal-option portal-option-sem${semester === sem.value ? ' is-selected' : ''}`}
+                                    onClick={() => setSemester(sem.value)}
+                                >
+                                    <span className="portal-option-label">{sem.label}</span>
+                                    <span className="portal-option-hint">{sem.hint}</span>
+                                </button>
+                            ))}
                         </div>
+                        {year === 'all' && (
+                            <p className="portal-note">All Workbooks selected — semester choose karne ki zaroorat nahi, seedha Next dabao.</p>
+                        )}
                     </div>
 
-                    {/* Equal-Width Buttons */}
                     <div className="portal-button-group">
-                        <button className="portal-btn-reset" onClick={handleReset}>
-                            <RotateCcw size={15} />
+                        <button type="button" className="portal-btn-reset" onClick={handleReset}>
+                            <RotateCcw size={16} />
                             <span>Reset</span>
                         </button>
-                        <button className="portal-btn-next" onClick={handleNext}>
+                        <button type="button" className="portal-btn-next" onClick={handleNext}>
                             <span>Next</span>
-                            <ArrowRight size={15} />
+                            <ArrowRight size={16} />
                         </button>
                     </div>
                 </div>
