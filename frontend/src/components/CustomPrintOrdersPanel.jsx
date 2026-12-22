@@ -62,6 +62,18 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
         </select>
         <button onClick={load} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 700 }}>Refresh</button>
       </div>
+      {mode === 'printer' && !loading && visible.length > 0 && (
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '12px 0' }}>
+          <div style={{ background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: 14, padding: '12px 18px' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#9a3412' }}>TOTAL PAYOUT ({visible.length} orders)</div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: '#ea580c' }}>{inr(visible.reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
+          </div>
+          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: '12px 18px' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>PRINTED / READY PAYOUT</div>
+            <div style={{ fontSize: 24, fontWeight: 900, color: '#16a34a' }}>{inr(visible.filter(o => ['printed','ready_for_dispatch'].includes(o.status)).reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
+          </div>
+        </div>
+      )}
       {loading && <p>Loading orders…</p>}
       {error && <p style={{ color: '#b91c1c', background: '#fef2f2', padding: 12, borderRadius: 10 }}>{error}</p>}
       {!loading && !error && visible.length === 0 && <p style={{ color: '#64748b' }}>{kindFilter === 'capstone_diary' ? 'Abhi koi Capstone Diary order nahi aaya.' : 'No custom print orders yet.'}</p>}
