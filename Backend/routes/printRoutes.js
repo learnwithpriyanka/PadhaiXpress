@@ -80,6 +80,7 @@ router.post('/orders', authenticate, async (req, res) => {
     return res.status(400).json({ error: 'Enter a valid 10-digit mobile number.' });
   if (!/^\d{6}$/.test(String(a.pincode).trim()))
     return res.status(400).json({ error: 'Enter a valid 6-digit PIN code.' });
+  const orderKind = req.body?.orderKind === 'capstone_diary' ? 'capstone_diary' : 'custom_print';
   const paymentMethod = req.body?.paymentMethod === 'online' ? 'online' : 'cod';
   const razorpay = paymentMethod === 'online' ? getRazorpay() : null;
   if (paymentMethod === 'online' && !razorpay)
@@ -97,9 +98,15 @@ router.post('/orders', authenticate, async (req, res) => {
     delivery_name: a.fullName, phone: a.phone, address: a.address,
     city: a.city, state: a.state, pincode: a.pincode, landmark: a.landmark || null,
     payment_method: paymentMethod, payment_status: paymentMethod === 'cod' ? 'cod_pending' : 'pending',
-    status: 'placed', total_amount: priced.total,
+    status: 'placed', total_amount: priced.total, order_kind: orderKind,
   };
-  const { data: order, error } = await supabase.from('custom_workbook_orders').insert(row).select().single();
+  let { data: order, error } = await supabase.from('custom_workbook_orders').insert(row).select().single();
+  if (error && /order_kind/.test(error.message || '')) {
+    // Migration 004 not run yet — place the order anyway, kind unrecorded.
+    const { order_kind, ...rowWithoutKind } = row;
+    ({ data: order, error } = await supabase.from('custom_workbook_orders').insert(rowWithoutKind).select().single());
+    if (!error && order) order = { ...order, order_kind: orderKind };
+  }
   if (error) { console.error('print order insert', error.message); return res.status(502).json({ error: migrationHint }); }
 
   if (paymentMethod === 'cod') return res.status(201).json({ order, priced });

@@ -16,7 +16,8 @@ const DEFAULTS = { bw_single_rate:1, bw_double_rate:0.8, colour_single_rate:5, c
 const inr = (n) => `₹${(Number(n)||0).toFixed(2)}`;
 let seq = 0;
 
-export default function ProjectPage() {
+export default function ProjectPage({ variant = 'project' }) {
+  const capstone = variant === 'capstone';
   const navigate = useNavigate();
   const [settings, setSettings] = useState(DEFAULTS);
   const [books, setBooks] = useState([]); // {id,file,name,size,pages,bindingType,colourMode,sideType,copies,error}
@@ -91,12 +92,12 @@ export default function ProjectPage() {
         items.push({ fileName: b.name, storagePath: path, pages: b.pages, copies: b.copies,
           bindingType: b.bindingType, colourMode: b.colourMode, sideType: b.sideType });
       }
-      const res = await createPrintOrder({ items, address, paymentMethod });
+      const res = await createPrintOrder({ items, address, paymentMethod, orderKind: capstone ? 'capstone_diary' : 'custom_print' });
       if (paymentMethod === 'cod') { setPlaced(res.order); setStep(4); return; }
       if (!(await loadRazorpay())) throw new Error('Payment window load nahi hua. COD choose karo ya dobara try karo.');
       const rzp = new window.Razorpay({
         key: res.razorpay.key_id, amount: res.razorpay.amount, currency: 'INR',
-        order_id: res.razorpay.order_id, name: 'PadhaiXpress', description: `Print order ${res.order.order_code}`,
+        order_id: res.razorpay.order_id, name: 'PadhaiXpress', description: `${capstone ? 'Capstone Diary' : 'Print'} order ${res.order.order_code}`,
         prefill: { name: address.fullName, contact: address.phone },
         handler: async (resp) => {
           try { const v = await verifyPrintPayment(res.order.id, resp); setPlaced(v.order); setStep(4); }
@@ -124,8 +125,10 @@ export default function ProjectPage() {
     <main className="pp-wrap">
       <header className="pp-head">
         <Printer size={30} color="#ea580c" />
-        <div><h1>Print Your Project</h1>
-        <p>Apni PDF upload karo — project, notes, assignment ya book. Binding + printing choose karo, hum print karke deliver karenge.</p></div>
+        <div><h1>{capstone ? 'Capstone Diary' : 'Print Your Project'}</h1>
+        <p>{capstone
+          ? 'Apni capstone diary ki PDF upload karo, binding select karo — price turant calculate hoga. Phir address bharo aur payment karo, hum print + bind karke deliver karenge.'
+          : 'Apni PDF upload karo — project, notes, assignment ya book. Binding + printing choose karo, hum print karke deliver karenge.'}</p></div>
       </header>
       <ol className="pp-steps">{['PDF & Options','Address','Review & Pay'].map((s,i)=>(
         <li key={s} className={step===i+1?'active':''}>{i+1}. {s}</li>))}</ol>
@@ -135,7 +138,7 @@ export default function ProjectPage() {
         <div className="pp-card pp-drop" onClick={() => fileRef.current?.click()}
           onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); addFiles(e.dataTransfer.files);}}>
           <Upload size={34} color="#ea580c" />
-          <b>PDF upload karo</b><span>Click karo ya file yahan drag karo · multiple PDFs chalenge · max 50MB each</span>
+          <b>{capstone ? 'Capstone diary ki PDF upload karo' : 'PDF upload karo'}</b><span>Click karo ya file yahan drag karo · multiple PDFs chalenge · max 50MB each</span>
           <input ref={fileRef} type="file" accept="application/pdf" multiple hidden onChange={e=>{addFiles(e.target.files); e.target.value='';}} />
         </div>
         {priced.lines.map(b => (

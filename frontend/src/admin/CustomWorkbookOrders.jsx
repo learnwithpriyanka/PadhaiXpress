@@ -12,7 +12,7 @@ const FIELDS = [
   ['processing_charge','Processing charge ₹'],['delivery_charge','Delivery charge ₹'],
   ['free_delivery_threshold','Free delivery above ₹'],['tax_rate_percent','Tax %'],
 ];
-export default function CustomWorkbookOrders() {
+export default function CustomWorkbookOrders({ kind = 'all' }) {
   const [settings, setSettings] = useState(null); const [msg, setMsg] = useState('');
   useEffect(() => { getPrintSettings().then(r => setSettings(r.settings)).catch(e => setMsg(e.message)); }, []);
   const save = async () => {
@@ -40,7 +40,7 @@ export default function CustomWorkbookOrders() {
         </> : <p>Loading settings…</p>}
         {msg && <p style={{ color: msg.includes('✓') ? '#16a34a' : '#b91c1c' }}>{msg}</p>}
       </section>
-      <CustomPrintOrdersPanel mode="admin" />
+      <CustomPrintOrdersPanel mode="admin" defaultKind={kind} />
     </div>
   );
 }

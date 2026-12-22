@@ -124,6 +124,11 @@ createRoot(document.getElementById('root')).render(
                 <CustomWorkbookOrders />
               </PrivateRoute>
             } />
+            <Route path='/admin-dashboard/capstone-diary' element={
+              <PrivateRoute allowedRoles={['admin', 'printer','delivery']}>
+                <CustomWorkbookOrders kind="capstone_diary" />
+              </PrivateRoute>
+            } />
 
             <Route path='/admin-dashboard/notes-manager' element={
               <PrivateRoute allowedRoles={['admin']}>
@@ -181,6 +186,7 @@ createRoot(document.getElementById('root')).render(
                 }></Route> 
             <Route path="/recycle" element={<RecycleaPage />}></Route>
             <Route path="/project" element={<ProtectedRoute><ProjectPage /></ProtectedRoute>}></Route>
+            <Route path="/capstone-diary" element={<ProtectedRoute><ProjectPage variant="capstone" /></ProtectedRoute>}></Route>
 
 
             <Route path='/forgot-password' element={<ForgotPassword />} />

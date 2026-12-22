@@ -17,11 +17,13 @@ const NEXT = {
   delivery: ['assigned_to_delivery','picked_up','out_for_delivery','delivered','delivery_failed'],
 };
 const inr = (n) => `₹${(Number(n)||0).toFixed(2)}`;
+export const ORDER_KIND_LABELS = { capstone_diary: 'Capstone Diary', custom_print: 'Custom Print' };
+export const orderKindLabel = (o) => ORDER_KIND_LABELS[o?.order_kind] || 'Custom Print';
 
-export default function CustomPrintOrdersPanel({ mode = 'admin' }) {
+export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = 'all' }) {
   const [orders, setOrders] = useState([]); const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true); const [error, setError] = useState('');
-  const [search, setSearch] = useState(''); const [filter, setFilter] = useState('all');
+  const [search, setSearch] = useState(''); const [filter, setFilter] = useState('all'); const [kindFilter, setKindFilter] = useState(defaultKind);
   const [openId, setOpenId] = useState(null); const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -39,12 +41,13 @@ export default function CustomPrintOrdersPanel({ mode = 'admin' }) {
     catch (e) { alert(e.message); }
   };
   const visible = orders.filter(o =>
+    (kindFilter === 'all' || (o.order_kind || 'custom_print') === kindFilter) &&
     (filter === 'all' || o.status === filter) &&
     (!search || JSON.stringify(o).toLowerCase().includes(search.toLowerCase())));
 
   return (
     <section style={{ margin: '24px auto', maxWidth: 1100, padding: '0 12px' }}>
-      <h2 style={{ color: '#9a3412' }}>📚 Custom Workbook — Print Your Project Orders</h2>
+      <h2 style={{ color: '#9a3412' }}>{defaultKind === 'capstone_diary' ? '📓 Capstone Diary Orders' : '📚 Custom Workbook — Print Orders'}</h2>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…"
           style={{ flex: '1 1 220px', padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }} />
@@ -52,15 +55,23 @@ export default function CustomPrintOrdersPanel({ mode = 'admin' }) {
           <option value="all">All statuses</option>
           {NEXT.admin.map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
         </select>
+        <select value={kindFilter} onChange={e => setKindFilter(e.target.value)} style={{ padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }}>
+          <option value="all">All order types</option>
+          <option value="capstone_diary">Capstone Diary</option>
+          <option value="custom_print">Custom Print</option>
+        </select>
         <button onClick={load} style={{ padding: '10px 16px', borderRadius: 10, border: 'none', background: '#ea580c', color: '#fff', fontWeight: 700 }}>Refresh</button>
       </div>
       {loading && <p>Loading orders…</p>}
       {error && <p style={{ color: '#b91c1c', background: '#fef2f2', padding: 12, borderRadius: 10 }}>{error}</p>}
-      {!loading && !error && visible.length === 0 && <p style={{ color: '#64748b' }}>No custom print orders yet.</p>}
+      {!loading && !error && visible.length === 0 && <p style={{ color: '#64748b' }}>{kindFilter === 'capstone_diary' ? 'Abhi koi Capstone Diary order nahi aaya.' : 'No custom print orders yet.'}</p>}
       {visible.map(o => (
         <article key={o.id} style={{ background: '#fff', border: '1px solid #ffedd5', borderRadius: 14, padding: 14, marginBottom: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <b>{o.order_code || `#${o.id}`}</b>
+            <span><b>{o.order_code || `#${o.id}`}</b>{' '}
+              <span style={{ background: o.order_kind === 'capstone_diary' ? '#ea580c' : '#e0e7ff',
+                color: o.order_kind === 'capstone_diary' ? '#fff' : '#3730a3',
+                padding: '2px 10px', borderRadius: 999, fontWeight: 700, fontSize: 12 }}>{orderKindLabel(o)}</span></span>
             <span style={{ background: '#fff7ed', color: '#9a3412', padding: '2px 10px', borderRadius: 999, fontWeight: 700, fontSize: 13 }}>
               {PRINT_STATUS_LABELS[o.status] || o.status}</span>
           </div>

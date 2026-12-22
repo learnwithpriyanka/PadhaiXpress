@@ -5,7 +5,7 @@ import {
   Sparkles, 
   BookOpen, 
   Printer, 
-  RefreshCw, 
+  NotebookPen, 
   FileText, 
   ArrowRight 
 } from 'lucide-react';
@@ -21,7 +21,7 @@ function Hero() {
         </div>
         <h2 className="services-main-heading">Everything You Need in One Place</h2>
         <p className="services-sub-description">
-          Access official course workbooks, order custom PDF prints, recycle old books responsibly, and download verified study notes—all from one platform.
+          Access official course workbooks, order custom PDF prints, print your capstone diary, and download verified study notes—all from one platform.
         </p>
       </div>
 
@@ -75,19 +75,19 @@ function Hero() {
           </div>
         </Link>
 
-        {/* Card 3: Recycle */}
-        <Link to="/recycle" className="service-card-item">
+        {/* Card 3: Capstone Diary */}
+        <Link to="/capstone-diary" className="service-card-item">
           <div className="card-image-box">
-            <img src="media/image/recycle.jpg" alt="Recycle Books" className="service-img" />
+            <img src="media/image/note.png" alt="Capstone Diary" className="service-img" />
           </div>
 
           <div className="card-content-body">
             <div className="card-icon-badge">
-              <RefreshCw size={24} />
+              <NotebookPen size={24} />
             </div>
             <div className="card-info-stack">
-              <h3 className="service-title">Recycle</h3>
-              <p className="service-desc">Recycle old books & earn rewards responsibly.</p>
+              <h3 className="service-title">Capstone Diary</h3>
+              <p className="service-desc">Capstone diary printing &amp; binding for KL University students.</p>
             </div>
           </div>
 

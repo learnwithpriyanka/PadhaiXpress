@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
-import { PRINT_STATUS_LABELS } from '../components/CustomPrintOrdersPanel';
+import { PRINT_STATUS_LABELS, orderKindLabel } from '../components/CustomPrintOrdersPanel';
 
 const inr = (n) => `₹${(Number(n)||0).toFixed(2)}`;
 export default function CustomWorkbookOrderDetails() {
@@ -16,7 +16,7 @@ export default function CustomWorkbookOrderDetails() {
   return (
     <main style={{ maxWidth: 760, margin: '0 auto', padding: '24px 14px 60px' }}>
       <Link to="/orders" style={{ color: '#ea580c', fontWeight: 700 }}>← Mere Orders</Link>
-      <h1 style={{ color: '#9a3412' }}>📚 Print Order {order.order_code || `#${order.id}`}</h1>
+      <h1 style={{ color: '#9a3412' }}>📚 {orderKindLabel(order)} Order {order.order_code || `#${order.id}`}</h1>
       <p><b>Status:</b> {PRINT_STATUS_LABELS[order.status] || order.status} ·
          <b> Payment:</b> {String(order.payment_method||'').toUpperCase()} ({order.payment_status || '—'}) ·
          <b> Total:</b> {inr(order.total_amount)}</p>
