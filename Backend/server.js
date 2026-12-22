@@ -142,7 +142,12 @@ app.get("/api/health", (req, res) => {
 // Node.js deployment: website + API on padhaixpress.in). When the
 // frontend build is absent (backend-only run), / stays a plain
 // health response so the deployment is still verifiable.
-const frontendDist = path.join(__dirname, "..", "frontend", "dist");
+// Hostinger publishes only the Backend root directory, so the deploy
+// build writes the frontend into Backend/public; ../frontend/dist is
+// the local-dev fallback.
+const frontendDist = fs.existsSync(path.join(__dirname, "public", "index.html"))
+  ? path.join(__dirname, "public")
+  : path.join(__dirname, "..", "frontend", "dist");
 const frontendIndex = path.join(frontendDist, "index.html");
 const hasFrontend = fs.existsSync(frontendIndex);
 if (hasFrontend) {
