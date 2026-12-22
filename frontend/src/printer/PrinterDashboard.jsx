@@ -595,6 +595,7 @@ const PrinterDashboard = () => {
       </div>
 
       <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="printer" /></div>
+      <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="capstone_diary" /></div>
       {/* Consolidated Print List Section */}
       <div style={{marginBottom: '40px'}}>
         <h2 style={styles.sectionHeader}>📑 Consolidated Print List</h2>

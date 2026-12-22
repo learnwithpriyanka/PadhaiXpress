@@ -1067,6 +1067,7 @@ const DeliveryDashboard = () => {
       </div>
 
       <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="delivery" /></div>
+      <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="delivery" defaultKind="capstone_diary" /></div>
       {filteredOrders.length === 0 ? (
         <div style={styles.emptyState}>
           <div style={{fontSize: '4rem', marginBottom: '16px'}}>
