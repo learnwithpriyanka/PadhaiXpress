@@ -1,10 +1,10 @@
 require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const cookieParser = require("cookie-parser");
-const path = require("path");
-const fs = require("fs");
 const cors = require("cors");
 
 // Import routes
@@ -23,7 +23,56 @@ const app = express();
 app.set("trust proxy", 1);
 
 // Security headers (CSP, HSTS, X-Content-Type-Options, etc.).
-app.use(helmet());
+// The CSP is tuned for the frontend this same app serves (see the
+// static block near the bottom): the page loads Bootstrap and Font
+// Awesome from CDNs, Inter from Google Fonts, talks to Supabase
+// directly from the browser, and opens Razorpay Checkout. Helmet's
+// default CSP (script-src/connect-src 'self' only) would block all
+// of those and break the site and checkout, so each external origin
+// the frontend actually uses is listed explicitly — nothing wider.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: [
+        "'self'",
+        "https://cdn.jsdelivr.net",
+        "https://checkout.razorpay.com",
+      ],
+      styleSrc: [
+        "'self'",
+        "'unsafe-inline'",
+        "https://cdn.jsdelivr.net",
+        "https://cdnjs.cloudflare.com",
+        "https://fonts.googleapis.com",
+      ],
+      fontSrc: [
+        "'self'",
+        "data:",
+        "https://cdnjs.cloudflare.com",
+        "https://fonts.gstatic.com",
+      ],
+      imgSrc: ["'self'", "data:", "blob:", "https:"],
+      connectSrc: [
+        "'self'",
+        "https://*.supabase.co",
+        "wss://*.supabase.co",
+        "https://checkout.razorpay.com",
+        "https://api.razorpay.com",
+        "https://lumberjack.razorpay.com",
+      ],
+      frameSrc: [
+        "https://checkout.razorpay.com",
+        "https://api.razorpay.com",
+      ],
+      workerSrc: ["'self'", "blob:"],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'self'"],
+    },
+  },
+}));
 
 // Rate limiting. The general limiter covers every /api/ route; the
 // stricter one covers only the two payment endpoints a browser can
