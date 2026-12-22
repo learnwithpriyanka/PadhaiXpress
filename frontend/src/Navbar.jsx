@@ -138,25 +138,22 @@ function Navbar() {
     <>
     <nav className="navbar-modern">
       <div className="navbar-container">
-        <Link className="navbar-brand-modern" to="/" state={{ color: "black" }}>
-          <div className='px' style={{ display: 'flex', color: 'black', fontSize: '30px', fontWeight: 'bold', marginLeft: '-50px' }}>
-            <div className='px4' style={{ width: "70px", height: "20px", borderColor: "black", borderRadius: "50%" }}>
-              <h3 style={{ backgroundColor: "green", padding: "10px", marginRight: "15px", borderRadius: "50%", fontWeight: "800", color: 'white' }}>PX</h3>
-            </div>
-            <div>
-              <h3 className='px2 ' style={{ marginTop: "10px", color: 'black' }}>PadhaiXpress</h3>
-            </div>
-          </div>
+        <Link className="navbar-brand-modern" to="/">
+          <span className="px-logo-badge"><span className="px-logo-text">PX</span></span>
+          <span className="brand-text-box">
+            <span className="brand-title">PadhaiXpress</span>
+            <span className="brand-subtitle">Study Materials</span>
+          </span>
         </Link>
         <button
-          className="navbar-toggle-modern"
+          className={`navbar-toggle-modern${mobileMenuOpen ? ' active' : ''}`}
           type="button"
           aria-label="Toggle navigation"
           onClick={handleMobileMenuToggle}
         >
-          <span className="navbar-toggle-icon" />
+          <span className="navbar-toggle-bar top-bar" /><span className="navbar-toggle-bar middle-bar" /><span className="navbar-toggle-bar bottom-bar" />
         </button>
-        <div className={`navbar-links-modern${mobileMenuOpen ? ' open' : ''}`}>
+        <div className="navbar-links-modern desktop-only">
           <ul className="navbar-list-modern">
             <li className="nav-item ">
               <Link className="nav-link active" to="/" style={{ color: 'black' }}>

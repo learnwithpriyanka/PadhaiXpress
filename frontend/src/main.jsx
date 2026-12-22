@@ -134,7 +134,7 @@ createRoot(document.getElementById('root')).render(
             } />
 
             {/* navigation route */}
-            <Route path="/workbook" element={<WorkbookPage />}>
+            <Route path="/workbook" element={<ProtectedRoute><WorkbookPage /></ProtectedRoute>}>
               <Route index element={<Year1 />} />
               <Route path="all-workbooks" element={<Year year="All" sem="All" placeholder="Search all workbooks..." />} />
               <Route path="year1/firstyearoddsem" element={<FirstYearOddSem />} />

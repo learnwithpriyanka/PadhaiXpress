@@ -665,3 +665,26 @@
     max-width: 360px;
   }
 }
+/* Brand spacing + small-screen header fit */
+.navbar-brand-modern {
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .navbar-container {
+    padding: 0.6rem 1rem;
+  }
+  .brand-title {
+    font-size: 1.15rem;
+    white-space: nowrap;
+  }
+  .brand-subtitle {
+    display: none;
+  }
+  .px-logo-badge {
+    width: 36px;
+    height: 36px;
+    flex: none;
+  }
+}
