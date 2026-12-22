@@ -8,6 +8,13 @@ const DEFAULT_PRINT_SETTINGS = {
   binding_tape: 30, binding_spiral: 40, binding_book: 60, binding_none: 0,
   processing_charge: 8, delivery_charge: 40,
   free_delivery_threshold: 500, tax_rate_percent: 4,
+  // Printer payout rates — what WE pay the printer (admin-editable,
+  // below customer rates; the difference is margin). Never sent to
+  // customers; printer sees only their own payout, not customer price.
+  printer_bw_single_rate: 0.7, printer_bw_double_rate: 0.5,
+  printer_colour_single_rate: 3.5, printer_colour_double_rate: 2.8,
+  printer_binding_tape: 20, printer_binding_spiral: 28,
+  printer_binding_book: 42, printer_binding_none: 0,
 };
 const BINDINGS = ['tape', 'spiral', 'book', 'none'];
 const COLOUR_MODES = ['bw', 'colour'];
@@ -54,4 +61,17 @@ function pricePrintOrder(items, settings = DEFAULT_PRINT_SETTINGS) {
   const total = round2(subtotal + processing + delivery + tax);
   return { items: lines, subtotal, processingCharge: processing, deliveryCharge: delivery, tax, total };
 }
-module.exports = { DEFAULT_PRINT_SETTINGS, BINDINGS, COLOUR_MODES, SIDES, normalizePrintItems, pricePrintOrder, round2 };
+// Per-order printer payout from stored items + printer rates.
+// Returns total and per-item payout aligned with items order.
+function computePrinterPayout(items, settings = DEFAULT_PRINT_SETTINGS) {
+  const s = { ...DEFAULT_PRINT_SETTINGS, ...(settings || {}) };
+  const list = Array.isArray(items) ? items : [];
+  const perItem = list.map((it) => {
+    const pages = Number(it?.pages) || 0, copies = Number(it?.copies) || 1;
+    const rate = Number(s[`printer_${it?.colourMode}_${it?.sideType}_rate`]) || 0;
+    const binding = Number(s[`printer_binding_${it?.bindingType}`]) || 0;
+    return round2(pages * copies * rate + binding * copies);
+  });
+  return { total: round2(perItem.reduce((a, b) => a + b, 0)), perItem };
+}
+module.exports = { DEFAULT_PRINT_SETTINGS, BINDINGS, COLOUR_MODES, SIDES, normalizePrintItems, pricePrintOrder, computePrinterPayout, round2 };

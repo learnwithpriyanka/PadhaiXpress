@@ -79,6 +79,8 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
             {o.delivery_name} · {o.phone} · {o.address}{o.city ? `, ${o.city}` : ''}{o.state ? `, ${o.state}` : ''} {o.pincode}
             {o.landmark ? ` (Landmark: ${o.landmark})` : ''}<br />
             {mode !== 'printer' && <>Total <b>{inr(o.total_amount)}</b> · {String(o.payment_method || '').toUpperCase()} · Payment: {o.payment_status || '—'}</>}
+            {mode === 'printer' && o.printerPayout != null && <>Your payout: <b style={{ color: '#16a34a' }}>{inr(o.printerPayout)}</b></>}
+            {mode === 'admin' && o.printerPayout != null && <><br />Printer payout: <b>{inr(o.printerPayout)}</b> · Margin: <b style={{ color: '#16a34a' }}>{inr(o.margin)}</b></>}
             {o.placed_at ? ` · ${new Date(o.placed_at).toLocaleString('en-IN')}` : ''}
           </div>
           <button onClick={() => setOpenId(openId === o.id ? null : o.id)}
@@ -91,6 +93,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, padding: '6px 0', borderTop: '1px solid #fff7ed' }}>
                   <span>{it.fileName} — {it.pages} pages × {it.copies} copies, {it.colourMode === 'colour' ? 'Colour' : 'Black & White'}, {it.sideType}-sided, {it.bindingType} binding</span>
                   <span>{mode !== 'printer' && <>Print {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b>{' '}</>}
+                    {it.printerPayout != null && <>{mode === 'printer' ? 'Your payout' : 'Printer payout'}: <b style={{ color: '#16a34a' }}>{inr(it.printerPayout)}</b>{' '}</>}
                     <button onClick={() => download(o, i)} style={{ color: '#ea580c', fontWeight: 700, background: 'none', border: 'none', cursor: 'pointer' }}>Download PDF</button></span>
                 </div>
               ))}

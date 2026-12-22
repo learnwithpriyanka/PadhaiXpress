@@ -12,11 +12,17 @@ const FIELDS = [
   ['processing_charge','Processing charge ₹'],['delivery_charge','Delivery charge ₹'],
   ['free_delivery_threshold','Free delivery above ₹'],['tax_rate_percent','Tax %'],
 ];
+const PRINTER_FIELDS = [
+  ['printer_bw_single_rate','Printer B&W single ₹/page'],['printer_bw_double_rate','Printer B&W double ₹/page'],
+  ['printer_colour_single_rate','Printer Colour single ₹/page'],['printer_colour_double_rate','Printer Colour double ₹/page'],
+  ['printer_binding_tape','Printer Tape binding ₹'],['printer_binding_spiral','Printer Spiral binding ₹'],
+  ['printer_binding_book','Printer Book binding ₹'],['printer_binding_none','Printer No binding ₹'],
+];
 export default function CustomWorkbookOrders({ kind = 'all' }) {
   const [settings, setSettings] = useState(null); const [msg, setMsg] = useState('');
   useEffect(() => { getPrintSettings().then(r => setSettings(r.settings)).catch(e => setMsg(e.message)); }, []);
   const save = async () => {
-    try { const r = await updatePrintSettings(settings); setSettings(r.settings); setMsg('Pricing saved ✓'); }
+    try { const r = await updatePrintSettings(settings); setSettings(r.settings); setMsg(r.warning || 'Pricing saved ✓'); }
     catch (e) { setMsg(e.message); }
   };
   return (
@@ -32,6 +38,18 @@ export default function CustomWorkbookOrders({ kind = 'all' }) {
                 <input type="number" step="0.1" min="0" value={settings[k] ?? ''}
                   onChange={e => setSettings({ ...settings, [k]: e.target.value })}
                   style={{ padding: 10, borderRadius: 10, border: '1px solid #fed7aa' }} />
+              </label>
+            ))}
+          </div>
+          <h3 style={{ color: '#9a3412', marginTop: 22 }}>🧾 Printer Payout Rates</h3>
+          <p style={{ color: '#64748b' }}>Printer ko per order kitna dena hai — in rates se payout calculate hota hai. Customer price printer ko nahi dikhta, sirf uska payout dikhta hai.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 12 }}>
+            {PRINTER_FIELDS.map(([k, label]) => (
+              <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontWeight: 700, fontSize: 13 }}>
+                {label}
+                <input type="number" step="0.1" min="0" value={settings[k] ?? ''}
+                  onChange={e => setSettings({ ...settings, [k]: e.target.value })}
+                  style={{ padding: 10, borderRadius: 10, border: '1px solid #bbf7d0' }} />
               </label>
             ))}
           </div>

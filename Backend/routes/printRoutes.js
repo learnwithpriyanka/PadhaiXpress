@@ -4,7 +4,7 @@ const Razorpay = require('razorpay');
 const router = express.Router();
 const authenticate = require('../middlewares/authenticate');
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
-const { DEFAULT_PRINT_SETTINGS, normalizePrintItems, pricePrintOrder } = require('../utils/printPricing');
+const { DEFAULT_PRINT_SETTINGS, normalizePrintItems, pricePrintOrder, computePrinterPayout, round2 } = require('../utils/printPricing');
 
 // Print Your Project / Custom Workbook — fully separate from Lab Workbook.
 // Server recalculates every price from print_settings; PDFs live in the
@@ -36,11 +36,23 @@ async function loadSettings(supabase) {
 }
 const migrationHint = 'Print feature setup incomplete: admin must run Backend/supabase/migrations/003_print_your_project.sql in Supabase SQL Editor.';
 
+const stripPrinterRates = (settings) =>
+  Object.fromEntries(Object.entries(settings).filter(([k]) => !k.startsWith('printer_')));
+
 router.get('/settings', async (req, res) => {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return res.json({ settings: DEFAULT_PRINT_SETTINGS, configured: false });
+  if (!supabase) return res.json({ settings: stripPrinterRates(DEFAULT_PRINT_SETTINGS), configured: false });
   const { settings, configured } = await loadSettings(supabase);
-  res.json({ settings, configured });
+  // Printer payout rates are margin-private: only an admin token sees them.
+  let isAdmin = false;
+  const token = req.headers.authorization?.split(' ')[1];
+  if (token) {
+    try {
+      const { data } = await supabase.auth.getUser(token);
+      if (data?.user) isAdmin = (await getRole(supabase, data.user.id)) === 'admin';
+    } catch { /* public settings still served */ }
+  }
+  res.json({ settings: isAdmin ? settings : stripPrinterRates(settings), configured });
 });
 
 router.put('/settings', authenticate, async (req, res) => {
@@ -56,9 +68,18 @@ router.put('/settings', authenticate, async (req, res) => {
       patch[k] = v;
     }
   }
-  const { data, error } = await supabase.from('print_settings').upsert(patch).select().single();
+  let { data, error } = await supabase.from('print_settings').upsert(patch).select().single();
+  if (error && /printer_/.test(error.message || '')) {
+    // Migration 005 not run yet — save customer prices, warn about payout rates.
+    const { printer_bw_single_rate, printer_bw_double_rate, printer_colour_single_rate,
+      printer_colour_double_rate, printer_binding_tape, printer_binding_spiral,
+      printer_binding_book, printer_binding_none, ...patchWithoutPrinter } = patch;
+    ({ data, error } = await supabase.from('print_settings').upsert(patchWithoutPrinter).select().single());
+    if (!error) return res.json({ settings: { ...DEFAULT_PRINT_SETTINGS, ...data },
+      warning: 'Customer prices saved. Printer payout rates need migration 005_printer_payout.sql run in Supabase.' });
+  }
   if (error) return res.status(502).json({ error: migrationHint });
-  res.json({ settings: data });
+  res.json({ settings: { ...DEFAULT_PRINT_SETTINGS, ...data } });
 });
 
 // Create order. Body: { items:[{fileName,storagePath,pages,copies,bindingType,colourMode,sideType}],
@@ -164,16 +185,29 @@ router.get('/orders', authenticate, async (req, res) => {
   const { data, error } = await q;
   if (error) return res.status(502).json({ error: migrationHint });
   let orders = data || [];
-  if (role === 'printer') {
-    // Printer must never see what the customer was charged (margin is
-    // private). Strip all pricing from the response server-side.
+  if (role === 'admin' || role === 'printer') {
+    const { settings } = await loadSettings(supabase);
     orders = orders.map((o) => {
+      const payout = computePrinterPayout(o.items, settings);
+      const items = Array.isArray(o.items)
+        ? o.items.map((it, i) => ({ ...it, printerPayout: payout.perItem[i] ?? 0 }))
+        : o.items;
+      if (role === 'admin') {
+        // Margin = customer printing+binding subtotal minus printer payout
+        // (processing/delivery/tax excluded — they are not print margin).
+        const subtotal = Number(o.price_breakdown?.subtotal) ||
+          (Array.isArray(o.items) ? o.items.reduce((a, it) => a + (Number(it.lineTotal) || 0), 0) : 0);
+        return { ...o, items, printerPayout: payout.total, margin: round2(subtotal - payout.total) };
+      }
+      // Printer must never see what the customer was charged (margin is
+      // private). Strip all customer pricing; keep only their own payout.
       const { total_amount, price_breakdown, ...rest } = o;
       return {
         ...rest,
-        items: Array.isArray(o.items)
-          ? o.items.map(({ printingCharge, bindingCharge, lineTotal, ...item }) => item)
-          : o.items,
+        printerPayout: payout.total,
+        items: Array.isArray(items)
+          ? items.map(({ printingCharge, bindingCharge, lineTotal, ratePerPage, ...item }) => item)
+          : items,
       };
     });
   }
@@ -200,6 +234,12 @@ router.patch('/orders/:id/status', authenticate, async (req, res) => {
   if (status === 'delivered' && order.payment_method === 'cod') patch.payment_status = 'paid';
   const { data, error } = await supabase.from('custom_workbook_orders').update(patch).eq('id', order.id).select().single();
   if (error) return res.status(502).json({ error: migrationHint });
+  if (role === 'printer' && data) {
+    const { total_amount, price_breakdown, ...rest } = data;
+    return res.json({ order: { ...rest, items: Array.isArray(data.items)
+      ? data.items.map(({ printingCharge, bindingCharge, lineTotal, ratePerPage, ...item }) => item)
+      : data.items } });
+  }
   res.json({ order: data });
 });
 
