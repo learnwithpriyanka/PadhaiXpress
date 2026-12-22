@@ -1,5 +1,6 @@
 // frontend/src/printer/PrinterDashboard.jsx
 import React, { useEffect, useState, useMemo } from 'react';
+import CustomPrintOrdersPanel from '../components/CustomPrintOrdersPanel';
 import { supabase } from '../supabaseClient';
 import './PrinterDashboard.css';
 import { Link } from 'react-router-dom';
@@ -569,8 +570,7 @@ const PrinterDashboard = () => {
       <div style={styles.header}>🖨️ Printer Dashboard</div>
       
       <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-        <Link 
-          to="/admin-dashboard/custom-workbooks" 
+        <a href="#custom-workbook-orders" 
           style={{
             display: 'inline-block',
             padding: '10px 20px',
@@ -584,8 +584,8 @@ const PrinterDashboard = () => {
             marginRight: '10px'
           }}
         >
-          View Custom Workbook Orders
-        </Link>
+          Custom Workbook Orders (neeche)
+        </a>
         <Link to="/printed-orders/odd" style={{ ...styles.exportBtn, marginRight: '10px', textDecoration: 'none', display: 'inline-block', marginBottom: 0 }}>
           View Printed Orders (Odd Sem)
         </Link>
@@ -594,6 +594,7 @@ const PrinterDashboard = () => {
         </Link>
       </div>
 
+      <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="printer" /></div>
       {/* Consolidated Print List Section */}
       <div style={{marginBottom: '40px'}}>
         <h2 style={styles.sectionHeader}>📑 Consolidated Print List</h2>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import CustomPrintOrdersPanel from '../components/CustomPrintOrdersPanel';
 import { supabase } from "../supabaseClient";
 import { Link } from "react-router-dom";
 
@@ -1047,7 +1048,7 @@ const DeliveryDashboard = () => {
 
       <div style={{ textAlign: 'center', marginBottom: '20px' }}>
         <button 
-          onClick={() => window.open('/admin-dashboard/custom-workbooks', '_blank')}
+          onClick={() => document.getElementById('custom-workbook-orders')?.scrollIntoView({behavior:'smooth'})}
           style={{
             display: 'inline-block',
             padding: '10px 16px',
@@ -1061,10 +1062,11 @@ const DeliveryDashboard = () => {
             cursor: 'pointer'
           }}
         >
-          View Custom Workbook Orders (New Tab)
+          Custom Workbook Orders (neeche)
         </button>
       </div>
 
+      <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="delivery" /></div>
       {filteredOrders.length === 0 ? (
         <div style={styles.emptyState}>
           <div style={{fontSize: '4rem', marginBottom: '16px'}}>

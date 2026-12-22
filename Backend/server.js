@@ -172,6 +172,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/waste-collection", wasteCollectionRoutes);
+app.use("/api/print", require("./routes/printRoutes"));
 
 // SPA fallback: non-API GET routes return the React app so client
 // routing works on refresh/deep links. API misses stay JSON 404s.

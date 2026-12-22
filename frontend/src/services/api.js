@@ -65,3 +65,14 @@ export function verifyPayment(payload) {
     body: payload,
   });
 }
+
+// ---- Print Your Project (Custom Workbook; separate from Lab Workbook) ----
+export const getPrintSettings = () => api('/api/print/settings');
+export const updatePrintSettings = (settings) => api('/api/print/settings', { method: 'PUT', body: settings });
+export const createPrintOrder = (payload) => api('/api/print/orders', { method: 'POST', body: payload });
+export const verifyPrintPayment = (orderId, payload) => api(`/api/print/orders/${orderId}/verify`, { method: 'POST', body: payload });
+export const listPrintOrders = () => api('/api/print/orders');
+export const setPrintOrderStatus = (orderId, status) => api(`/api/print/orders/${orderId}/status`, { method: 'PATCH', body: { status } });
+export const assignPrintOrder = (orderId, patch) => api(`/api/print/orders/${orderId}/assign`, { method: 'POST', body: patch });
+export const listPrintStaff = () => api('/api/print/staff');
+export const getPrintFileUrl = (orderId, index) => api(`/api/print/orders/${orderId}/files/${index}`);

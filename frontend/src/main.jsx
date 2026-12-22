@@ -17,6 +17,7 @@ import NotesPage from './showpages/notes/NotesPage.jsx';
 import WorkbookPage from './showpages/workbook/WorkbookPage.jsx';
 import RecycleaPage from './showpages/recycle/RecyclePage.jsx';
 import ProjectPage from './showpages/project/ProjectPage.jsx';
+import CustomWorkbookOrderDetails from './orderdetails/CustomWorkbookOrderDetails.jsx';
 import SignInPage from './component/signIn/SignInPage.jsx'
 import ShoppingCart from './cartcomponent/ShoppingCart.jsx';
 import { CartProvider } from './cartcomponent/CartContext';
@@ -92,7 +93,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="/profile" element={<ProfilePage />}></Route>
             <Route path='/orders' element={<Order />}></Route>
             <Route path='/viewdetails/:orderid' element={<ViewOrderDetailsPage />} />
-            {/* <Route path='/custom-workbook-details/:orderid' element={<CustomWorkbookOrderDetails />} /> */}
+            <Route path='/custom-workbook-details/:orderid' element={<ProtectedRoute><CustomWorkbookOrderDetails /></ProtectedRoute>} />
             <Route path="/order-success" element={<OrderSuccess />} />
             <Route path="/order-verify/:orderId" element={<OrderVerification />} />
             
@@ -179,7 +180,7 @@ createRoot(document.getElementById('root')).render(
                   </ProtectedRoute>
                 }></Route> 
             <Route path="/recycle" element={<RecycleaPage />}></Route>
-            <Route path="/project" element={<ProjectPage />}></Route>
+            <Route path="/project" element={<ProtectedRoute><ProjectPage /></ProtectedRoute>}></Route>
 
 
             <Route path='/forgot-password' element={<ForgotPassword />} />
