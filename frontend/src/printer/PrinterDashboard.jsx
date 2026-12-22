@@ -605,12 +605,22 @@ const PrinterDashboard = () => {
         </Link>
       </div>
 
+      {openPanel && (
+        <div style={{ marginBottom: '16px' }}>
+          <button type="button" onClick={() => setOpenPanel(null)}
+            style={{ padding: '10px 20px', backgroundColor: '#0f172a', color: 'white', border: 'none',
+              cursor: 'pointer', borderRadius: '8px', fontWeight: '700' }}>
+            ← Back to Printer Home
+          </button>
+        </div>
+      )}
       {openPanel === 'custom' && (
         <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="custom_print" /></div>
       )}
       {openPanel === 'capstone' && (
         <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="capstone_diary" /></div>
       )}
+      {!openPanel && (<>
       {/* Consolidated Print List Section */}
       <div style={{marginBottom: '40px'}}>
         <h2 style={styles.sectionHeader}>📑 Consolidated Print List</h2>
@@ -726,6 +736,7 @@ const PrinterDashboard = () => {
           </div>
         )}
       </div>
+      </>)}
     </div>
   );
 };
