@@ -117,7 +117,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.portal-option:hover:not(:disabled) {
+.portal-option:hover:not(:disabled):not(.is-selected) {
   border-color: #f97316;
   background: #ffedd5;
 }
@@ -127,7 +127,9 @@
   outline-offset: 2px;
 }
 
-.portal-option.is-selected {
+.portal-option.is-selected,
+.portal-option.is-selected:hover,
+.portal-option.is-selected:active {
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   border-color: #ea580c;
   color: #ffffff;

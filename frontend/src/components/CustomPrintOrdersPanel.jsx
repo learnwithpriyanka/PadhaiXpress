@@ -114,7 +114,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
                 <div key={i} className="cpop-item">
                   <span><b>{it.fileName}</b><br />{it.pages} pages × {it.copies} copies · {it.colourMode === 'colour' ? 'Colour' : 'Black & White'} · {it.sideType}-sided · {it.bindingType} binding
                     {mode !== 'printer' && <><br />Print {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b></>}
-                    {it.printerPayout != null && <><br />{mode === 'printer' ? 'Your payout' : 'Printer payout'}: <b style={{ color: '#15803d' }}>{inr(it.printerPayout)}</b></>}
+                    {it.printerPayout != null && <><br />{mode === 'printer' ? 'Your payout' : 'Printer payout'}: <b style={{ color: '#047857' }}>{inr(it.printerPayout)}</b></>}
                   </span>
                   <button onClick={() => download(o, i)} className="cpop-download">⬇ Download PDF</button>
                 </div>

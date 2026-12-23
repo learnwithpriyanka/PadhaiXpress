@@ -112,7 +112,7 @@ export default function ProjectPage({ variant = 'project' }) {
 
   if (placed) return (
     <main className="pp-wrap"><div className="pp-card pp-success">
-      <CheckCircle2 size={52} color="#16a34a" />
+      <CheckCircle2 size={52} color="#059669" />
       <h1>Order placed!</h1>
       <p>Order ID: <b>{placed.order_code || placed.id}</b> · Total: <b>{inr(placed.total_amount)}</b>
         {placed.payment_method === 'cod' ? ' (delivery par pay karna hai)' : ' (paid)'}</p>

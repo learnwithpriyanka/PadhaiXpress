@@ -15,7 +15,7 @@
 .pp-hero h1{margin:8px 0 4px;color:#9a3412;font-size:clamp(1.55rem,5vw,2.2rem);line-height:1.12;letter-spacing:-.01em}
 .pp-hero p{margin:0;color:#7c4a2d;line-height:1.55;font-size:.97rem}
 .pp-hero-points{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
-.pp-hero-points span{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.75);
+.pp-hero-points span{display:inline-flex;align-items:center;gap:6px;background:#ffffff;
   border:1px solid #fed7aa;color:#9a3412;border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:700}
 
 /* Step indicator */
@@ -54,7 +54,8 @@
   color:#7c2d12;font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;
   display:inline-flex;align-items:center;gap:7px;transition:all .15s ease}
 .pp-chip small{font-weight:700;color:#c2410c;font-size:.8rem}
-.pp-chip:hover{border-color:#fb923c}
+.pp-chip:hover:not(.selected){border-color:#fb923c}
+.pp-chip.selected:hover{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff}
 .pp-chip.selected{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff;border-color:transparent;
   box-shadow:0 8px 18px -8px rgba(234,88,12,.8)}
 .pp-chip.selected small{color:#ffedd5}
@@ -84,7 +85,7 @@
 .pp-summary .pp-total{border-top:1px solid #fed7aa;margin-top:8px;padding-top:10px;font-weight:900;color:#9a3412;font-size:1.12rem}
 .pp-pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:11px;margin:14px 0}
 .pp-pay-card{display:flex;align-items:center;gap:12px;min-height:64px;padding:13px 15px;border:1.5px solid #fed7aa;
-  border-radius:15px;cursor:pointer;background:#fff;transition:all .15s ease}
+  border-radius:16px;cursor:pointer;background:#fff;transition:all .15s ease}
 .pp-pay-card.selected{border-color:#ea580c;background:#fff7ed;box-shadow:0 8px 20px -12px rgba(234,88,12,.7)}
 .pp-pay-card input{width:20px;height:20px;flex:none;accent-color:#ea580c}
 .pp-pay-card b{display:block;color:#0f172a}
@@ -108,8 +109,8 @@
 .pp-sticky-bar{display:none}
 @media (max-width:640px){
   .pp-sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:flex;align-items:center;gap:14px;
-    padding:11px 16px calc(11px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);
-    border-top:1px solid #fed7aa;box-shadow:0 -10px 30px -14px rgba(154,52,18,.45);backdrop-filter:blur(8px)}
+    padding:11px 16px calc(11px + env(safe-area-inset-bottom));background:#ffffff;
+    border-top:1px solid #fed7aa;box-shadow:0 -10px 30px -14px rgba(154,52,18,.45)}
   .pp-sticky-total{display:flex;flex-direction:column;line-height:1.15}
   .pp-sticky-total small{color:#64748b;font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
   .pp-sticky-total b{color:#c2410c;font-size:1.22rem}
