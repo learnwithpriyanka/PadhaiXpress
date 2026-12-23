@@ -220,15 +220,27 @@ const ShoppingCart = () => {
                         </div>
 
                         <div className="page-type-section">
-                          <label className="page-type-label">Print Type:</label>
-                          <select
-                            value={item.page_type}
-                            onChange={(e) => handlePageTypeChange(item.id, e.target.value)}
-                            className="page-type-select"
-                          >
-                            <option value="double">Double Side Printing</option>
-                            <option value="single">Single Side Printing (+30%)</option>
-                          </select>
+                          <span className="page-type-label" id={`print-type-${item.id}`}>Print Type:</span>
+                          <div className="page-type-chips" role="radiogroup" aria-labelledby={`print-type-${item.id}`}>
+                            {[
+                              { value: 'double', label: 'Double Side' },
+                              { value: 'single', label: 'Single Side (+30%)' },
+                            ].map((opt) => (
+                              <label
+                                key={opt.value}
+                                className={`page-type-chip${item.page_type === opt.value ? ' is-selected' : ''}`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`print-type-${item.id}`}
+                                  value={opt.value}
+                                  checked={item.page_type === opt.value}
+                                  onChange={() => handlePageTypeChange(item.id, opt.value)}
+                                />
+                                <span>{opt.label}</span>
+                              </label>
+                            ))}
+                          </div>
                         </div>
 
                         <div className="cart-item-bottom">
