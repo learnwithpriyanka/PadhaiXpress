@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import AnnouncementBar from '../components/AnnouncementBar.jsx';
+import AdminSidebar from './AdminSidebar';
 import './pricingSettings.css';
 import './announcementSettings.css';
 
@@ -62,6 +63,9 @@ export default function AnnouncementSettings() {
   const preview = enabled ? items.filter((i) => i.enabled && i.text.trim()).map((i) => i.text.trim()) : [];
 
   return (
+    <div className="admin-main-wrapper">
+      <AdminSidebar />
+      <div className="admin-content-area">
     <section className="ps-wrap">
       <div className="ps-card">
         <h1 className="ps-title">📢 Announcement Bar</h1>
@@ -108,5 +112,7 @@ export default function AnnouncementSettings() {
         </>)}
       </div>
     </section>
+      </div>
+    </div>
   );
 }

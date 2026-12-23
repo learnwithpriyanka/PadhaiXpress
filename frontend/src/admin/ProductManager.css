@@ -1,20 +1,8 @@
 /* Modern Premium SaaS ProductManager.css */
 
-.admin-main-wrapper {
-  display: flex;
-  min-height: 100vh;
-  background-color: #fff7ed;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  color: #0f172a;
-}
-
-.admin-content-area {
-  flex: 1;
-  padding: 2rem;
-  max-width: 1400px;
-  margin: 0 auto;
-  overflow-x: hidden;
-}
+/* Admin layout (sidebar offset/padding) AdminSidebar.css se aata hai.
+   Yahan .admin-content-area dobara define mat karo — margin:0 auto sidebar
+   offset ko mita kar content ko sidebar ke neeche dhakel deta tha. */
 
 /* Header & Statistics Banner */
 .pm-header-banner {
@@ -730,10 +718,6 @@
 }
 
 @media (max-width: 768px) {
-  .admin-content-area {
-    padding: 1rem;
-  }
-
   .pm-table-container {
     display: none;
   }

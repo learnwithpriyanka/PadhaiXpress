@@ -29,12 +29,14 @@
   z-index: 998;
 }
 
+:root { --admin-sidebar-w: 240px; }
+
 .admin-sidebar {
-  width: 220px;
+  width: var(--admin-sidebar-w);
   background: #fff;
   border-right: 1px solid #e5e7eb;
-  min-height: 100vh;
-  padding: 2rem 1rem 1rem 1rem;
+  height: 100dvh;
+  padding: 7.5rem 1rem 1.5rem 1rem; /* announcement strip + sticky header ke neeche se shuru */
   position: fixed;
   top: 0;
   left: 0;
@@ -87,11 +89,14 @@
 }
 
 .admin-content-area {
-  margin-left: 220px;
-  width: calc(100% - 220px);
+  /* Layout ka single source yahi hai — koi page CSS is margin ko override na kare,
+     warna content fixed sidebar ke neeche chala jata hai (ProductManager.css bug). */
+  margin-left: var(--admin-sidebar-w);
+  width: calc(100% - var(--admin-sidebar-w));
   min-width: 0;
   flex: 1;
   box-sizing: border-box;
+  padding: clamp(1rem, 2.5vw, 2rem);
 }
 
 @media (max-width: 900px) {
@@ -104,7 +109,9 @@
   }
 
   .admin-sidebar {
+    width: min(280px, 85vw);
     transform: translateX(-100%);
+    z-index: 1001;
   }
 
   .admin-sidebar.open {

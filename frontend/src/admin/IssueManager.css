@@ -8,7 +8,7 @@
 
 .issue-manager-container {
   flex: 1;
-  margin-left: 220px;
+  margin-left: var(--admin-sidebar-w, 240px);
   min-width: 0;
   transition: all 0.3s ease-in-out;
 }
