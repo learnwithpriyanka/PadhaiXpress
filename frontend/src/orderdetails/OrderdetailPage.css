@@ -782,6 +782,51 @@
   flex-shrink: 0;
 }
 
+
+/* Add More Books / Continue Shopping (checkout -> workbook, draft saved) */
+.add-more-books-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 1rem;
+  padding: 0.85rem 1.4rem;
+  background: #ffffff;
+  color: #ea580c;
+  font-weight: 700;
+  font-size: 0.98rem;
+  text-decoration: none;
+  border: 2px solid #ea580c;
+  border-radius: 14px;
+  box-sizing: border-box;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.add-more-books-btn:hover {
+  background: #fff7ed;
+}
+
+.add-more-books-btn:active {
+  background: #ffedd5;
+}
+
+.add-more-books-btn:focus-visible {
+  outline: 3px solid rgba(234, 88, 12, 0.35);
+  outline-offset: 2px;
+}
+
+.add-more-books-hint {
+  margin: 0.55rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
 /* RESPONSIVE MEDIA QUERIES */
 @media (max-width: 1024px) {
   .order-details-content {

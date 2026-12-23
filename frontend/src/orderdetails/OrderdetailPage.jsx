@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useCart } from '../cartcomponent/CartContext';
 import { useNavigate, Link } from 'react-router-dom';
 import './OrderdetailPage.css';
@@ -26,7 +26,8 @@ import {
   Ticket, 
   RefreshCw, 
   Headphones,
-  ShoppingBag
+  ShoppingBag,
+  Plus
 } from 'lucide-react';
 
 const loadRazorpayScript = () => {
@@ -111,32 +112,100 @@ async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clea
   return order;
 }
 
+
+// Checkout draft: if the user remembers another book after filling the
+// address, they can go add it and come back without re-typing. Stored in
+// sessionStorage only (clears when the tab closes). No payment data is
+// stored — Razorpay is handled externally. The coupon *code* is kept so
+// it can be re-applied, but the discount itself is never restored: it
+// must be re-validated against the (possibly changed) cart total.
+const CHECKOUT_DRAFT_KEY = 'px-checkout-draft';
+const EMPTY_FORM = {
+  fullName: '',
+  phoneNumber: '',
+  streetAddress: '',
+  city: '',
+  state: '',
+  pinCode: '',
+  landmark: ''
+};
+
+function readCheckoutDraft() {
+  try {
+    const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw);
+    if (!draft || typeof draft !== 'object') return null;
+    const formData = { ...EMPTY_FORM };
+    Object.keys(EMPTY_FORM).forEach((field) => {
+      if (typeof draft.formData?.[field] === 'string') {
+        formData[field] = draft.formData[field];
+      }
+    });
+    return {
+      userId: typeof draft.userId === 'string' ? draft.userId : null,
+      addressType: ['klu', 'other'].includes(draft.addressType) ? draft.addressType : '',
+      formData,
+      paymentMethod: draft.paymentMethod === 'cod' ? 'cod' : 'online',
+      couponCode: typeof draft.couponCode === 'string' ? draft.couponCode : ''
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearCheckoutDraftStorage() {
+  try {
+    sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+  } catch {
+    // sessionStorage unavailable (private mode etc.) — nothing to clear.
+  }
+}
+
 const OrderdetailPage = () => {
   const { cart, clearCart } = useCart();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [addressType, setAddressType] = useState(''); // 'klu' or 'other'
+  const [initialDraft] = useState(readCheckoutDraft);
+  const orderPlacedRef = useRef(false);
+  const [addressType, setAddressType] = useState(initialDraft?.addressType || ''); // 'klu' or 'other'
   const labSettings = useLabPricing();
   const [user, setUser] = useState(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [formData, setFormData] = useState({
-    fullName: '',
-    phoneNumber: '',
-    streetAddress: '',
-    city: '',
-    state: '',
-    pinCode: '',
-    landmark: ''
-  });
-  const [paymentMethod, setPaymentMethod] = useState('online'); // 'online' or 'cod'
+  const [formData, setFormData] = useState(initialDraft?.formData || EMPTY_FORM);
+  const [paymentMethod, setPaymentMethod] = useState(initialDraft?.paymentMethod || 'online'); // 'online' or 'cod'
   const [error, setError] = useState('');
   
   // Coupon state
-  const [couponCode, setCouponCode] = useState('');
+  const [couponCode, setCouponCode] = useState(initialDraft?.couponCode || '');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
   const [discount, setDiscount] = useState(0);
   const [checkingCoupon, setCheckingCoupon] = useState(false);
+
+  // Save the in-progress checkout form so leaving to add more books
+  // (or an accidental navigation) does not lose the filled address.
+  useEffect(() => {
+    if (orderPlacedRef.current) return;
+    try {
+      sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({
+        userId: user?.id || initialDraft?.userId || null,
+        addressType,
+        formData,
+        paymentMethod,
+        couponCode
+      }));
+    } catch {
+      // sessionStorage unavailable — checkout still works, draft just
+      // will not survive navigation.
+    }
+  }, [user, initialDraft, addressType, formData, paymentMethod, couponCode]);
+
+  // After a successful order the draft must not come back.
+  const clearCheckoutDraft = () => {
+    orderPlacedRef.current = true;
+    clearCheckoutDraftStorage();
+  };
 
   // Check authentication and cart on component mount
   useEffect(() => {
@@ -155,6 +224,16 @@ const OrderdetailPage = () => {
           return;
         }
         
+        // A draft saved by a different account on this tab must not
+        // leak into this user's checkout.
+        if (initialDraft?.userId && initialDraft.userId !== currentUser.id) {
+          clearCheckoutDraftStorage();
+          setAddressType('');
+          setFormData(EMPTY_FORM);
+          setPaymentMethod('online');
+          setCouponCode('');
+        }
+
         setUser(currentUser);
       } catch (error) {
         console.error('Auth check error:', error);
@@ -165,7 +244,7 @@ const OrderdetailPage = () => {
     };
     
     checkAuthAndCart();
-  }, [navigate, cart, showToast]);
+  }, [navigate, cart, showToast, initialDraft]);
 
   const calculateItemBasePrice = (item) => labBookPrice(item.product, item.page_type, labSettings);
 
@@ -283,6 +362,7 @@ const OrderdetailPage = () => {
             clearCart,
             paymentMethod: 'online',
           });
+          clearCheckoutDraft();
           navigate('/order-success', { state: { address: fullAddress, order } });
         } catch (err) {
           setError(
@@ -401,6 +481,7 @@ const OrderdetailPage = () => {
           paymentMethod: 'cod',
           couponInfo: appliedCoupon ? { code: appliedCoupon.code, discount } : null,
         });
+        clearCheckoutDraft();
         navigate('/order-success', { state: { address: fullAddress, order } });
       } else {
         if (!window.Razorpay) {
@@ -671,6 +752,14 @@ const OrderdetailPage = () => {
                   </div>
                 ))}
               </div>
+
+              <Link to="/workbook" className="add-more-books-btn">
+                <Plus size={18} />
+                <span>Add More Books</span>
+              </Link>
+              <p className="add-more-books-hint">
+                Ek aur book yaad aayi? Add karke wapas aao — bhara hua address saved rahega.
+              </p>
             </div>
           </div>
 
@@ -844,6 +933,11 @@ const OrderdetailPage = () => {
               <Lock size={18} />
               <span>{paymentMethod === 'cod' ? 'Place Order (Pay on Delivery)' : 'Proceed to Payment'}</span>
             </button>
+
+            <Link to="/workbook" className="add-more-books-btn">
+              <Plus size={18} />
+              <span>Continue Shopping — Add More Books</span>
+            </Link>
 
             {/* Micro Trust Badges */}
             <div className="checkout-trust-grid">
