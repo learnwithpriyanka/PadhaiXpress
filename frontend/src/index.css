@@ -8,6 +8,56 @@
   box-sizing: border-box;
 }
 
+/* Base element defaults (reboot-equivalent).
+   Bootstrap CDN was removed 2026-12-23: no Bootstrap utility/component
+   classes or data-bs-* JS were used (own CSS defines .card/.btn/.badge/
+   .accordion/.breadcrumb/.form-label/.alert-success), but the site did
+   rely on Bootstrap's element reset for heading/paragraph/list margins.
+   These rules preserve that spacing so removal does not shift layout. */
+body { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, h4, h5, h6 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+h1 { font-size: calc(1.375rem + 1.5vw); }
+h2 { font-size: calc(1.325rem + 0.9vw); }
+h3 { font-size: calc(1.3rem + 0.6vw); }
+h4 { font-size: calc(1.275rem + 0.3vw); }
+h5 { font-size: 1.25rem; }
+h6 { font-size: 1rem; }
+@media (min-width: 1200px) {
+  h1 { font-size: 2.5rem; }
+  h2 { font-size: 2rem; }
+  h3 { font-size: 1.75rem; }
+  h4 { font-size: 1.5rem; }
+}
+p { margin-top: 0; margin-bottom: 1rem; }
+ol, ul, dl { margin-top: 0; margin-bottom: 1rem; }
+ol, ul { padding-left: 2rem; }
+a { color: #ea580c; }
+a:hover { color: #c2410c; }
+b, strong { font-weight: bolder; }
+small { font-size: 0.875em; }
+img, svg { vertical-align: middle; }
+label { display: inline-block; }
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+button:not(:disabled) { cursor: pointer; }
+hr {
+  margin: 1rem 0;
+  color: inherit;
+  border: 0;
+  border-top: 1px solid;
+  opacity: 0.25;
+}
+table { border-collapse: collapse; }
+th { text-align: inherit; }
+
 :root {
   font-synthesis: none;
   text-rendering: optimizeLegibility;

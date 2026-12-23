@@ -215,7 +215,7 @@ const ViewOrderDetailsPage = () => {
                           src={item.product?.images || item.product?.image || Klimage}
                           alt={item.product?.name || 'Workbook'}
                           className="order-product-thumb"
-                          loading="lazy"
+                          loading="lazy" decoding="async"
                           onError={(e) => { if (!e.currentTarget.dataset.fbk) { e.currentTarget.dataset.fbk = '1'; e.currentTarget.src = Klimage; } }}
                         />
                       </div>

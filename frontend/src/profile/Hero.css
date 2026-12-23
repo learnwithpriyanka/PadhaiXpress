@@ -546,6 +546,8 @@
 .px-profile-address-badge {
     display: inline-flex;
     align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
     padding: 0.2rem 0.65rem;
     background: #ffedd5;
     color: #9a3412;

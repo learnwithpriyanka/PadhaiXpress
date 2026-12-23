@@ -26,6 +26,7 @@
 .navbar-brand-modern {
   display: flex;
   align-items: center;
+  min-height: 44px;
   text-decoration: none;
   transition: transform 0.2s ease;
 }

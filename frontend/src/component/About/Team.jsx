@@ -79,7 +79,7 @@ function Team() {
         <div className="about-section-header">
           <span className="section-subtitle">The Team</span>
           <h2 className="section-title">Meet Our Creators & Leaders</h2>
-          <p className="section-desc">The passionate minds dedicated to empowering student learning nationwide.</p>
+          <p className="section-desc">The team behind PadhaiXpress, serving KL University students in Vijayawada.</p>
         </div>
 
         <div className="team-grid-modern">
@@ -91,6 +91,8 @@ function Team() {
                     src={member.image}
                     alt={member.name}
                     className="team-avatar-img"
+                    width="260"
+                    height="260"
                     loading="lazy"
                     decoding="async"
                     onError={() => setBrokenImages((prev) => ({ ...prev, [member.name]: true }))}

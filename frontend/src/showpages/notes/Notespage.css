@@ -3,7 +3,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  min-height: 50vh;
+  min-height: auto;
   /* background-color: black; */
 
   /* background: #1a1a1a; */
@@ -59,14 +59,13 @@
 
 
 .notes-1st{
-  background:  #e7edfd;
-  font-size: 1.5;
+  background:  #fff7ed;
  }
  .notes-2nd{
-   background: #e6faea;
+   background: #ffedd5;
  }
  .notes-3rd{
-   background: #f3e7fd;
+   background: #fff7ed;
  }
  .notes-4th {
    background: #fff4e6;
@@ -74,30 +73,28 @@
  
 
 .notes-1st:hover{
- background:  #e7edfd;
+ background:  #fff7ed;
  
  
-    box-shadow: 0 20px 20px rgb(127, 125, 125);
+    box-shadow: 0 16px 24px rgba(234, 88, 12, 0.16);
     transition-duration: 0.5s;
     transform: translateY(-5px);
-
- font-size: 1.5;
 }
 .notes-2nd:hover{
-  background: #e6faea;
-  box-shadow: 0 20px 20px rgb(127, 125, 125);
+  background: #ffedd5;
+  box-shadow: 0 16px 24px rgba(234, 88, 12, 0.16);
     transition-duration: 0.5s;
     transform: translateY(-5px);
 }
 .notes-3rd:hover{
-  background: #f3e7fd;
-  box-shadow: 0 20px 20px rgb(127, 125, 125);
+  background: #fff7ed;
+  box-shadow: 0 16px 24px rgba(234, 88, 12, 0.16);
     transition-duration: 0.5s;
     transform: translateY(-5px);
 }
 .notes-4th:hover {
   background: #fff4e6;
-  box-shadow: 0 20px 20px rgb(127, 125, 125);
+  box-shadow: 0 16px 24px rgba(234, 88, 12, 0.16);
     transition-duration: 0.5s;
     transform: translateY(-5px);
 }

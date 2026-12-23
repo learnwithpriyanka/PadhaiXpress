@@ -566,13 +566,18 @@
   min-width: 0;
   padding: 0.75rem 0.9rem;
   border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 16px;
   font-weight: 700;
   color: #0f172a;
   outline: none;
   text-transform: uppercase;
   transition: all 0.2s ease;
+}
+
+.coupon-input::placeholder {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .coupon-input:focus {

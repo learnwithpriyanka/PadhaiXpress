@@ -4,7 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import Klimage from '../assets/klimage.png';
 import './OrderdetailPage.css';
 import { supabase } from '../supabaseClient';
-import { createPaymentOrder, verifyPayment } from '../services/api';
+import { createPaymentOrder, verifyPayment, createCodOrder } from '../services/api';
 import { useLabPricing, labBookPrice, labDeliveryCharge } from '../services/labPricing';
 import { useToast } from '../components/ToastContext';
 import { 
@@ -49,7 +49,11 @@ const loadRazorpayScript = () => {
   });
 };
 
-async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clearCart, paymentMethod, couponInfo }) {
+// Online payment only: the amount was already priced and verified
+// server-side (create-order + verify) before this writes the order
+// row. COD never comes through here — it is placed entirely by the
+// server via POST /api/payment/cod-order (see handlePlaceOrder).
+async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clearCart, paymentMethod, itemUnitPrice }) {
   const user = (await supabase.auth.getUser()).data.user;
   if (!user) throw new Error('Not logged in');
 
@@ -71,27 +75,16 @@ async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clea
 
   if (orderError) throw orderError;
 
-  // Record coupon usage for admin tracking (who, coupon, discount).
-  // Online payments are also recorded server-side on verify; the
-  // payment_id guard there prevents double counting.
-  if (couponInfo?.code && paymentMethod !== 'online') {
-    const { error: usageError } = await supabase.from('coupon_usages').insert([{
-      coupon_code: couponInfo.code,
-      user_id: user.id,
-      user_email: user.email || null,
-      discount_amount: couponInfo.discount || 0,
-      order_total: total,
-      order_id: String(order.id),
-    }]);
-    if (usageError) console.error('Coupon usage tracking failed:', usageError.message);
-  }
+  // Coupon usage is recorded server-side (online: on payment verify;
+  // COD: in the cod-order endpoint) — never from the browser.
 
-  // 2. Add order items
+  // 2. Add order items. price = the unit price checkout displayed
+  // (labPricing formula), not the raw products.price column.
   const orderItems = cart.map(item => ({
     order_id: order.id,
     product_id: item.product_id || item.id,
     quantity: item.quantity,
-    price: Number(item.product?.price) || 0,
+    price: itemUnitPrice ? itemUnitPrice(item) : 0,
     page_type: item.page_type,
   }));
 
@@ -180,6 +173,26 @@ const OrderdetailPage = () => {
   // Ref blocks re-entry synchronously; state drives the button UI.
   const [isPlacing, setIsPlacing] = useState(false);
   const placingRef = useRef(false);
+  // COD idempotency: one key per (cart + coupon) attempt, so a
+  // double-tap or a retry after a lost response returns the same
+  // server order instead of placing a second one. A changed cart
+  // gets a fresh key.
+  const codKeyRef = useRef({ signature: '', key: '' });
+  const codIdempotencyKey = () => {
+    const signature = JSON.stringify([
+      cart.map((i) => [i.product_id || i.id, i.quantity, i.page_type || 'double']),
+      appliedCoupon?.code || '',
+    ]);
+    if (codKeyRef.current.signature !== signature) {
+      codKeyRef.current = {
+        signature,
+        key: window.crypto?.randomUUID
+          ? window.crypto.randomUUID()
+          : `cod-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`,
+      };
+    }
+    return codKeyRef.current.key;
+  };
   const endPlacing = () => { placingRef.current = false; setIsPlacing(false); };
   
   // Coupon state
@@ -370,6 +383,7 @@ const OrderdetailPage = () => {
             razorpayInfo,
             clearCart,
             paymentMethod: 'online',
+            itemUnitPrice: calculateItemBasePrice,
           });
           clearCheckoutDraft();
           navigate('/order-success', { state: { address: fullAddress, order } });
@@ -491,23 +505,40 @@ const OrderdetailPage = () => {
       const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
 
       if (paymentMethod === 'cod') {
-        const order = await placeOrderWithSupabase({
-          address: fullAddress,
-          cart,
-          total: finalTotal,
-          razorpayInfo: {},
-          clearCart,
-          paymentMethod: 'cod',
-          couponInfo: appliedCoupon ? { code: appliedCoupon.code, discount } : null,
+        // Server-authoritative COD: send only ids, quantities, page
+        // types, address fields and the coupon code. The server
+        // recomputes the total, revalidates the coupon and writes
+        // the order — the browser never sends a price or total, and
+        // a server rejection is shown as-is (no fake success).
+        const { order } = await createCodOrder({
+          items: cart.map((item) => ({
+            productId: item.product_id || item.id,
+            quantity: item.quantity,
+            pageType: item.page_type || 'double',
+          })),
+          address: {
+            fullName: formData.fullName,
+            phoneNumber: formData.phoneNumber,
+            streetAddress: formData.streetAddress,
+            city: formData.city,
+            state: formData.state,
+            pinCode: formData.pinCode,
+            landmark: formData.landmark,
+          },
+          couponCode: appliedCoupon?.code || undefined,
+          idempotencyKey: codIdempotencyKey(),
         });
+        await clearCart(user.id);
         clearCheckoutDraft();
-        navigate('/order-success', { state: { address: fullAddress, order } });
+        navigate('/order-success', { state: { address: order.address || fullAddress, order } });
       } else {
         createRazorpayOrder();
       }
     } catch (error) {
       console.error('Order placement error:', error);
-      setError('Failed to place order. Please try again.');
+      // Show the server's honest reason (e.g. coupon expired, invalid
+      // phone) instead of a generic failure.
+      setError(error?.message || 'Failed to place order. Please try again.');
       endPlacing();
     }
   };
@@ -556,7 +587,7 @@ const OrderdetailPage = () => {
             </span>
             <span className="header-trust-chip">
               <CheckCircle2 size={14} color="#2563eb" />
-              <span>Trusted by 5,000+ Students</span>
+              <span>5,000+ books delivered · COD available</span>
             </span>
           </div>
         </div>

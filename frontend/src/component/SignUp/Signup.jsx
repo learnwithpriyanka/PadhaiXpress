@@ -186,10 +186,15 @@ function SignUp() {
       <div className="signup-split-container">
         {/* LEFT SIDE HERO (58% Width - Full Screen Presence) */}
         <div className="signup-hero-left">
-          <img 
-            src="/media/image/kl_hero_section.jpg" 
-            alt="KL University Official Workbooks & Campus Printing" 
+          <img
+            src="/media/image/kl_hero_section.jpg"
+            alt="KL University workbooks and campus printing by PadhaiXpress"
             className="exact-hero-image"
+            width="588"
+            height="628"
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
           />
         </div>
 

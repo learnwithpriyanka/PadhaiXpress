@@ -192,7 +192,7 @@ function SignIn() {
         <div className="signin-hero-left">
           <img 
             src="/media/image/kl_hero_section.jpg" 
-            alt="KL University Official Workbooks & Campus Printing" 
+            alt="PadhaiXpress workbooks and campus printing" 
             className="exact-hero-image"
           />
         </div>

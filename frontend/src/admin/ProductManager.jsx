@@ -527,7 +527,7 @@ function ProductManager() {
                           <img
                             src={DEFAULT_BOOK_IMAGE}
                             alt={product.name || 'Book'}
-                            className="pm-product-thumb"
+                            className="pm-product-thumb" loading="lazy" decoding="async"
                             onError={(e) => { e.target.src = DEFAULT_BOOK_IMAGE; }}
                           />
                           <div className="pm-product-title-stack">
@@ -602,7 +602,7 @@ function ProductManager() {
                   <img
                     src={DEFAULT_BOOK_IMAGE}
                     alt={product.name}
-                    className="pm-product-thumb"
+                    className="pm-product-thumb" loading="lazy" decoding="async"
                   />
                   <div className="pm-product-title-stack">
                     <span className="pm-product-name">{product.name}</span>

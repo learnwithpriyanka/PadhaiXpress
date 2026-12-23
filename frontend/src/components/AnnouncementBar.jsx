@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import './AnnouncementBar.css';
 
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
-const FALLBACK = ['HOSTEL DELIVERY', 'LAB WORKBOOKS', 'PRINT YOUR PROJECT', 'CAPSTONE DIARY', 'VERIFIED NOTES', 'SAME-DAY PRINT'];
+const FALLBACK = ['HOSTEL DELIVERY', 'LAB WORKBOOKS', 'PRINT YOUR PROJECT', 'CAPSTONE DIARY', 'STUDY NOTES', 'CASH ON DELIVERY'];
 
 // Scrolling announcement strip above the header. Items come from
 // Admin → Announcement Bar (GET /api/announcement). Pass previewItems

@@ -464,6 +464,7 @@ const PrinterDashboard = () => {
     th: {
       backgroundColor: '#f8fafc',
       padding: '12px',
+      whiteSpace: 'nowrap',
       textAlign: 'left',
       fontWeight: '600',
       color: '#1e293b',
@@ -666,7 +667,7 @@ const PrinterDashboard = () => {
                 <h3 style={styles.dateHeader}>📅 Consolidated List - {date}</h3>
                 <button onClick={() => exportToExcel(consolidatedByDate[date].items, date)} style={styles.exportBtn}>Export to Excel</button>
                 <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                <table style={{ ...styles.table, minWidth: '560px' }}>
+                <table style={{ ...styles.table, minWidth: '640px' }}>
                   <thead>
                     <tr>
                       <th style={styles.th}>Product Code</th>
@@ -681,7 +682,7 @@ const PrinterDashboard = () => {
                     {consolidatedByDate[date].items.map((item, index) => (
                       <tr key={index}>
                         <td style={styles.td}>{item.productCode}</td>
-                        <td style={styles.td}>{item.bookName}</td>
+                        <td style={{ ...styles.td, minWidth: '170px' }}>{item.bookName}</td>
                         <td style={styles.td}>{item.pageType}</td>
                         <td style={styles.td}>{item.binding}</td>
                         <td style={styles.td}>{item.quantity}</td>

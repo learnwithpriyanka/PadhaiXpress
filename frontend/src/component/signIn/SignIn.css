@@ -493,3 +493,8 @@
   .signin-hero-left { display:none; }
   .auth-3col-trust-footer { grid-template-columns:1fr; }
 }
+
+/* Final QA: tap targets */
+.forgot-password-link { display: inline-flex; align-items: center; min-height: 44px; }
+.remember-checkbox-lbl { min-height: 44px; display: inline-flex; align-items: center; gap: 0.5rem; }
+.remember-checkbox-lbl input[type="checkbox"] { width: 20px; height: 20px; }

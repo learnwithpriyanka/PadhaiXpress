@@ -582,6 +582,7 @@
 .support-contact-item {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 0.4rem;
   font-size: 0.82rem;
   font-weight: 600;

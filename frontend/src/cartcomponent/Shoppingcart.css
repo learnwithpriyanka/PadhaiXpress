@@ -764,3 +764,19 @@
   }
   .cart-sticky-btn:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; box-shadow: none; }
 }
+
+/* Unit-price line under quantity (was unstyled: text ran together) */
+.price-details-tooltip {
+  margin-top: 0.5rem;
+}
+.price-details-tooltip .original-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+.price-details-tooltip .price-amount {
+  font-weight: 700;
+  color: #0f172a;
+}

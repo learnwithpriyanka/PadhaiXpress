@@ -38,6 +38,7 @@ const FourthYearEvenSem = lazy(() => import('./showpages/workbook/FourthYearEven
 const Year1 = lazy(() => import('./showpages/workbook/Year1.jsx'));
 const Year = lazy(() => import('./showpages/workbook/Year.jsx'));
 const ForgotPassword = lazy(() => import('./component/signIn/ForgotPassword.jsx'));
+const ResetPassword = lazy(() => import('./component/signIn/ResetPassword.jsx'));
 const ProfilePage = lazy(() => import('./profile/ProfilePage.jsx'));
 import { AuthProvider } from "./context/AuthContext";
 const OrderdetailPage = lazy(() => import('./orderdetails/OrderdetailPage.jsx'));
@@ -206,6 +207,7 @@ createRoot(document.getElementById('root')).render(
 
 
             <Route path='/forgot-password' element={<ForgotPassword />} />
+            <Route path='/reset-password' element={<ResetPassword />} />
             <Route path='/privacy' element={<PrivacyPolicy />} />
             <Route path="/shipping" element={<ShippingPolicy />} />
             <Route path="/cancellation" element={<CancellationPolicy />} />

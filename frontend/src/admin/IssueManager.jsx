@@ -146,7 +146,7 @@ const IssueManager = () => {
                             <img 
                               src={issue.image_url} 
                               alt="Proof" 
-                              className="preview-image"
+                              className="preview-image" loading="lazy" decoding="async"
                               onError={(e) => {
                                 console.error('Image failed to load:', issue.image_url);
                                 e.target.style.display = 'none';

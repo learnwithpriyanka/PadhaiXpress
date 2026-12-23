@@ -35,7 +35,7 @@ const STATUS_FLOW = ['Placed', 'Printed', 'Out for Delivery', 'Delivered'];
 
 const STATUS_COLORS = {
   Placed: '#ea580c', // Orange
-  Printed: '#8b5cf6', // Purple
+  Printed: '#d97706', // Amber (brand-warm)
   'Out for Delivery': '#2563eb', // Blue
   Delivered: '#16a34a', // Green
 };
@@ -517,7 +517,7 @@ const Order = () => {
                         <div className="items-list-compact">
                           {order.order_items.map((item, i) => (
                             <div key={i} className="item-preview-row">
-                              <img src={item.product?.images || item.product?.image || Klimage} alt={item.product?.name || 'Workbook'} className="item-thumb" loading="lazy"
+                              <img src={item.product?.images || item.product?.image || Klimage} alt={item.product?.name || 'Workbook'} className="item-thumb" loading="lazy" decoding="async"
                                 onError={(e) => { if (!e.currentTarget.dataset.fbk) { e.currentTarget.dataset.fbk = '1'; e.currentTarget.src = Klimage; } }} />
                               <div className="item-preview-info">
                                 <h5>{item.product?.name}</h5>
@@ -627,22 +627,22 @@ const Order = () => {
             <ShieldCheck size={20} className="trust-svg-icon" />
             <div>
               <h4>Secure Orders</h4>
-              <p>Protected & Encrypted</p>
+              <p>COD & online payment</p>
             </div>
           </div>
 
           <div className="trust-feature-card glass-panel">
             <Truck size={20} className="trust-svg-icon" />
             <div>
-              <h4>Fast Delivery</h4>
-              <p>Within 36-48 Hours</p>
+              <h4>Doorstep Delivery</h4>
+              <p>Near KL University, Vijayawada</p>
             </div>
           </div>
 
           <div className="trust-feature-card glass-panel">
             <Printer size={20} className="trust-svg-icon" />
             <div>
-              <h4>Verified Printing</h4>
+              <h4>Print & Binding</h4>
               <p>High Quality Binding</p>
             </div>
           </div>
@@ -650,8 +650,8 @@ const Order = () => {
           <div className="trust-feature-card glass-panel">
             <HelpCircle size={20} className="trust-svg-icon" />
             <div>
-              <h4>24/7 Support</h4>
-              <p>Fast Resolution Line</p>
+              <h4>Student Support</h4>
+              <p>Help with your orders</p>
             </div>
           </div>
         </div>

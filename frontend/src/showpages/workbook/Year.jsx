@@ -280,6 +280,7 @@ const Year = ({
                         alt={wb.name}
                         className="card-img"
                         loading="lazy"
+                        decoding="async"
                         onError={(e) => { e.target.src = Klimage; }}
                       />
                       <button

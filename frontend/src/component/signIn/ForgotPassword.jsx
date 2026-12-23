@@ -14,7 +14,7 @@ function ForgotPassword() {
     setIsSubmitting(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/signin`,
+        redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) {
         setStatus({ type: 'error', text: error.message || 'Reset link bhejne me dikkat aayi. Dobara try karo.' });

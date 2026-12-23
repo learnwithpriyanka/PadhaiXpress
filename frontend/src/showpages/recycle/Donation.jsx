@@ -5,7 +5,7 @@ function Donation(){
     return(
         <div className="donate1">
         <div className="image-container1">
-            <img src="/media/image/donate.webp" alt="Donate Book"></img>
+            <img loading="lazy" decoding="async" src="/media/image/donate.webp" alt="Donate Book"></img>
         </div>
         <div className="text-container1">
             <p className="tagline1">Recycle in Action</p>

@@ -1268,7 +1268,7 @@ const DeliveryDashboard = () => {
                           <img 
                             src={'/media/image/klimage.png'} 
                             alt={item.product?.name || 'Product'} 
-                            style={styles.itemImage}
+                            style={styles.itemImage} loading="lazy" decoding="async"
                             onError={(e) => {
                               e.target.src = '/media/image/placeholder.jpg';
                             }}

@@ -1,128 +1,61 @@
-.waste-collection-cta {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  margin: 40px 0;
-  padding: 60px 20px;
-  position: relative;
-  overflow: hidden;
-}
-
-.waste-collection-cta::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="75" cy="75" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="50" cy="10" r="0.5" fill="rgba(255,255,255,0.1)"/><circle cx="10" cy="60" r="0.5" fill="rgba(255,255,255,0.1)"/><circle cx="90" cy="40" r="0.5" fill="rgba(255,255,255,0.1)"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
-  opacity: 0.3;
-}
-
-.cta-content {
-  max-width: 1200px;
-  margin: 0 auto;
+/* Recycle \u2014 Coming Soon (service not live yet). Brand: orange/cream/Inter. */
+.recycle-soon {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: linear-gradient(180deg, #fff7ed 0%, #fffdf8 100%);
+  padding: clamp(2.5rem, 8vw, 5rem) 1rem;
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 40px;
-  position: relative;
-  z-index: 1;
-  flex-wrap: wrap;
+}
+.recycle-soon-card {
+  width: 100%;
+  max-width: 640px;
+  background: #ffffff;
+  border: 1px solid #fed7aa;
+  border-radius: 18px;
+  box-shadow: 0 10px 25px rgba(234, 88, 12, 0.10);
+  padding: clamp(1.75rem, 5vw, 3rem);
   text-align: center;
 }
-
-.cta-icon {
-  background: rgba(255, 255, 255, 0.2);
-  width: 80px;
-  height: 80px;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2.5rem;
-  color: white;
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+.recycle-soon-icon {
+  width: 68px; height: 68px; margin: 0 auto 1rem; border-radius: 50%;
+  background: #ffedd5; color: #ea580c; display: grid; place-items: center;
 }
-
-.cta-text h2 {
-  color: white;
-  font-size: clamp(1.8rem, 4vw, 2.5rem);
-  font-weight: 700;
-  margin: 0 0 15px 0;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+.recycle-soon-badge {
+  display: inline-block; background: #fff7ed; color: #c2410c;
+  border: 1px solid #fed7aa; border-radius: 9999px; padding: 0.3rem 0.85rem;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
 }
-
-.cta-text p {
-  color: rgba(255, 255, 255, 0.9);
-  font-size: clamp(1rem, 2.5vw, 1.2rem);
-  margin: 0 0 25px 0;
-  line-height: 1.6;
-  max-width: 500px;
+.recycle-soon-card h1 {
+  font-size: clamp(1.6rem, 5vw, 2.2rem); font-weight: 800; color: #0f172a;
+  margin: 1rem 0 0.75rem; line-height: 1.2;
 }
-
-.cta-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  background: white;
-  color: #667eea;
-  text-decoration: none;
-  padding: 15px 30px;
-  border-radius: 25px;
-  font-weight: 600;
-  font-size: 1.1rem;
-  transition: all 0.3s ease;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+.recycle-soon-card p { color: #475569; line-height: 1.65; margin: 0 auto 1.75rem; max-width: 52ch; }
+.recycle-soon-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+.recycle-soon-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px;
+  padding: 0.7rem 1.2rem; border-radius: 9999px; border: 1.5px solid #fed7aa;
+  background: #fff7ed; color: #c2410c; font-weight: 700; font-size: 0.95rem;
+  text-decoration: none; transition: background 0.2s ease, transform 0.2s ease;
 }
-
-.cta-button:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.3);
-  background: #f8fafc;
+.recycle-soon-btn:hover { background: #ffedd5; transform: translateY(-1px); }
+.recycle-soon-btn.primary {
+  background: #ea580c; border-color: #ea580c; color: #ffffff;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.22);
 }
-
-.cta-button svg {
-  transition: transform 0.3s ease;
+.recycle-soon-btn.primary:hover { background: #c2410c; }
+.recycle-soon-btn:focus-visible, .recycle-soon-home:focus-visible {
+  outline: 3px solid rgba(234, 88, 12, 0.45); outline-offset: 2px;
 }
-
-.cta-button:hover svg {
-  transform: translateX(5px);
+.recycle-soon-home {
+  display: inline-block; margin-top: 1.5rem; min-height: 44px; line-height: 44px;
+  color: #64748b; font-weight: 600; font-size: 0.92rem;
+  text-decoration: underline; text-underline-offset: 3px;
 }
-
-/* Responsive Design */
-@media (max-width: 768px) {
-  .waste-collection-cta {
-    padding: 40px 20px;
-    margin: 30px 0;
-  }
-  
-  .cta-content {
-    flex-direction: column;
-    gap: 30px;
-  }
-  
-  .cta-icon {
-    width: 70px;
-    height: 70px;
-    font-size: 2rem;
-  }
-}
-
 @media (max-width: 480px) {
-  .waste-collection-cta {
-    padding: 30px 15px;
-  }
-  
-  .cta-text h2 {
-    font-size: 1.6rem;
-  }
-  
-  .cta-text p {
-    font-size: 1rem;
-  }
-  
-  .cta-button {
-    padding: 12px 25px;
-    font-size: 1rem;
-  }
+  .recycle-soon-actions { flex-direction: column; }
+  .recycle-soon-btn { justify-content: center; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recycle-soon-btn { transition: none; }
+  .recycle-soon-btn:hover { transform: none; }
 }

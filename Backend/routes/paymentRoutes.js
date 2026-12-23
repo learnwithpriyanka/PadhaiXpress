@@ -18,6 +18,12 @@ const { calculateItemBasePrice, calculateCouponDiscount, priceOrder, loadLabSett
 //
 // Endpoints:
 //   POST /create-order  (auth)  server-priced Razorpay order
+//   POST /cod-order     (auth)  server-priced Cash-on-Delivery order:
+//                               the server recomputes every rupee and
+//                               writes orders/order_items itself (the
+//                               browser used to insert both directly
+//                               to Supabase with a client-computed
+//                               total — anyone could order at Rs 1)
 //   POST /verify        (auth)  verify a checkout payment
 //   POST /webhook       (no auth — the Razorpay signature is the auth)
 //
@@ -115,16 +121,27 @@ async function priceItemsFromSupabase(supabase, items) {
     return { error: 'Could not load product prices. Please try again.', status: 502 };
   }
   const productById = new Map((products || []).map((p) => [String(p.id), p]));
+  const { settings } = await loadLabSettings(supabase);
   const pricedItems = [];
   for (const item of items) {
     const product = productById.get(item.productId);
     if (!product) {
       return { error: `Product not found: ${item.productId}`, status: 400 };
     }
+    // No is_active column exists on products (admin deletes a book to
+    // retire it), so existence is the availability check; the pricing
+    // inputs still have to be sane numbers.
+    const perPagePrice = Number(product.per_page_price);
+    const pages = Number(product.pages);
+    if (!Number.isFinite(perPagePrice) || perPagePrice < 0 ||
+        !Number.isFinite(pages) || pages < 0) {
+      return { error: 'This workbook is not available for ordering right now.', status: 400 };
+    }
     pricedItems.push({
       productId: item.productId,
       quantity: item.quantity,
-      unitPrice: calculateItemBasePrice(product, item.pageType, (await loadLabSettings(supabase)).settings),
+      pageType: item.pageType,
+      unitPrice: calculateItemBasePrice(product, item.pageType, settings),
     });
   }
   const subtotal = pricedItems.reduce((acc, it) => acc + it.unitPrice * it.quantity, 0);
@@ -303,6 +320,259 @@ async function recordCouponUsage(supabase, payment, razorpayPaymentId) {
     console.error('Coupon usage tracking error:', err.message);
   }
 }
+
+// --- Cash on Delivery -----------------------------------------------------
+// POST /api/payment/cod-order (auth)
+// Body: {
+//   items: [{ productId, quantity, pageType? }],   // ids + qty only
+//   address: { fullName, phoneNumber, streetAddress, city, state,
+//              pinCode, landmark? },
+//   couponCode?,                                    // code only
+//   idempotencyKey?                                 // client UUID
+// }
+// Any client-sent price/total/discount is ignored entirely. The server
+// loads products + lab pricing settings, revalidates the coupon with
+// the same rules as the online path (loadCoupon), recomputes
+// subtotal/discount/delivery/processing/tax via priceOrder (the exact
+// mirror of the frontend labPricing helper, so list = cart = checkout
+// = COD total), and inserts orders + order_items with the service
+// role. order_items.price stores the server unit price (it used to
+// store the raw products.price, which matched no displayed price).
+//
+// Idempotency: same user + idempotencyKey returns the existing order
+// instead of placing a second one. Durable storage is
+// orders.idempotency_key + a unique index (migration
+// 008_cod_idempotency.sql). Until that migration is run the code
+// falls back to a short-lived in-process map, so a double-tap /
+// retry in the same server process still cannot duplicate the order;
+// the migration makes it survive restarts and multiple instances.
+
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const codRecentByKey = new Map(); // `${userId}|${key}` -> { order, at }
+const codInFlightByKey = new Map(); // `${userId}|${key}` -> Promise
+
+function validateCodAddress(address) {
+  if (!address || typeof address !== 'object') {
+    return { error: 'Please fill in the delivery address.' };
+  }
+  const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const fullName = clean(address.fullName, 120);
+  const streetAddress = clean(address.streetAddress ?? address.address, 300);
+  const city = clean(address.city, 80);
+  const state = clean(address.state, 80);
+  const landmark = clean(address.landmark, 160);
+  const pinCode = clean(address.pinCode ?? address.pincode, 6);
+  // Accept +91 / 91 / 0 prefixes, then require a 10-digit Indian mobile.
+  let phone = String(address.phoneNumber ?? address.phone ?? '').replace(/\D/g, '');
+  if (phone.length === 12 && phone.startsWith('91')) phone = phone.slice(2);
+  if (phone.length === 11 && phone.startsWith('0')) phone = phone.slice(1);
+  if (!fullName || !streetAddress || !city || !state) {
+    return { error: 'Please fill in all required address fields.' };
+  }
+  if (!/^[6-9]\d{9}$/.test(phone)) {
+    return { error: 'Please enter a valid 10-digit mobile number.' };
+  }
+  if (!/^[1-9]\d{5}$/.test(pinCode)) {
+    return { error: 'Please enter a valid 6-digit PIN code.' };
+  }
+  // Same stored format the checkout page always wrote, so admin /
+  // printer / delivery views keep reading one address string.
+  const addressText =
+    `${fullName}\n${streetAddress}\n${landmark ? landmark + '\n' : ''}` +
+    `${city}, ${state} - ${pinCode}\nPhone: ${phone}`;
+  return { value: { fullName, phone, addressText } };
+}
+
+async function findCodOrderByKey(supabase, userId, key) {
+  const recent = codRecentByKey.get(`${userId}|${key}`);
+  if (recent && Date.now() - recent.at < 10 * 60 * 1000) return recent.order;
+  const { data, error } = await supabase
+    .from('orders')
+    .select('id, user_id, address, total, status, payment_method, created_at')
+    .eq('user_id', userId)
+    .eq('idempotency_key', key)
+    .maybeSingle();
+  if (error) return null; // column not migrated yet — in-process map above still guards
+  return data || null;
+}
+
+// Coupon usage for COD, mirroring recordCouponUsage (online): one
+// coupon_usages row per order + times_used bump. Best effort — a
+// tracking failure must not un-place a placed order — but guarded by
+// an order_id lookup so a replay can never double-count.
+async function recordCodCouponUsage(supabase, { coupon, user, fullName, discount, total, orderId }) {
+  try {
+    const { data: existing } = await supabase
+      .from('coupon_usages').select('id').eq('order_id', String(orderId)).maybeSingle();
+    if (existing) return;
+    await supabase.from('coupon_usages').insert({
+      coupon_code: coupon.code,
+      user_id: user.id,
+      user_email: user.email || null,
+      user_name: fullName || null,
+      discount_amount: discount,
+      order_total: total,
+      order_id: String(orderId),
+      payment_id: null,
+    });
+    await supabase.from('coupons')
+      .update({ times_used: Number(coupon.times_used || 0) + 1 })
+      .eq('id', coupon.id);
+  } catch (err) {
+    console.error('COD coupon usage tracking error:', err.message);
+  }
+}
+
+async function placeCodOrder(req, res, supabase) {
+  const { items, address, couponCode, idempotencyKey } = req.body || {};
+
+  const key = typeof idempotencyKey === 'string' ? idempotencyKey.trim() : '';
+  if (key && (key.length < 8 || key.length > 128)) {
+    return res.status(400).json({ error: 'Invalid idempotency key.' });
+  }
+  if (key) {
+    const existing = await findCodOrderByKey(supabase, req.user.id, key);
+    if (existing) {
+      return res.status(200).json({
+        order: existing,
+        pricing: { total: Number(existing.total) },
+        idempotentReplay: true,
+      });
+    }
+  }
+
+  const { value: addr, error: addrError } = validateCodAddress(address);
+  if (addrError) return res.status(400).json({ error: addrError });
+
+  const { value: normalized, error: itemsError } = normalizeItems(items);
+  if (itemsError) return res.status(400).json({ error: itemsError });
+
+  const { value: priced, error: priceError, status } =
+    await priceItemsFromSupabase(supabase, normalized);
+  if (priceError) return res.status(status || 400).json({ error: priceError });
+
+  let coupon = null;
+  if (couponCode !== undefined && couponCode !== null && String(couponCode).trim() !== '') {
+    const { value: couponRow, error: couponError, status: couponStatus } =
+      await loadCoupon(supabase, couponCode, priced.subtotal);
+    if (couponError) return res.status(couponStatus || 400).json({ error: couponError });
+    coupon = couponRow;
+  }
+
+  const { settings } = await loadLabSettings(supabase);
+  const pricing = priceOrder(priced.pricedItems, coupon, settings);
+  const total = round2(pricing.total);
+  if (!Number.isFinite(total) || total <= 0) {
+    return res.status(400).json({ error: 'Nothing to charge for this order.' });
+  }
+
+  const orderRow = {
+    user_id: req.user.id,
+    address: addr.addressText,
+    total,
+    status: 'placed',
+    payment_method: 'cod',
+  };
+  let { data: order, error: orderError } = await supabase
+    .from('orders')
+    .insert(key ? { ...orderRow, idempotency_key: key } : orderRow)
+    .select()
+    .single();
+  if (orderError && key && /idempotency_key/.test(orderError.message || '')) {
+    // Migration 008 not run yet — place the order; the in-process
+    // map below still guards duplicate submits.
+    ({ data: order, error: orderError } = await supabase
+      .from('orders').insert(orderRow).select().single());
+  }
+  if (orderError && key && orderError.code === '23505') {
+    // Lost a concurrent race on the unique index: return the winner.
+    const existing = await findCodOrderByKey(supabase, req.user.id, key);
+    if (existing) {
+      return res.status(200).json({
+        order: existing,
+        pricing: { total: Number(existing.total) },
+        idempotentReplay: true,
+      });
+    }
+  }
+  if (orderError || !order) {
+    console.error('COD order insert error:', orderError?.message);
+    return res.status(502).json({ error: 'Could not place the order. Please try again.' });
+  }
+
+  const { error: itemsInsertError } = await supabase.from('order_items').insert(
+    priced.pricedItems.map((it) => ({
+      order_id: order.id,
+      product_id: it.productId,
+      quantity: it.quantity,
+      price: it.unitPrice, // server unit price, same as checkout shows
+      page_type: it.pageType,
+    }))
+  );
+  if (itemsInsertError) {
+    console.error('COD order items insert error:', itemsInsertError.message);
+    // Do not leave a bare order with no items behind.
+    await supabase.from('orders').delete().eq('id', order.id);
+    return res.status(502).json({ error: 'Could not place the order. Please try again.' });
+  }
+
+  if (coupon) {
+    await recordCodCouponUsage(supabase, {
+      coupon, user: req.user, fullName: addr.fullName,
+      discount: round2(pricing.discount), total, orderId: order.id,
+    });
+  }
+
+  // The ordered cart is consumed. Best effort: the frontend also
+  // clears its cart state on success.
+  try {
+    await supabase.from('cart_items').delete().eq('user_id', req.user.id);
+  } catch { /* cart cleanup must not fail a placed order */ }
+
+  if (key) codRecentByKey.set(`${req.user.id}|${key}`, { order, at: Date.now() });
+
+  return res.status(201).json({
+    order,
+    pricing: {
+      subtotal: round2(pricing.subtotal),
+      discount: round2(pricing.discount),
+      delivery: round2(pricing.delivery),
+      processing: round2(pricing.processing),
+      tax: round2(pricing.tax),
+      total,
+      couponCode: coupon ? coupon.code : null,
+    },
+    items: priced.pricedItems,
+  });
+}
+
+router.post('/cod-order', authenticate, async (req, res) => {
+  try {
+    const supabase = getSupabaseAdmin();
+    if (!supabase) {
+      return res.status(503).json({ error: 'Ordering is not configured yet.' });
+    }
+    // Serialize concurrent submits with the same key in this process
+    // so the second one replays the first instead of racing it.
+    const key = typeof req.body?.idempotencyKey === 'string'
+      ? req.body.idempotencyKey.trim() : '';
+    if (!key) return await placeCodOrder(req, res, supabase);
+    const flightKey = `${req.user.id}|${key}`;
+    const inFlight = codInFlightByKey.get(flightKey);
+    if (inFlight) await inFlight.catch(() => {});
+    let release;
+    codInFlightByKey.set(flightKey, new Promise((r) => { release = r; }));
+    try {
+      return await placeCodOrder(req, res, supabase);
+    } finally {
+      codInFlightByKey.delete(flightKey);
+      release();
+    }
+  } catch (error) {
+    console.error('COD order error:', error.message);
+    return res.status(500).json({ error: 'Failed to place the order. Please try again.' });
+  }
+});
 
 // POST /api/payment/create-order
 //

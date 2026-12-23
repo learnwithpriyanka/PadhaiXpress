@@ -6,18 +6,18 @@ const WhyChoose = () => {
   const benefits = [
     {
       icon: Download,
-      title: 'Instant Digital Access',
-      description: 'Download your study materials immediately after purchase'
+      title: 'Study Notes Access',
+      description: 'Year-wise study notes, organised by subject'
     },
     {
       icon: Truck,
       title: 'Fast Physical Delivery',
-      description: 'Quick delivery of physical workbooks to your doorstep'
+      description: 'Doorstep delivery near KL University, Vijayawada'
     },
     {
       icon: Shield,
-      title: 'Quality Guarantee',
-      description: 'All materials are quality checked and curriculum aligned'
+      title: 'Cash on Delivery',
+      description: 'Pay in cash when your order is delivered'
     },
     {
       icon: NotebookPen,

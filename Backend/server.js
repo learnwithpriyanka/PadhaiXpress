@@ -92,6 +92,13 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
 });
+const contactLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 5, // 5 contact messages per IP per window
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many messages. Please try again later, or email support@padhaixpress.in." },
+});
 const paymentLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 10, // 10 payment attempts per IP per window
@@ -165,7 +172,9 @@ if (hasFrontend) {
 
 // Rate limits apply to the API surface only, not the health check.
 app.use("/api/", apiLimiter);
+app.use("/api/contact", contactLimiter);
 app.use("/api/payment/create-order", paymentLimiter);
+app.use("/api/payment/cod-order", paymentLimiter);
 app.use("/api/payment/verify", paymentLimiter);
 
 app.use("/api/auth", authRouter);
@@ -175,6 +184,7 @@ app.use("/api/waste-collection", wasteCollectionRoutes);
 app.use("/api/print", require("./routes/printRoutes"));
 app.use("/api/lab-pricing", require("./routes/labPricingRoutes"));
 app.use("/api/announcement", require("./routes/announcementRoutes"));
+app.use("/api/contact", require("./routes/contactRoutes"));
 
 // SPA fallback: non-API GET routes return the React app so client
 // routing works on refresh/deep links. API misses stay JSON 404s.

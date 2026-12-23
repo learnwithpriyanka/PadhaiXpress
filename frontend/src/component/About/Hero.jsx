@@ -5,7 +5,8 @@ import {
   BookOpen, 
   Printer, 
   FileText, 
-  Recycle, 
+  NotebookPen, 
+  Wallet, 
   ShieldCheck, 
   Zap, 
   Users, 
@@ -49,9 +50,9 @@ function Hero() {
               </h1>
 
               <p className="about-hero-description">
-                PadhaiXpress is an innovative educational marketplace designed to empower students with 
-                instant access to quality workbooks, print-ready PDFs, and eco-friendly book recycling solutions. 
-                Making learning affordable, accessible, and sustainable for everyone.
+                PadhaiXpress helps KL University students in Vijayawada get lab workbooks,
+                project and PDF printing, capstone diary printing, and study notes —
+                ordered online, delivered to your doorstep, with cash on delivery available.
               </p>
 
               <div className="about-hero-cta-group">
@@ -71,30 +72,35 @@ function Hero() {
               <div className="visual-card-frame">
                 <img
                   src="/hero_education_banner.jpg"
-                  alt="PadhaiXpress Educational Platform"
+                  alt="Students studying with PadhaiXpress workbooks"
                   className="about-visual-image"
+                  width="1200"
+                  height="896"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                 />
 
                 {/* Floating Stat Badges */}
                 <div className="about-floating-stat stat-top-left">
                   <div className="stat-icon-box orange-box">📚</div>
                   <div>
-                    <div className="stat-value">2,500+</div>
-                    <div className="stat-lbl">Books Printed</div>
+                    <div className="stat-value">5,000+</div>
+                    <div className="stat-lbl">Books Delivered</div>
                   </div>
                 </div>
 
                 <div className="about-floating-stat stat-bottom-right">
                   <div className="stat-icon-box green-box">🌱</div>
                   <div>
-                    <div className="stat-value">100%</div>
-                    <div className="stat-lbl">Eco Friendly</div>
+                    <div className="stat-value">Doorstep</div>
+                    <div className="stat-lbl">Delivery in Vijayawada</div>
                   </div>
                 </div>
 
                 <div className="about-floating-stat stat-center-bottom">
                   <Smile size={16} color="#ea580c" />
-                  <span>5,000+ Happy Students</span>
+                  <span>2,000+ Students · KL University, Vijayawada</span>
                 </div>
               </div>
             </div>
@@ -110,7 +116,7 @@ function Hero() {
         <div className="about-section-header">
           <span className="section-subtitle">Our Journey</span>
           <h2 className="section-title">The Story Behind PadhaiXpress</h2>
-          <p className="section-desc">From a simple classroom idea to a nationwide student learning platform.</p>
+          <p className="section-desc">From a simple classroom idea to a student service built around KL University, Vijayawada.</p>
         </div>
 
         <div className="timeline-grid">
@@ -125,21 +131,21 @@ function Hero() {
             <div className="timeline-step">02</div>
             <div className="timeline-icon"><Layers size={22} /></div>
             <h4 className="timeline-title">Research & Prototype</h4>
-            <p className="timeline-text">Partnered with university departments & local eco-printers to standardise print specifications.</p>
+            <p className="timeline-text">Listened to students and local printers to standardise workbook and print specifications.</p>
           </div>
 
           <div className="timeline-card">
             <div className="timeline-step">03</div>
             <div className="timeline-icon"><Zap size={22} /></div>
             <h4 className="timeline-title">Platform Launch</h4>
-            <p className="timeline-text">Released PadhaiXpress web platform featuring workbooks, custom PDF printing, and book recycling rewards.</p>
+            <p className="timeline-text">Released the PadhaiXpress platform with lab workbooks, custom PDF printing, and capstone diary printing.</p>
           </div>
 
           <div className="timeline-card">
             <div className="timeline-step">04</div>
             <div className="timeline-icon"><TrendingUp size={22} /></div>
-            <h4 className="timeline-title">Growing Community</h4>
-            <p className="timeline-text">Empowered 5000+ students across multiple institutions with doorstep delivery and eco-rewards.</p>
+            <h4 className="timeline-title">Serving Students</h4>
+            <p className="timeline-text">Now serving KL University students with doorstep delivery and cash on delivery.</p>
           </div>
         </div>
       </section>
@@ -153,7 +159,7 @@ function Hero() {
             </div>
             <h3 className="mv-title">Our Mission</h3>
             <p className="mv-text">
-              To make quality study materials, lab workbooks, and custom print solutions accessible, engaging, and highly affordable for every student, regardless of location.
+              To make lab workbooks, study notes, and custom print solutions easy to order and affordable for KL University students in Vijayawada.
             </p>
           </div>
 
@@ -163,7 +169,7 @@ function Hero() {
             </div>
             <h3 className="mv-title">Our Vision</h3>
             <p className="mv-text">
-              To build India’s premier paper-smart educational ecosystem by seamlessly combining instant digital materials with doorstep delivery and eco-friendly book recycling.
+              To be the go-to campus printing and workbook service for KL University students — simple ordering, clear pricing, and doorstep delivery.
             </p>
           </div>
         </div>
@@ -183,7 +189,7 @@ function Hero() {
             </div>
             <h5>Printable Workbooks</h5>
             <p>
-              Meticulously structured lab workbooks with exercises, practice diagrams, and problem sets tailored to university curriculums.
+              Semester-wise lab workbooks for KL University courses, organised year by year so you find yours quickly.
             </p>
           </div>
 
@@ -193,7 +199,7 @@ function Hero() {
             </div>
             <h5>Print-Ready PDFs</h5>
             <p>
-              Upload project PDFs and get high-quality physical prints delivered rapidly with crisp formatting and durable binding.
+              Upload your project PDF and get it printed and bound, delivered to your doorstep in Vijayawada.
             </p>
           </div>
 
@@ -203,17 +209,17 @@ function Hero() {
             </div>
             <h5>Comprehensive Study Notes</h5>
             <p>
-              Access curated lecture notes and study guides created by top academic rankers for year-by-year syllabus preparation.
+              Year-wise study notes to help with syllabus preparation, organised by year and subject.
             </p>
           </div>
 
           <div className="hero2-content feature-glass-card">
             <div className="feature-icon-badge yellow-icon">
-              <Recycle size={24} />
+              <NotebookPen size={24} />
             </div>
-            <h5>Eco Book Recycling</h5>
+            <h5>Capstone Diary</h5>
             <p>
-              Donate or recycle old workbooks & paper waste to earn eco-points and reduce paper footprint across campuses.
+              Capstone diary printing and binding in a ready-to-submit format for KL University students.
             </p>
           </div>
         </div>
@@ -236,19 +242,19 @@ function Hero() {
           <div className="why-card">
             <div className="why-icon-box"><BookOpen size={20} /></div>
             <h4>Digital Library</h4>
-            <p>Instant access to semester notes & past papers.</p>
+            <p>Semester notes organised year by year.</p>
           </div>
 
           <div className="why-card">
-            <div className="why-icon-box"><Recycle size={20} /></div>
-            <h4>Eco-Friendly</h4>
-            <p>Sustainable recycling program with student rewards.</p>
+            <div className="why-icon-box"><Wallet size={20} /></div>
+            <h4>Cash on Delivery</h4>
+            <p>Pay in cash when your order reaches you.</p>
           </div>
 
           <div className="why-card">
             <div className="why-icon-box"><Clock size={20} /></div>
             <h4>Fast Doorstep Delivery</h4>
-            <p>Rapid printing and prompt doorstep delivery.</p>
+            <p>Doorstep delivery near KL University, Vijayawada.</p>
           </div>
 
           <div className="why-card">
@@ -260,7 +266,7 @@ function Hero() {
           <div className="why-card">
             <div className="why-icon-box"><ShieldCheck size={20} /></div>
             <h4>Secure & Reliable</h4>
-            <p>100% secure order verification and tracking.</p>
+            <p>Order verification and tracking on every order.</p>
           </div>
         </div>
       </section>
@@ -270,20 +276,20 @@ function Hero() {
         <div className="impact-container glass-panel">
           <div className="impact-grid">
             <div className="impact-item">
-              <div className="impact-number">2,500+</div>
-              <div className="impact-label">Books & Projects Printed</div>
-            </div>
-            <div className="impact-item">
               <div className="impact-number">5,000+</div>
-              <div className="impact-label">Active Students</div>
+              <div className="impact-label">Books delivered</div>
             </div>
             <div className="impact-item">
-              <div className="impact-number">50+</div>
-              <div className="impact-label">Institutions Covered</div>
+              <div className="impact-number">2,000+</div>
+              <div className="impact-label">Students on PadhaiXpress</div>
             </div>
             <div className="impact-item">
-              <div className="impact-number">98%</div>
-              <div className="impact-label">Customer Satisfaction</div>
+              <div className="impact-number">Capstone</div>
+              <div className="impact-label">Diary print & binding</div>
+            </div>
+            <div className="impact-item">
+              <div className="impact-number">COD</div>
+              <div className="impact-label">Cash on delivery available</div>
             </div>
           </div>
         </div>
@@ -318,13 +324,13 @@ function Hero() {
           <div className="value-card">
             <div className="value-bullet">04</div>
             <h4>Sustainability</h4>
-            <p>Promoting paper recycling and eco-conscious habits.</p>
+            <p>Print only what you need — less waste, less cost.</p>
           </div>
 
           <div className="value-card">
             <div className="value-bullet">05</div>
             <h4>Quality</h4>
-            <p>Maintaining high printing standards and verified notes.</p>
+            <p>Maintaining print quality and organised study notes.</p>
           </div>
 
           <div className="value-card">

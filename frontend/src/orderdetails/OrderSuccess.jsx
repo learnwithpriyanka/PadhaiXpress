@@ -234,15 +234,15 @@ const OrderSuccess = () => {
               <ShieldCheck size={18} className="trust-icon" />
               <div>
                 <h5>Secure Payment</h5>
-                <p>256-Bit Encrypted</p>
+                <p>COD & online payment</p>
               </div>
             </div>
 
             <div className="trust-card-item glass-panel">
               <Truck size={18} className="trust-icon" />
               <div>
-                <h5>Fast Delivery</h5>
-                <p>Within 36-48 Hours</p>
+                <h5>Doorstep Delivery</h5>
+                <p>Near KL University, Vijayawada</p>
               </div>
             </div>
 
@@ -257,7 +257,7 @@ const OrderSuccess = () => {
             <div className="trust-card-item glass-panel">
               <Headphones size={18} className="trust-icon" />
               <div>
-                <h5>24/7 Support</h5>
+                <h5>Student Support</h5>
                 <p>Student Helpdesk</p>
               </div>
             </div>

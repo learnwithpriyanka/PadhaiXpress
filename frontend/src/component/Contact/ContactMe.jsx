@@ -19,6 +19,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import MapComponent from './MapComponent';
+import { sendContactMessage } from '../../services/api';
 import './Contact.css';
 
 const ContactMe = () => {
@@ -27,9 +28,11 @@ const ContactMe = () => {
     email: '',
     phone: '',
     subject: '',
-    message: ''
+    message: '',
+    website: '' // honeypot — real users never see/fill this
   });
-  const [submitStatus, setSubmitStatus] = useState(null);
+  const [submitStatus, setSubmitStatus] = useState(null); // {type, text, mailtoHref?}
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeFaq, setActiveFaq] = useState(null);
 
   const handleInputChange = (e) => {
@@ -40,14 +43,34 @@ const ContactMe = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const mailtoHref = () => {
     const subject = encodeURIComponent(formData.subject || 'PadhaiXpress Support Inquiry');
     const body = encodeURIComponent(
       `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone || '-'}\n\n${formData.message}`
     );
-    setSubmitStatus('mailto');
-    window.location.href = `mailto:support@padhaixpress.in?subject=${subject}&body=${body}`;
+    return `mailto:support@padhaixpress.in?subject=${subject}&body=${body}`;
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setSubmitStatus(null);
+    try {
+      await sendContactMessage(formData);
+      setSubmitStatus({ type: 'success', text: 'Message mil gaya! Working hours (Mon–Sat, 9 AM–7 PM IST) me hum reply karenge.' });
+      setFormData({ name: '', email: '', phone: '', subject: '', message: '', website: '' });
+    } catch (err) {
+      // Honest fallback: nothing was stored. Offer the email app with
+      // the same details pre-filled instead of claiming success.
+      setSubmitStatus({
+        type: 'error',
+        text: 'Message yahan se nahi gaya. Neeche button se apne email app se support@padhaixpress.in ko bhej do — details ready bhare milenge.',
+        mailtoHref: mailtoHref(),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const scrollToForm = () => {
@@ -123,7 +146,7 @@ const ContactMe = () => {
   const faqs = [
     {
       q: 'How long does support usually take to respond?',
-      a: 'Our support team typically responds within 15–30 minutes during standard operating hours (Mon-Sat, 9:00 AM - 7:00 PM). Inquiries sent after hours are answered early next morning.'
+      a: 'Hum working hours (Mon–Sat, 9:00 AM - 7:00 PM IST) me reply karte hain. Uske baad bheje gaye messages ka reply agle working day milega.'
     },
     {
       q: 'How can I track my printed workbook or project order?',
@@ -178,27 +201,32 @@ const ContactMe = () => {
                   src="/hero_education_banner.jpg"
                   alt="PadhaiXpress Support Team"
                   className="contact-hero-img"
+                  width="1200"
+                  height="896"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                 />
 
                 <div className="contact-floating-badge badge-top-left">
                   <Clock size={16} color="#ea580c" />
                   <div>
-                    <div className="f-badge-val">24/7 Support</div>
-                    <div className="f-badge-sub">Always Online</div>
+                    <div className="f-badge-val">Mon–Sat Support</div>
+                    <div className="f-badge-sub">9 AM–7 PM IST</div>
                   </div>
                 </div>
 
                 <div className="contact-floating-badge badge-bottom-right">
                   <Zap size={16} color="#16a34a" />
                   <div>
-                    <div className="f-badge-val">&lt; 15 Mins</div>
-                    <div className="f-badge-sub">Fast Response</div>
+                    <div className="f-badge-val">Order &amp; Print Help</div>
+                    <div className="f-badge-sub">Workbooks · Notes · Printing</div>
                   </div>
                 </div>
 
                 <div className="contact-floating-badge badge-center-bottom">
                   <Users size={15} color="#ea580c" />
-                  <span>5,000+ Students Supported</span>
+                  <span>Student Support — Orders, Notes &amp; Printing</span>
                 </div>
               </div>
             </div>
@@ -243,7 +271,7 @@ const ContactMe = () => {
           <div className="form-container-card glass-panel">
             <div className="form-card-header">
               <h3 className="form-title">Send Us a Message</h3>
-              <p className="form-subtitle">Details bharo — submit par tumhara email app khulega, wahan se message support@padhaixpress.in ko bhejna hai.</p>
+              <p className="form-subtitle">Details bharo aur message bhejo — hum working hours me reply karenge.</p>
             </div>
 
             <form onSubmit={handleSubmit} className="modern-contact-form">
@@ -319,22 +347,48 @@ const ContactMe = () => {
                   name="message"
                   value={formData.message}
                   onChange={handleInputChange}
-                  placeholder="Describe your inquiry in detail..."
+                  placeholder="Describe your inquiry in detail... (kam se kam 10 characters)"
                   rows={4}
+                  minLength={10}
+                  maxLength={5000}
                   required
                   className="field-textarea"
                 ></textarea>
               </div>
 
-              <button type="submit" className="form-submit-btn">
-                <span>Email App Se Bhejo</span>
+              {/* Honeypot: hidden from people, catches bots */}
+              <div className="contact-honeypot" aria-hidden="true">
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  type="text"
+                  id="contact-website"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.website}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              <button type="submit" className="form-submit-btn" disabled={isSubmitting}>
+                <span>{isSubmitting ? 'Bhej raha hai…' : 'Message Bhejo'}</span>
                 <Send size={16} />
               </button>
 
-              {submitStatus === 'mailto' && (
-                <div className="status-banner success-banner" role="status">
+              {submitStatus && (
+                <div
+                  className={`status-banner ${submitStatus.type === 'success' ? 'success-banner' : 'error-banner'}`}
+                  role={submitStatus.type === 'success' ? 'status' : 'alert'}
+                >
                   <CheckCircle2 size={18} />
-                  <span>Email app khulega — wahan Send dabane par hi message support@padhaixpress.in ko jayega.</span>
+                  <span>
+                    {submitStatus.text}
+                    {submitStatus.mailtoHref && (
+                      <a className="contact-mailto-fallback" href={submitStatus.mailtoHref}>
+                        Email app se bhejo
+                      </a>
+                    )}
+                  </span>
                 </div>
               )}
             </form>
@@ -367,7 +421,7 @@ const ContactMe = () => {
                   <div className="office-icon-box"><Zap size={18} /></div>
                   <div>
                     <div className="office-item-title">Expected Response Time</div>
-                    <div className="office-item-desc">Under 15 minutes during operating hours</div>
+                    <div className="office-item-desc">Working hours (Mon–Sat, 9 AM–7 PM IST) me reply; uske baad agla working day</div>
                   </div>
                 </div>
 
@@ -427,22 +481,22 @@ const ContactMe = () => {
           <div className="trust-grid">
             <div className="trust-item">
               <div className="trust-val">5,000+</div>
-              <div className="trust-lbl">Happy Students</div>
-            </div>
-
-            <div className="trust-item">
-              <div className="trust-val">2,500+</div>
               <div className="trust-lbl">Books Delivered</div>
             </div>
 
             <div className="trust-item">
-              <div className="trust-val">99%</div>
-              <div className="trust-lbl">Support Satisfaction</div>
+              <div className="trust-val">2,000+</div>
+              <div className="trust-lbl">Students Supported</div>
             </div>
 
             <div className="trust-item">
-              <div className="trust-val">&lt; 15 Mins</div>
-              <div className="trust-lbl">Avg. Response Time</div>
+              <div className="trust-val">Email</div>
+              <div className="trust-lbl">support@padhaixpress.in</div>
+            </div>
+
+            <div className="trust-item">
+              <div className="trust-val">Telegram</div>
+              <div className="trust-lbl">Updates &amp; Notes Channel</div>
             </div>
           </div>
         </div>

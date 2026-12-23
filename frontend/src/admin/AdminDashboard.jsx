@@ -587,6 +587,7 @@ const AdminDashboard = () => {
                         src={item.product?.images || item.product?.image} 
                         alt={item.product?.name}
                         className={styles.productImage}
+                        loading="lazy" decoding="async"
                         onError={(e) => { e.target.style.display = 'none'; }}
                       />
                       <div className={styles.productDetails}>

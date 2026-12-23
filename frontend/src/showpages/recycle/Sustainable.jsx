@@ -16,7 +16,7 @@ At Padhaixpress, we're committed to creating a greener, more sustainable future.
 
         </div>
         <div class="image-container2">
-            <img src="/media/image/sustain.webp" alt="Donate Book"></img>
+            <img loading="lazy" decoding="async" src="/media/image/sustain.webp" alt="Donate Book"></img>
         </div>
     </div>
     )}

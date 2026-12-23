@@ -105,7 +105,7 @@
 }
 
 .title-accent-blue {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -183,7 +183,7 @@
   transform: translate(-50%, -50%);
   width: 90%;
   height: 90%;
-  background: radial-gradient(circle, rgba(234, 88, 12, 0.2) 0%, rgba(37, 99, 235, 0.12) 60%, transparent 80%);
+  background: radial-gradient(circle, rgba(234, 88, 12, 0.2) 0%, rgba(249, 115, 22, 0.12) 60%, transparent 80%);
   filter: blur(40px);
   z-index: 0;
 }
@@ -375,9 +375,9 @@
 }
 
 .blue-glow {
-  background: #eff6ff;
-  color: #2563eb;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+  background: #fff7ed;
+  color: #ea580c;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.2);
 }
 
 .mv-title {
@@ -432,7 +432,7 @@
   margin-bottom: 1rem;
 }
 
-.blue-icon { background: #eff6ff; color: #2563eb; }
+.blue-icon { background: #fff7ed; color: #ea580c; }
 .green-icon { background: #f0fdf4; color: #16a34a; }
 .orange-icon { background: #fff7ed; color: #ea580c; }
 .yellow-icon { background: #fefce8; color: #ca8a04; }
@@ -509,13 +509,14 @@
 
 .impact-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2rem;
   text-align: center;
 }
 
 .impact-number {
-  font-size: 2.6rem;
+  font-size: clamp(1.5rem, 4.5vw, 2.6rem);
+  overflow-wrap: break-word;
   font-weight: 900;
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   -webkit-background-clip: text;
@@ -643,7 +644,7 @@
   position: absolute;
   inset: -4px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #f97316 0%, #2563eb 100%);
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   z-index: -1;
   opacity: 0.3;
   transition: opacity 0.3s ease;
@@ -741,7 +742,7 @@
   }
 
   .impact-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem;
   }
 }
@@ -759,6 +760,11 @@
     grid-template-columns: repeat(2, 1fr);
     gap: 1.2rem;
   }
+}
+
+@media (max-width: 620px) {
+  /* Bottom-right + centre-bottom hero badges overlapped on phones */
+  .stat-bottom-right { bottom: auto; top: -0.4rem; right: -0.4rem; }
 }
 
 @media (max-width: 520px) {

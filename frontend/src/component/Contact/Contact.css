@@ -807,3 +807,14 @@
   .cta-banner-section { order:7; }
   .contact-section { padding:0 1rem; margin-bottom:2.5rem; width:100%; box-sizing:border-box; }
 }
+
+/* Contact form: honeypot + honest mailto fallback */
+.contact-honeypot { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+.contact-root-wrapper .form-submit-btn:disabled { opacity:0.65; cursor:wait; }
+.contact-mailto-fallback { display:inline-flex; align-items:center; min-height:44px; margin-left:0.5rem; padding:0 0.9rem; border-radius:9999px; background:#ea580c; color:#fff !important; font-weight:700; text-decoration:none; }
+
+/* Final QA: contact hero badges overlapped on phones (same as About fix) */
+@media (max-width: 620px) {
+  .badge-bottom-right { bottom: auto; top: -0.4rem; right: -0.4rem; }
+  .contact-floating-badge { max-width: 46%; }
+}

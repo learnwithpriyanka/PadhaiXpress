@@ -55,6 +55,21 @@ export function createRetryPaymentOrder(orderId) {
   });
 }
 
+// Place a Cash-on-Delivery order. The server recomputes every rupee
+// from its own product/pricing data, revalidates the coupon, and
+// writes the order itself — the browser sends only product ids,
+// quantities, page types, address fields and the coupon code, never
+// a price or total. idempotencyKey makes a double-tap / retry return
+// the same order instead of placing a second one.
+// payload: { items, address, couponCode?, idempotencyKey }
+// Returns { order, pricing, items } (order.total is the server total).
+export function createCodOrder(payload) {
+  return api('/api/payment/cod-order', {
+    method: 'POST',
+    body: payload,
+  });
+}
+
 // Ask the server to verify a Razorpay payment. The server checks the
 // HMAC signature and confirms the payment with Razorpay before
 // answering. Only a { verified: true } answer means money arrived.
@@ -76,3 +91,9 @@ export const setPrintOrderStatus = (orderId, status) => api(`/api/print/orders/$
 export const assignPrintOrder = (orderId, patch) => api(`/api/print/orders/${orderId}/assign`, { method: 'POST', body: patch });
 export const listPrintStaff = () => api('/api/print/staff');
 export const getPrintFileUrl = (orderId, index) => api(`/api/print/orders/${orderId}/files/${index}`);
+
+// Contact form: stored server-side via POST /api/contact. Throws with
+// the server's honest error when unavailable — caller offers mailto.
+export function sendContactMessage(payload) {
+  return api('/api/contact', { method: 'POST', body: payload });
+}

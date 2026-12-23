@@ -39,7 +39,7 @@ const Hero1 = () => {
               <h1 className="hero-title">
                 Workbooks, Print &amp; 
                 <span className="hero-title-accent">Capstone Diary</span>
-                — Sab Ek Jagah
+                {' — Sab Ek Jagah'}
               </h1>
               <p className="hero-description">
                 Semester lab workbooks, project PDF printing aur capstone diary print & binding — KL University students ke liye, affordable prices par.
@@ -87,7 +87,7 @@ const Hero1 = () => {
               </button>
               
               <div className="hero-trust-rating">
-                <span className="rating-text">KL University students ke liye — workbooks, print aur capstone diary</span>
+                <span className="rating-text">5,000+ books delivered · 2,000+ students · KL University, Vijayawada</span>
               </div>
             </div>
           </div>
