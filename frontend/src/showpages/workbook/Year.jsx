@@ -115,7 +115,9 @@ const Year = ({
     if (!candidate || typeof candidate !== 'string') return '';
     
     // Ignore static local media placeholders or image extensions
-    if (candidate.startsWith('/media/') || candidate.endsWith('.png') || candidate.endsWith('.jpg') || candidate.endsWith('.jpeg')) {
+    // (compare on the path only — storage URLs may carry a query string)
+    const pathOnly = candidate.split(/[?#]/)[0].toLowerCase();
+    if (candidate.startsWith('/media/') || /\.(png|jpe?g|webp|svg|gif)$/.test(pathOnly)) {
       return '';
     }
 
@@ -158,7 +160,7 @@ const Year = ({
       try {
         const { data, error } = await supabase
           .from('products')
-          .select('image, pdf_url, file_url, pdf')
+          .select('image, images')
           .eq('id', wb.id)
           .single();
         if (!error && data) {

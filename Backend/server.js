@@ -60,6 +60,7 @@ app.use(helmet({
       imgSrc: ["'self'", "data:", "blob:", "https:"],
       connectSrc: [
         "'self'",
+        "https://cdn.jsdelivr.net",
         "https://*.supabase.co",
         "wss://*.supabase.co",
         "https://checkout.razorpay.com",

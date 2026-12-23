@@ -16,9 +16,12 @@ import {
   Loader2 
 } from 'lucide-react';
 import './CustomPdfViewer.css';
+// Bundle the PDF.js worker with the app (same origin). Loading it from a
+// CDN is blocked by the site CSP (worker-src 'self' blob:), which made
+// every preview fail with "Unable to Load PDF".
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 
-// Set up PDF.js worker
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js`;
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const CustomPdfViewer = ({ pdfUrl, title = 'Workbook Document', onClose }) => {
   const [numPages, setNumPages] = useState(0);
