@@ -474,32 +474,51 @@ const OrderdetailPage = () => {
                 <MapPin size={20} className="section-icon" />
                 <h2>Delivery Address</h2>
               </div>
-              
-              {/* Selectable Address Option Cards */}
-              <div className="address-options-grid">
-                <div 
-                  className={`address-card-item glass-panel ${addressType === 'klu' ? 'selected' : ''}`}
-                  onClick={() => handleAddressTypeSelect('klu')}
-                >
-                  <div className="address-card-header">
-                    <div className="address-card-icon-box"><Building size={20} /></div>
-                    <span className="address-card-badge">Campus Order</span>
-                  </div>
-                  <h4>K L University Campus</h4>
-                  <p>Fast doorstep delivery to K L University hostel or department.</p>
-                </div>
+              <p className="address-options-hint">Select one option</p>
 
-                <div 
-                  className={`address-card-item glass-panel ${addressType === 'other' ? 'selected' : ''}`}
-                  onClick={() => handleAddressTypeSelect('other')}
+              {/* Selectable Address Option Cards */}
+              <div className="address-options-grid" role="radiogroup" aria-label="Delivery address type">
+                <label
+                  className={`address-card-item ${addressType === 'klu' ? 'selected' : ''}`}
                 >
-                  <div className="address-card-header">
-                    <div className="address-card-icon-box"><Home size={20} /></div>
-                    <span className="address-card-badge">Custom Address</span>
+                  <input
+                    type="radio"
+                    className="address-card-radio"
+                    name="addressType"
+                    value="klu"
+                    checked={addressType === 'klu'}
+                    onChange={() => handleAddressTypeSelect('klu')}
+                  />
+                  <div className="address-card-body">
+                    <div className="address-card-header">
+                      <div className="address-card-icon-box"><Building size={20} /></div>
+                      <span className="address-card-badge">Campus Order</span>
+                    </div>
+                    <h4>K L University Campus</h4>
+                    <p>Fast doorstep delivery to K L University hostel or department.</p>
                   </div>
-                  <h4>Other Address</h4>
-                  <p>Deliver directly to your home, PG, or custom address.</p>
-                </div>
+                </label>
+
+                <label
+                  className={`address-card-item ${addressType === 'other' ? 'selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    className="address-card-radio"
+                    name="addressType"
+                    value="other"
+                    checked={addressType === 'other'}
+                    onChange={() => handleAddressTypeSelect('other')}
+                  />
+                  <div className="address-card-body">
+                    <div className="address-card-header">
+                      <div className="address-card-icon-box"><Home size={20} /></div>
+                      <span className="address-card-badge">Custom Address</span>
+                    </div>
+                    <h4>Other Address</h4>
+                    <p>Deliver directly to your home, PG, or custom address.</p>
+                  </div>
+                </label>
               </div>
 
               {/* Form Fields Container */}
@@ -765,12 +784,12 @@ const OrderdetailPage = () => {
             <div className="price-card glass-panel">
               <h3 className="price-card-title">💳 Payment Method</h3>
               <div className="payment-options-stack">
-                <div 
+                <label
                   className={`payment-option-card ${paymentMethod === 'online' ? 'selected' : ''}`}
-                  onClick={() => handlePaymentMethodChange('online')}
                 >
                   <input
                     type="radio"
+                    className="payment-option-radio"
                     name="paymentMethod"
                     value="online"
                     checked={paymentMethod === 'online'}
@@ -783,14 +802,14 @@ const OrderdetailPage = () => {
                       <div className="payment-sub">Fast & instant order confirmation</div>
                     </div>
                   </div>
-                </div>
+                </label>
 
-                <div 
+                <label
                   className={`payment-option-card ${paymentMethod === 'cod' ? 'selected' : ''}`}
-                  onClick={() => handlePaymentMethodChange('cod')}
                 >
                   <input
                     type="radio"
+                    className="payment-option-radio"
                     name="paymentMethod"
                     value="cod"
                     checked={paymentMethod === 'cod'}
@@ -803,7 +822,7 @@ const OrderdetailPage = () => {
                       <div className="payment-sub">Pay cash when workbook is delivered</div>
                     </div>
                   </div>
-                </div>
+                </label>
               </div>
 
               {/* Accepted Payment Logos */}
