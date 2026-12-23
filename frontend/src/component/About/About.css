@@ -792,3 +792,7 @@
     grid-template-columns: 1fr;
   }
 }
+
+.team-social-btn{ width:44px; height:44px; min-width:44px; min-height:44px; }
+.team-avatar-initials{ display:flex; align-items:center; justify-content:center; background:#fff7ed; color:#ea580c; font-size:2.2rem; font-weight:900; letter-spacing:0.02em; box-sizing:border-box; }
+.team-card-modern{ background:#ffffff; }

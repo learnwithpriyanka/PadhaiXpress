@@ -30,7 +30,7 @@ function Hero() {
         {/* Card 1: Lab Workbook */}
         <Link to="/workbook" className="service-card-item">
           <div className="card-image-box">
-            <img src="media/image/klimage.png" alt="Lab Workbook" className="service-img" />
+            <img loading="lazy" decoding="async" src="/media/image/klimage.png" alt="Lab Workbook" className="service-img" />
           </div>
 
           <div className="card-content-body">
@@ -54,7 +54,7 @@ function Hero() {
         {/* Card 2: Print Your Project */}
         <Link to="/project" className="service-card-item">
           <div className="card-image-box">
-            <img src="media/image/print.png" alt="Print Your Project" className="service-img" />
+            <img loading="lazy" decoding="async" src="/media/image/print.png" alt="Print Your Project" className="service-img" />
           </div>
 
           <div className="card-content-body">
@@ -78,7 +78,7 @@ function Hero() {
         {/* Card 3: Capstone Diary */}
         <Link to="/capstone-diary" className="service-card-item">
           <div className="card-image-box">
-            <img src="media/image/note.png" alt="Capstone Diary" className="service-img" />
+            <img loading="lazy" decoding="async" src="/media/image/note.png" alt="Capstone Diary" className="service-img" />
           </div>
 
           <div className="card-content-body">
@@ -102,7 +102,7 @@ function Hero() {
         {/* Card 4: Notes */}
         <Link to="/notes" className="service-card-item">
           <div className="card-image-box">
-            <img src="media/image/note.png" alt="Study Notes" className="service-img" />
+            <img loading="lazy" decoding="async" src="/media/image/note.png" alt="Study Notes" className="service-img" />
           </div>
 
           <div className="card-content-body">

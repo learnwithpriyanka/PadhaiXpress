@@ -19,14 +19,20 @@ export default function NotesManager() {
   const [form, setForm] = useState({ subject: '', name: '', paper_type: '', file: null });
   const [uploading, setUploading] = useState(false);
   const [showAddForSubject, setShowAddForSubject] = useState(null); // subject name or null
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     const fetchContents = async () => {
-      const { data } = await supabase
+      setLoading(true);
+      setLoadError('');
+      const { data, error } = await supabase
         .from('notes_content')
         .select('*')
         .eq('year', year);
+      if (error) setLoadError(error.message || 'Notes load nahi hue.');
       setContents(data || []);
+      setLoading(false);
     };
     fetchContents();
   }, [year]);
@@ -94,8 +100,9 @@ export default function NotesManager() {
 
           <div className="nm-header">
             <div className="nm-year-card nm-card">
-              <div className="nm-label">Select Academic Year</div>
+              <label className="nm-label" htmlFor="nm-year">Select Academic Year</label>
               <select
+                id="nm-year"
                 className="nm-select"
                 value={year}
                 onChange={e => setYear(e.target.value)}
@@ -118,17 +125,20 @@ export default function NotesManager() {
           <div className="nm-form-row">
             <input
               className="nm-input nm-input-group"
+              aria-label="Subject"
               placeholder="Subject"
               value={form.subject}
               onChange={e => setForm(f => ({ ...f, subject: e.target.value }))}
             />
             <input
               className="nm-input nm-input-group"
+              aria-label="Content Name"
               placeholder="Content Name"
               value={form.name}
               onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             />
             <select
+              aria-label="Paper Type"
               className="nm-select-inline nm-input-group"
               value={form.paper_type}
               onChange={e => setForm(f => ({ ...f, paper_type: e.target.value }))}
@@ -139,6 +149,7 @@ export default function NotesManager() {
               <option value="question paper">Question Paper</option>
             </select>
             <input
+              aria-label="Upload PDF file"
               className="nm-file nm-input-group"
               type="file"
               accept="application/pdf"
@@ -154,8 +165,10 @@ export default function NotesManager() {
         </div>
       )}
 
+      {loading && <div className="nm-status" role="status" aria-live="polite">Notes load ho rahe hain…</div>}
+      {!loading && loadError && <div className="nm-status nm-status--error" role="alert">Notes load nahi hue: {loadError}</div>}
       <div className="nm-grid">
-        {Object.keys(grouped).length === 0 && (
+        {!loading && !loadError && Object.keys(grouped).length === 0 && (
           <div className="nm-empty">No subjects yet.</div>
         )}
 
@@ -164,11 +177,13 @@ export default function NotesManager() {
             <div className="nm-card-header">
               <h3 className="nm-subject-title">{subject}</h3>
               <div className="nm-card-actions">
-                <button className="nm-button nm-button--danger" onClick={() => handleDeleteSubject(subject)}>
-                  <i class="fa-solid fa-trash"></i>
+                <button className="nm-button nm-button--danger" onClick={() => handleDeleteSubject(subject)} aria-label={`Delete subject ${subject}`} title="Delete subject">
+                  <i className="fa-solid fa-trash" aria-hidden="true"></i>
                 </button>
                 <button
                   className="nm-button nm-button--secondary"
+                  aria-label={`Add content to ${subject}`}
+                  title="Add content"
                   onClick={() => {
                     setShowAddForSubject(subject);
                     setForm(f => ({ ...f, subject, name: '', paper_type: '', file: null }));
@@ -182,14 +197,16 @@ export default function NotesManager() {
             {showAddForSubject === subject && (
               <div className="nm-subform">
                 <div className="nm-form-row">
-                  <input className="nm-input nm-input-group" value={subject} disabled />
+                  <input className="nm-input nm-input-group" value={subject} disabled aria-label="Subject" />
                   <input
                     className="nm-input nm-input-group"
+                    aria-label="Content Name"
                     placeholder="Content Name"
                     value={form.name}
                     onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                   />
                   <select
+                    aria-label="Paper Type"
                     className="nm-select-inline nm-input-group"
                     value={form.paper_type}
                     onChange={e => setForm(f => ({ ...f, paper_type: e.target.value }))}
@@ -200,6 +217,7 @@ export default function NotesManager() {
                     <option value="question paper">Question Paper</option>
                   </select>
                   <input
+                    aria-label="Upload PDF file"
                     className="nm-file nm-input-group"
                     type="file"
                     accept="application/pdf"

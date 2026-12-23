@@ -4,7 +4,7 @@
   margin: 0 auto;
   padding: 24px;
   min-height: 80vh;
-  margin-top: 100px;
+  margin-top: 24px;
 }
 
 /* Loader */
@@ -18,7 +18,7 @@
 
 .loader-spinner {
   animation: spin 1s linear infinite;
-  color: #2563eb;
+  color: #ea580c;
 }
 
 @keyframes spin {
@@ -185,6 +185,7 @@
 }
 
 .issue-button {
+  min-height: 44px;
   padding: 10px 16px;
   border-radius: 12px;
   font-size: 12px;
@@ -201,10 +202,10 @@
 }
 
 .issue-button-active {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #ea580c;
+  border-color: #ea580c;
   color: white;
-  box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 8px rgba(234, 88, 12, 0.3);
 }
 
 .issue-button-inactive {
@@ -214,7 +215,7 @@
 }
 
 .issue-button-inactive:hover:not(:disabled) {
-  border-color: #93c5fd;
+  border-color: #fdba74;
   transform: translateY(-1px);
 }
 
@@ -257,16 +258,17 @@
   border: 1px solid #d1d5db;
   border-radius: 12px;
   padding: 12px;
-  font-size: 14px;
+  font-size: 16px;
   font-family: inherit;
+  box-sizing: border-box;
   resize: vertical;
   transition: all 0.2s ease;
 }
 
 .detail-textarea:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.1);
 }
 
 .detail-textarea:disabled {
@@ -295,8 +297,8 @@
 }
 
 .upload-button:hover:not(.upload-button-loading) {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: #ea580c;
+  background: #fff7ed;
 }
 
 .upload-button-loading {
@@ -314,8 +316,20 @@
   color: #6b7280;
 }
 
+/* Visually hidden but keyboard-focusable (display:none would remove it
+   from the tab order); the label shows the focus ring. */
 .upload-input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.upload-button { position: relative; min-height: 44px; }
+.upload-button:focus-within {
+  outline: 3px solid rgba(234, 88, 12, 0.4);
+  outline-offset: 2px;
+  border-color: #ea580c;
 }
 
 .upload-success {
@@ -372,15 +386,15 @@
 }
 
 .footer-button-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
   color: white;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
 }
 
 .footer-button-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  background: linear-gradient(135deg, #c2410c 0%, #9a3412 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.4);
 }
 
 .footer-button-primary:active:not(:disabled) {
@@ -391,7 +405,7 @@
 @media (max-width: 768px) {
   .verification-container {
     padding: 20px;
-    margin-top: 80px;
+    margin-top: 16px;
   }
 
   .header-title {
@@ -412,7 +426,7 @@
   }
 
   .issue-button {
-    font-size: 11px;
+    font-size: 12px;
     padding: 8px 12px;
   }
 
@@ -429,7 +443,7 @@
 @media (max-width: 480px) {
   .verification-container {
     padding: 16px;
-    margin-top: 60px;
+    margin-top: 12px;
   }
 
   .verification-header {
@@ -475,7 +489,7 @@
   }
 
   .issue-button {
-    font-size: 10px;
+    font-size: 12px;
     padding: 8px 10px;
     flex: 1 1 calc(50% - 4px);
     min-width: 0;
@@ -487,7 +501,7 @@
   }
 
   .detail-textarea {
-    font-size: 13px;
+    font-size: 16px;
   }
 
   .upload-button {
@@ -523,7 +537,10 @@
   }
 
   .issue-button {
-    font-size: 9px;
+    font-size: 12px;
     padding: 6px 8px;
   }
 }
+.verification-container { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+.footer-button { min-height: 48px; }
+.detail-select { min-height: 44px; font-size: 16px; }

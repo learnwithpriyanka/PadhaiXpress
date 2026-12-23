@@ -1,16 +1,18 @@
 .admin-sidebar-toggle-btn {
   display: none;
   position: fixed;
-  bottom: 1.5rem;
-  right: 1.5rem;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  right: calc(1.5rem + env(safe-area-inset-right, 0px));
   z-index: 9999;
-  background: #2563eb;
+  background: #ea580c;
   color: white;
   border: none;
   border-radius: 50px;
   padding: 0.75rem 1.25rem;
   font-weight: 600;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);
+  min-height: 48px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   cursor: pointer;
   align-items: center;
   gap: 0.5rem;
@@ -40,13 +42,17 @@
   box-shadow: 2px 0 12px rgba(0,0,0,0.04);
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   transition: transform 0.3s ease;
 }
 
 .admin-sidebar-header {
   font-size: 1.3rem;
   font-weight: 700;
-  color: #2563eb;
+  color: #ea580c;
   margin-bottom: 2rem;
   letter-spacing: 1px;
 }
@@ -54,9 +60,13 @@
 .admin-sidebar-link {
   display: block;
   padding: 0.8rem 1rem;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   color: #374151;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 0.5rem;
   font-weight: 500;
   transition: background 0.2s, color 0.2s;
@@ -64,7 +74,7 @@
 
 .admin-sidebar-link.active,
 .admin-sidebar-link:hover {
-  background: #2563eb;
+  background: #ea580c;
   color: #fff;
 }
 
@@ -73,7 +83,7 @@
   min-height: 100vh;
   width: 100%;
   position: relative;
-  background: #f7f7fa;
+  background: #fff7ed;
 }
 
 .admin-content-area {
@@ -110,5 +120,8 @@
     width: 100% !important;
     max-width: 100vw !important;
     overflow-x: hidden;
+    /* FAB (Admin Menu) bottom par fixed hai — last actions uske neeche na chhupein */
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
   }
 } 
+.admin-sidebar-toggle-btn:focus-visible,.admin-sidebar-link:focus-visible{outline:3px solid rgba(234,88,12,.55);outline-offset:2px}

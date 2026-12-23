@@ -91,6 +91,7 @@
 
 .search-bar input {
   width: 100%;
+  min-width: 0;
   padding: 0.95rem 0.5rem;
   font-size: 1rem;
   border: none;
@@ -109,8 +110,8 @@
   background: #f1f5f9;
   border: none;
   color: #64748b;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -225,7 +226,8 @@
   color: #0f172a;
   font-size: 0.75rem;
   font-weight: 700;
-  padding: 0.3rem 0.65rem;
+  min-height: 44px;
+  padding: 0.3rem 0.85rem;
   border-radius: 50px;
   border: 1px solid rgba(226, 232, 240, 0.9);
   opacity: 0;
@@ -235,9 +237,17 @@
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
-.card:hover .card-quick-view-btn {
+.card:hover .card-quick-view-btn,
+.card-quick-view-btn:focus-visible {
   opacity: 1;
   transform: translateY(0);
+}
+.card-quick-view-btn:focus-visible {
+  outline: 3px solid rgba(234, 88, 12, 0.45);
+  outline-offset: 2px;
+}
+@media (hover: none) {
+  .card-quick-view-btn { opacity: 1; transform: translateY(0); }
 }
 
 .card-quick-view-btn:hover {
@@ -400,8 +410,8 @@
 }
 
 .cart-qty-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   background: #ffffff;
   border: 1px solid rgba(234, 88, 12, 0.25);
@@ -432,8 +442,8 @@
 }
 
 .deletebutton {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   background: #fef2f2;
   border: 1px solid rgba(239, 68, 68, 0.25);
@@ -780,7 +790,8 @@
   }
 
   .search-bar input {
-    font-size: 0.88rem;
+    font-size: 16px;
+    min-width: 0;
     padding: 0.75rem 0.2rem;
   }
 
@@ -852,5 +863,15 @@
     transform: translateY(0);
     padding: 0.25rem 0.55rem;
     font-size: 0.72rem;
+  }
+}
+/* "Double Side" caption under the list price */
+.card-price-side { font-size: 0.68rem; font-weight: 700; color: #9a3412; line-height: 1.15; }
+/* Floating cart bar: safe-area + page bottom padding so it covers nothing */
+.mobile-floating-cart-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
+.mobile-cart-action-btn { min-height: 44px; }
+@media (max-width: 768px) {
+  .year-page:has(.mobile-floating-cart-bar) .all {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
   }
 }

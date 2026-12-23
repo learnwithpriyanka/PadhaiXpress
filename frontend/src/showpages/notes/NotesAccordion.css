@@ -31,3 +31,19 @@
 .empty{ color: #64748b; padding: 16px; }
 
 @media (max-width: 768px){ .accordion{ padding: 0 4px; } .badge{ width: 36px; height: 36px; } }
+
+/* Customer-pages polish: no clipping, long names wrap, brand */
+.accordion{ width:100%; box-sizing:border-box; }
+.accordion-item{ border-color:#ffedd5; border-radius:16px; background:#ffffff; }
+.accordion-item.open{ border-color:#ea580c; }
+.accordion-item.open .accordion-content{ max-height:none; overflow:visible; }
+.accordion-summary{ min-height:56px; gap:12px; text-align:left; font-family:inherit; }
+.summary-left{ min-width:0; flex:1; }
+.summary-left > div:last-child{ min-width:0; }
+.title, .subtitle{ overflow-wrap:anywhere; }
+.content-row{ gap:12px; min-height:44px; box-sizing:border-box; }
+.content-row a{ min-width:0; overflow-wrap:anywhere; display:inline-flex; align-items:center; min-height:44px; }
+.meta{ flex-shrink:0; }
+.notes-state{ max-width:980px; margin:0 auto; width:100%; box-sizing:border-box; background:#fff7ed; border:1px solid #ffedd5; color:#475569; border-radius:16px; padding:1.25rem; font-size:1rem; line-height:1.6; text-align:center; }
+.notes-state-error{ background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
+@media (max-width:640px){ .year-notes-wrapper{ padding:20px 12px; } .accordion-summary{ padding:14px; } .content-row{ flex-wrap:wrap; } }

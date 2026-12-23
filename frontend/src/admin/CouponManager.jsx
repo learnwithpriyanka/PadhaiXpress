@@ -251,18 +251,18 @@ function CouponManager() {
         <div className={`cm-form-card ${editingId ? 'editing-mode' : ''}`}>
           <div className="cm-form-header">
             <div className="cm-form-title">
-              {editingId ? <Edit2 size={20} color="#6366f1" /> : <Plus size={20} color="#6366f1" />}
+              {editingId ? <Edit2 size={20} color="#ea580c" /> : <Plus size={20} color="#ea580c" />}
               <h2>{editingId ? 'Edit Coupon Code' : 'Create New Coupon'}</h2>
             </div>
-            {editingId && <span style={{ background: '#e0e7ff', color: '#4338ca', fontSize: '0.75rem', fontWeight: 800, padding: '4px 10px', borderRadius: '9999px' }}>EDITING</span>}
+            {editingId && <span style={{ background: '#ffedd5', color: '#c2410c', fontSize: '0.75rem', fontWeight: 800, padding: '4px 10px', borderRadius: '9999px' }}>EDITING</span>}
           </div>
 
           <form onSubmit={handleSubmit}>
             <div className="cm-form-grid">
               <div className="cm-form-field">
-                <label className="cm-label">Coupon Code *</label>
+                <label className="cm-label" htmlFor="cm-code">Coupon Code *</label>
                 <input
-                  name="code"
+                  id="cm-code" name="code"
                   placeholder="e.g. SAVE2026"
                   value={form.code}
                   onChange={handleChange}
@@ -273,9 +273,9 @@ function CouponManager() {
               </div>
 
               <div className="cm-form-field">
-                <label className="cm-label">Discount Type *</label>
+                <label className="cm-label" htmlFor="cm-discount_type">Discount Type *</label>
                 <select
-                  name="discount_type"
+                  id="cm-discount_type" name="discount_type"
                   value={form.discount_type}
                   onChange={handleChange}
                   required
@@ -287,9 +287,9 @@ function CouponManager() {
               </div>
 
               <div className="cm-form-field">
-                <label className="cm-label">Discount Value *</label>
+                <label className="cm-label" htmlFor="cm-discount_value">Discount Value *</label>
                 <input
-                  name="discount_value"
+                  id="cm-discount_value" name="discount_value"
                   placeholder={form.discount_type === 'percent' ? 'e.g. 15 (%)' : 'e.g. 50 (₹)'}
                   type="number"
                   value={form.discount_value}
@@ -301,9 +301,9 @@ function CouponManager() {
               </div>
 
               <div className="cm-form-field">
-                <label className="cm-label">Expiry Date</label>
+                <label className="cm-label" htmlFor="cm-expiry_date">Expiry Date</label>
                 <input
-                  name="expiry_date"
+                  id="cm-expiry_date" name="expiry_date"
                   type="date"
                   value={form.expiry_date}
                   onChange={handleChange}
@@ -312,9 +312,9 @@ function CouponManager() {
               </div>
 
               <div className="cm-form-field">
-                <label className="cm-label">Minimum Order Value (₹)</label>
+                <label className="cm-label" htmlFor="cm-min_order_value">Minimum Order Value (₹)</label>
                 <input
-                  name="min_order_value"
+                  id="cm-min_order_value" name="min_order_value"
                   placeholder="e.g. 199"
                   type="number"
                   value={form.min_order_value}
@@ -325,9 +325,9 @@ function CouponManager() {
               </div>
 
               <div className="cm-form-field">
-                <label className="cm-label">Maximum Total Uses</label>
+                <label className="cm-label" htmlFor="cm-max_uses">Maximum Total Uses</label>
                 <input
-                  name="max_uses"
+                  id="cm-max_uses" name="max_uses"
                   placeholder="e.g. 100"
                   type="number"
                   value={form.max_uses}
@@ -344,10 +344,10 @@ function CouponManager() {
               <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
-                  name="is_active"
+                  id="cm-is_active" name="is_active"
                   checked={form.is_active}
                   onChange={handleChange}
-                  style={{ width: '18px', height: '18px', accentColor: '#6366f1' }}
+                  style={{ width: '18px', height: '18px', accentColor: '#ea580c' }}
                 />
                 <span style={{ fontSize: '0.88rem', fontWeight: 800, color: form.is_active ? '#10b981' : '#ef4444' }}>
                   {form.is_active ? 'Active 🟢' : 'Inactive 🔴'}
@@ -387,15 +387,18 @@ function CouponManager() {
               <Search className="cm-search-icon" size={18} />
               <input
                 type="text"
+                aria-label="Search coupon code"
                 placeholder="Search coupon code..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="cm-search-input"
               />
               {searchTerm && (
-                <button 
+                <button
                   onClick={() => setSearchTerm('')}
-                  style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                  aria-label="Clear search"
+                  title="Clear search"
+                  style={{ position: 'absolute', right: '2px', top: '50%', transform: 'translateY(-50%)', width: '44px', height: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', borderRadius: '12px', color: '#94a3b8', cursor: 'pointer' }}
                 >
                   <X size={14} />
                 </button>
@@ -404,6 +407,7 @@ function CouponManager() {
 
             <select 
               className="cm-filter-select"
+              aria-label="Filter by discount type"
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
             >
@@ -414,6 +418,7 @@ function CouponManager() {
 
             <select 
               className="cm-filter-select"
+              aria-label="Filter by coupon status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
@@ -425,7 +430,7 @@ function CouponManager() {
             {(searchTerm || typeFilter || statusFilter) && (
               <button 
                 onClick={handleResetFilters}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', height: '42px', padding: '0 14px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: '44px', padding: '10px 14px', borderRadius: '12px', border: '1px solid #cbd5e1', background: '#fff7ed', fontFamily: 'inherit', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
               >
                 <RotateCcw size={14} />
                 <span>Reset</span>
@@ -473,6 +478,7 @@ function CouponManager() {
                             className="cm-copy-btn"
                             onClick={() => handleCopyCode(coupon.code)}
                             title="Copy code"
+                            aria-label="Copy code"
                           >
                             {copiedCode === coupon.code ? <Check size={14} color="#10b981" /> : <Copy size={14} />}
                           </button>
@@ -494,6 +500,7 @@ function CouponManager() {
                           className={`cm-status-toggle-btn ${coupon.is_active ? 'active' : 'inactive'}`}
                           onClick={() => handleToggleActive(coupon)}
                           title="Click to toggle status"
+                          aria-label="Toggle coupon status"
                         >
                           <span>{coupon.is_active ? 'Active 🟢' : 'Inactive 🔴'}</span>
                         </button>
@@ -536,6 +543,7 @@ function CouponManager() {
                             onClick={() => handleEdit(coupon)}
                             className="cm-btn-action edit"
                             title="Edit Coupon"
+                            aria-label="Edit Coupon"
                           >
                             <Edit2 size={15} />
                           </button>
@@ -543,6 +551,7 @@ function CouponManager() {
                             onClick={() => handleDelete(coupon.id)}
                             className="cm-btn-action delete"
                             title="Delete Coupon"
+                            aria-label="Delete Coupon"
                           >
                             <Trash2 size={15} />
                           </button>
@@ -562,14 +571,15 @@ function CouponManager() {
                 <div className="cm-mobile-card-top">
                   <div className="cm-code-tag">
                     <span>{coupon.code}</span>
-                    <button className="cm-copy-btn" onClick={() => handleCopyCode(coupon.code)}>
+                    <button className="cm-copy-btn" onClick={() => handleCopyCode(coupon.code)} aria-label="Copy code" title="Copy code">
                       {copiedCode === coupon.code ? <Check size={14} color="#10b981" /> : <Copy size={14} />}
                     </button>
                   </div>
 
-                  <button 
+                  <button
                     className={`cm-status-toggle-btn ${coupon.is_active ? 'active' : 'inactive'}`}
                     onClick={() => handleToggleActive(coupon)}
+                    aria-label="Toggle coupon status"
                   >
                     <span>{coupon.is_active ? 'Active 🟢' : 'Inactive 🔴'}</span>
                   </button>
@@ -608,7 +618,7 @@ function CouponManager() {
         <div className="cm-form-card" style={{ marginTop: '1.5rem' }}>
           <div className="cm-form-header">
             <div className="cm-form-title">
-              <Ticket size={20} color="#6366f1" />
+              <Ticket size={20} color="#ea580c" />
               <h2>Coupon Usage — kisne, kitni baar, kitna discount</h2>
             </div>
           </div>
@@ -633,8 +643,8 @@ function CouponManager() {
                   </span>
                 ))}
               </div>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
+              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                <table style={{ width: '100%', minWidth: '560px', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                   <thead>
                     <tr style={{ textAlign: 'left', color: '#64748b', borderBottom: '2px solid #e2e8f0' }}>
                       <th style={{ padding: '8px' }}>Coupon</th>

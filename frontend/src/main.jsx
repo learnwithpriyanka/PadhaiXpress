@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { lazy, Suspense } from 'react'
 import './index.css'
 import './component/HomePage/HomePage.css'
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -9,69 +10,69 @@ import SEOWrapper from './components/SEO/SEOWrapper.jsx'
 
 
 import Homepage from './component/HomePage/HomePage.jsx';
-import AboutPage from './component/About/AboutPage.jsx';
-import ContactPage from './component/Contact/ContactPage.jsx';
-import SignupPage from './component/SignUp/SignupPage.jsx';
-import NotFound from './NotFound.jsx';
-import NotesPage from './showpages/notes/NotesPage.jsx';
-import WorkbookPage from './showpages/workbook/WorkbookPage.jsx';
-import RecycleaPage from './showpages/recycle/RecyclePage.jsx';
-import ProjectPage from './showpages/project/ProjectPage.jsx';
-import CustomWorkbookOrderDetails from './orderdetails/CustomWorkbookOrderDetails.jsx';
-import SignInPage from './component/signIn/SignInPage.jsx'
-import ShoppingCart from './cartcomponent/ShoppingCart.jsx';
+const AboutPage = lazy(() => import('./component/About/AboutPage.jsx'));
+const ContactPage = lazy(() => import('./component/Contact/ContactPage.jsx'));
+const SignupPage = lazy(() => import('./component/SignUp/SignupPage.jsx'));
+const NotFound = lazy(() => import('./NotFound.jsx'));
+const NotesPage = lazy(() => import('./showpages/notes/NotesPage.jsx'));
+const WorkbookPage = lazy(() => import('./showpages/workbook/WorkbookPage.jsx'));
+const RecycleaPage = lazy(() => import('./showpages/recycle/RecyclePage.jsx'));
+const ProjectPage = lazy(() => import('./showpages/project/ProjectPage.jsx'));
+const CustomWorkbookOrderDetails = lazy(() => import('./orderdetails/CustomWorkbookOrderDetails.jsx'));
+const SignInPage = lazy(() => import('./component/signIn/SignInPage.jsx'));
+const ShoppingCart = lazy(() => import('./cartcomponent/ShoppingCart.jsx'));
 import { CartProvider } from './cartcomponent/CartContext';
 
-// import FirstYearWorkbooks from './showpages/workbook/FirstYearWorkbooks';
-// import SecondYearWorkbooks from './showpages/workbook/SecondYearWorkbooks';
-// import ThirdYearWorkbooks from './showpages/workbook/ThirdYearWorkbooks';
-// import FourthYearWorkbooks from './showpages/workbook/FourthYearWorkbooks';
-import FirstYearOddSem from './showpages/workbook/FirstYearOddSem';
-import FirstYearEvenSem from './showpages/workbook/FirstYearEvenSem';
-import SecondYearOddSem from './showpages/workbook/SecondYearOddSem';
-import SecondYearEvenSem from './showpages/workbook/SecondYearEvenSem';
-import ThirdYearOddSem from './showpages/workbook/ThirdYearOddSem';
-import ThirdYearEvenSem from './showpages/workbook/ThirdYearEvenSem';
-import FourthYearOddSem from './showpages/workbook/FourthYearOddSem';
-import FourthYearEvenSem from './showpages/workbook/FourthYearEvenSem';
-import Year1 from './showpages/workbook/Year1.jsx';
-import Year from './showpages/workbook/Year.jsx';
-import ForgotPassword from './component/signIn/ForgotPassword.jsx';
-import ProfilePage from './profile/ProfilePage.jsx';
+// const FirstYearWorkbooks = lazy(() => import('./showpages/workbook/FirstYearWorkbooks'));
+// const SecondYearWorkbooks = lazy(() => import('./showpages/workbook/SecondYearWorkbooks'));
+// const ThirdYearWorkbooks = lazy(() => import('./showpages/workbook/ThirdYearWorkbooks'));
+// const FourthYearWorkbooks = lazy(() => import('./showpages/workbook/FourthYearWorkbooks'));
+const FirstYearOddSem = lazy(() => import('./showpages/workbook/FirstYearOddSem'));
+const FirstYearEvenSem = lazy(() => import('./showpages/workbook/FirstYearEvenSem'));
+const SecondYearOddSem = lazy(() => import('./showpages/workbook/SecondYearOddSem'));
+const SecondYearEvenSem = lazy(() => import('./showpages/workbook/SecondYearEvenSem'));
+const ThirdYearOddSem = lazy(() => import('./showpages/workbook/ThirdYearOddSem'));
+const ThirdYearEvenSem = lazy(() => import('./showpages/workbook/ThirdYearEvenSem'));
+const FourthYearOddSem = lazy(() => import('./showpages/workbook/FourthYearOddSem'));
+const FourthYearEvenSem = lazy(() => import('./showpages/workbook/FourthYearEvenSem'));
+const Year1 = lazy(() => import('./showpages/workbook/Year1.jsx'));
+const Year = lazy(() => import('./showpages/workbook/Year.jsx'));
+const ForgotPassword = lazy(() => import('./component/signIn/ForgotPassword.jsx'));
+const ProfilePage = lazy(() => import('./profile/ProfilePage.jsx'));
 import { AuthProvider } from "./context/AuthContext";
-import OrderdetailPage from './orderdetails/OrderdetailPage.jsx';
-import Order from './orderdetails/Order.jsx';
+const OrderdetailPage = lazy(() => import('./orderdetails/OrderdetailPage.jsx'));
+const Order = lazy(() => import('./orderdetails/Order.jsx'));
 import PrivateRoute from './PrivateRoute/PrivateRoute.jsx';
 import ProtectedRoute from './PrivateRoute/ProtectedRoute.jsx';
-import ViewOrderDetailsPage from './orderdetails/ViewOrderDetailsPage.jsx';
-import OrderSuccess from './orderdetails/OrderSuccess.jsx';
-import OrderVerification from './orderdetails/OrderVerification.jsx';
+const ViewOrderDetailsPage = lazy(() => import('./orderdetails/ViewOrderDetailsPage.jsx'));
+const OrderSuccess = lazy(() => import('./orderdetails/OrderSuccess.jsx'));
+const OrderVerification = lazy(() => import('./orderdetails/OrderVerification.jsx'));
 
-import AdminDashboard from './admin/AdminDashboard';
-import PrinterDashboard from './printer/PrinterDashboard';
-import PrintedOrders from './printer/PrintedOrders';
-import PrivacyPolicy from './component/PrivacyPolicy/PrivacyPolicy.jsx';
-import ProductManager from './admin/ProductManager.jsx';
-import LabPricingSettings from './admin/LabPricingSettings.jsx';
-import AnnouncementSettings from './admin/AnnouncementSettings.jsx';
+const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const PrinterDashboard = lazy(() => import('./printer/PrinterDashboard'));
+const PrintedOrders = lazy(() => import('./printer/PrintedOrders'));
+const PrivacyPolicy = lazy(() => import('./component/PrivacyPolicy/PrivacyPolicy.jsx'));
+const ProductManager = lazy(() => import('./admin/ProductManager.jsx'));
+const LabPricingSettings = lazy(() => import('./admin/LabPricingSettings.jsx'));
+const AnnouncementSettings = lazy(() => import('./admin/AnnouncementSettings.jsx'));
 import AnnouncementBar from './components/AnnouncementBar.jsx';
-import CouponManager from './admin/CouponManager.jsx';
-import CustomWorkbookOrders from './admin/CustomWorkbookOrders.jsx';
-import DeliveredOrders from './admin/DeliveredOrders.jsx';
-import ShippingPolicy from './component/TermsOfService/ShippingPolicy.jsx';
+const CouponManager = lazy(() => import('./admin/CouponManager.jsx'));
+const CustomWorkbookOrders = lazy(() => import('./admin/CustomWorkbookOrders.jsx'));
+const DeliveredOrders = lazy(() => import('./admin/DeliveredOrders.jsx'));
+const ShippingPolicy = lazy(() => import('./component/TermsOfService/ShippingPolicy.jsx'));
 
 import { ToastProvider } from './components/ToastContext';
 import ScrollToTop from './components/ScrollToTop';
 import InstallPrompt from './components/InstallPrompt.jsx';
-import TermsandConditions from './component/TermsOfService/TermsAndConditions.jsx';
-import CancellationPolicy from './component/TermsOfService/CancellationPolicy.jsx';
-import DeliveryDashboard from './delivery/DeliveryDashBoard.jsx';
-import FirstYearNotes from './showpages/notes/FirstYearNotes.jsx';
-import FourthYearNotes from './showpages/notes/FourthYearNotes.jsx';
-import SecondYearNotes from './showpages/notes/SecondYearNotes.jsx';
-import ThirdYearNotes from './showpages/notes/ThirdYearNotes.jsx';
-import NotesManager from './admin/NotesManager.jsx';
-import IssueManager from './admin/IssueManager.jsx';
+const TermsandConditions = lazy(() => import('./component/TermsOfService/TermsAndConditions.jsx'));
+const CancellationPolicy = lazy(() => import('./component/TermsOfService/CancellationPolicy.jsx'));
+const DeliveryDashboard = lazy(() => import('./delivery/DeliveryDashBoard.jsx'));
+const FirstYearNotes = lazy(() => import('./showpages/notes/FirstYearNotes.jsx'));
+const FourthYearNotes = lazy(() => import('./showpages/notes/FourthYearNotes.jsx'));
+const SecondYearNotes = lazy(() => import('./showpages/notes/SecondYearNotes.jsx'));
+const ThirdYearNotes = lazy(() => import('./showpages/notes/ThirdYearNotes.jsx'));
+const NotesManager = lazy(() => import('./admin/NotesManager.jsx'));
+const IssueManager = lazy(() => import('./admin/IssueManager.jsx'));
 
 
 createRoot(document.getElementById('root')).render(
@@ -86,6 +87,7 @@ createRoot(document.getElementById('root')).render(
             <Navbar />
             <RealTimeNotifications />
             
+            <Suspense fallback={<div className="px-route-loading" role="status"><div className="loading-spinner" />Loading…</div>}>
             <Routes>
             <Route path="/" element={<Homepage />}></Route>
             <Route path="about" element={<AboutPage />}></Route>
@@ -134,12 +136,12 @@ createRoot(document.getElementById('root')).render(
               </PrivateRoute>
             } />
             <Route path='/admin-dashboard/custom-workbooks' element={
-              <PrivateRoute allowedRoles={['admin', 'printer','delivery']}>
+              <PrivateRoute allowedRoles={['admin']}>
                 <CustomWorkbookOrders />
               </PrivateRoute>
             } />
             <Route path='/admin-dashboard/capstone-diary' element={
-              <PrivateRoute allowedRoles={['admin', 'printer','delivery']}>
+              <PrivateRoute allowedRoles={['admin']}>
                 <CustomWorkbookOrders kind="capstone_diary" />
               </PrivateRoute>
             } />
@@ -237,6 +239,7 @@ createRoot(document.getElementById('root')).render(
               }
             />
           </Routes>
+            </Suspense>
             </SEOWrapper>
 
         </BrowserRouter>

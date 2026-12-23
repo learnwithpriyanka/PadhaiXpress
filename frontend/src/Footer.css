@@ -508,3 +508,14 @@
     justify-content: center;
   }
 }
+
+/* Customer-pages polish: 44px taps, solid newsletter card, telegram CTA */
+.footer-newsletter-card{ background:#1e293b; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.footer-telegram-btn{ text-decoration:none; min-height:48px; box-sizing:border-box; }
+.footer-nav-link{ min-height:44px; padding:0.35rem 0; box-sizing:border-box; }
+.footer-legal-link{ display:inline-flex; align-items:center; min-height:44px; padding:0.35rem 0; box-sizing:border-box; }
+.contact-link{ display:inline-flex; align-items:center; min-height:44px; }
+.footer-logo-link{ display:inline-flex; min-height:44px; align-items:center; }
+.social-icon-btn{ width:44px; height:44px; min-width:44px; min-height:44px; }
+.newsletter-input{ font-size:16px; }
+@media (max-width:640px){ .footer-telegram-btn{ width:100%; } }

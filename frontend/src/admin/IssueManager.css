@@ -2,7 +2,8 @@
 .issue-manager-wrapper {
   display: flex;
   min-height: 100vh;
-  background: linear-gradient(135deg, #f5f7fa 0%, #e8edf2 100%);
+  background: #fff7ed;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .issue-manager-container {
@@ -42,7 +43,7 @@
 
 .header-text {
   flex: 1;
-  min-width: 250px;
+  min-width: min(250px, 100%);
 }
 
 .header-title {
@@ -66,8 +67,8 @@
   gap: 8px;
   padding: 12px 20px;
   background: white;
-  color: #2563eb;
-  border: 2px solid #dbeafe;
+  color: #ea580c;
+  border: 2px solid #ffedd5;
   border-radius: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -76,10 +77,10 @@
 }
 
 .refresh-button:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
+  background: #fff7ed;
+  border-color: #fdba74;
   transform: translateY(-1px);
-  box-shadow: 0 4px 8px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 4px 8px rgba(234, 88, 12, 0.15);
 }
 
 .refresh-icon,
@@ -111,7 +112,7 @@
 
 .loading-spinner {
   animation: spin 1s linear infinite;
-  color: #2563eb;
+  color: #ea580c;
 }
 
 /* Empty State */
@@ -217,7 +218,7 @@
   font-weight: 600;
   background: #f9fafb;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   border: 1px solid #e5e7eb;
 }
 
@@ -271,7 +272,7 @@
 
 .issue-metadata {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 20px;
   padding-top: 20px;
   border-top: 2px solid #f3f4f6;
@@ -442,7 +443,7 @@
 }
 
 /* Responsive Design - Tablet */
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .issue-manager-container {
     margin-left: 0;
   }
@@ -619,3 +620,9 @@
     font-size: 15px;
   }
 }
+
+/* staff-brand-fix */
+.refresh-button,.action-button{min-height:44px;border-radius:12px;font-family:inherit}
+.issue-manager-wrapper button:focus-visible,.issue-manager-wrapper input:focus-visible,.issue-manager-wrapper select:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}
+.issue-manager-wrapper input,.issue-manager-wrapper select{font-size:16px}
+@media (max-width:900px){.issue-manager-content{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}}

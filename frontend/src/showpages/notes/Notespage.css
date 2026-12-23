@@ -194,3 +194,14 @@
     font-size: 0.9rem;
   }
 }
+
+.notes-header{ background:#ffffff; backdrop-filter:none; -webkit-backdrop-filter:none; border-radius:20px; }
+.notes-1st,.notes-2nd,.notes-3rd,.notes-4th{ min-height:56px; border-radius:16px; text-decoration:none; color:#0f172a; box-sizing:border-box; width:100%; }
+.notes-year-label{ flex:1; min-width:0; font-size:1rem; font-weight:600; overflow-wrap:anywhere; }
+.notes-explore{ font-size:0.85rem; font-weight:700; color:#ea580c; }
+.notes-1st .card-info,.notes-2nd .card-info,.notes-3rd .card-info,.notes-4th .card-info{ display:inline-flex; align-items:center; }
+@media (max-width:768px){
+  .notesp{ padding:1rem; }
+  .notes-header{ width:100%; max-width:100%; }
+}
+@media (max-width:480px){ .notes-header{ max-width:100%; } }

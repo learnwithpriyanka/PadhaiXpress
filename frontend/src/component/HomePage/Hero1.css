@@ -330,7 +330,7 @@
 }
 
 .action-sub {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: #64748b;
   margin-top: 0.05rem;
 }
@@ -511,7 +511,7 @@
 }
 
 .stat-label {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #64748b;
   margin-top: 0.05rem;
@@ -545,7 +545,7 @@
   }
 
   .action-sub {
-    font-size: 0.62rem;
+    font-size: 0.75rem;
   }
 
   .hero-cta-group {
@@ -604,7 +604,7 @@
   }
 
   .action-sub {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
   }
 
   .hero-cta-group {
@@ -647,6 +647,19 @@
   }
 
   .stat-label {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
   }
+}
+/* Customer-pages polish: solid cards (no glass), 44px taps, static badge row on mobile */
+.action-card { background:#ffffff; backdrop-filter:none; -webkit-backdrop-filter:none; text-decoration:none; min-height:44px; border-radius:16px; }
+.floating-stat { background:#ffffff; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.floating-stat-right { background:#ea580c; }
+.hero-badge-tag, .hero-discount-banner { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.cta-button { min-height:48px; }
+@media (max-width: 640px) {
+  .hero-image-container { flex-wrap:wrap; gap:0.5rem; }
+  .hero-image { flex:0 0 100%; }
+  .floating-stat { position:static; transform:none; flex:1 1 auto; justify-content:center; }
+  .floating-stat-center { display:flex; transform:none; }
+  .floating-stat:hover, .floating-stat-center:hover { transform:none; }
 }

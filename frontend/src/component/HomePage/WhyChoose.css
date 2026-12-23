@@ -145,3 +145,6 @@ background-color: #ffffff !important;
 .why-choose-section {
   background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%) !important;
 }
+.benefit-description { font-size:0.95rem; line-height:1.55; color:#475569; margin:0.5rem 0 0; max-width:30ch; }
+.benefit-item { align-self:start; }
+@media (max-width:768px){ .benefit-description{ font-size:1rem; } }

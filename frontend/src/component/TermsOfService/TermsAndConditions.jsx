@@ -4,6 +4,7 @@ import Footer from '../../Footer';
 
 const TermsandConditions = () => {
   return (
+    <>
     <div className="terms-container">
       <div className="terms-content">
         <div className="terms-header">
@@ -38,8 +39,9 @@ const TermsandConditions = () => {
           </p>
         </div>
       </div>
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 };
 

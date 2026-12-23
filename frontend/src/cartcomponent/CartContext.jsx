@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useToast } from '../components/ToastContext';
 
@@ -25,11 +25,14 @@ const cartReducer = (state, action) => {
 
 export const CartProvider = ({ children }) => {
   const [cart, dispatch] = useReducer(cartReducer, []);
+  const [cartLoading, setCartLoading] = useState(true);
   const { showToast } = useToast();
 
   // Load cart from Supabase on mount
   useEffect(() => {
     const fetchCart = async () => {
+      setCartLoading(true);
+      try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const { data, error } = await supabase
@@ -39,12 +42,15 @@ export const CartProvider = ({ children }) => {
       if (!error) {
         dispatch({ type: 'SET_CART', payload: data });
       }
+      } finally {
+        setCartLoading(false);
+      }
     };
     fetchCart();
     // Optionally, listen for auth changes and refetch cart
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) fetchCart();
-      else dispatch({ type: 'SET_CART', payload: [] });
+      else { dispatch({ type: 'SET_CART', payload: [] }); setCartLoading(false); }
     });
     return () => { listener?.unsubscribe(); };
   }, []);
@@ -147,6 +153,7 @@ export const CartProvider = ({ children }) => {
   return (
     <CartContext.Provider value={{
       cart,
+      cartLoading,
       addToCart,
       updateCartItem,
       removeFromCart,

@@ -28,9 +28,11 @@ export default function ProjectPage({ variant = 'project' }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [placed, setPlaced] = useState(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const messageRef = useRef(null);
   const fileRef = useRef(null);
 
-  useEffect(() => { getPrintSettings().then(r => setSettings({ ...DEFAULTS, ...r.settings })).catch(() => {}); }, []);
+  useEffect(() => { getPrintSettings().then(r => setSettings({ ...DEFAULTS, ...r.settings })).catch(() => {}).finally(() => setSettingsLoading(false)); }, []);
   useEffect(() => { // prefill name/phone from profile if available
     supabase.auth.getUser().then(async ({ data }) => {
       if (!data?.user) return;
@@ -55,6 +57,22 @@ export default function ProjectPage({ variant = 'project' }) {
     }
   };
   const update = (id, patch) => setBooks(b => b.map(x => x.id === id ? { ...x, ...patch } : x));
+  // Bring validation errors into view (they render above the steps, so on
+  // mobile the user may be scrolled past them when tapping Next).
+  useEffect(() => {
+    if (message) messageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [message]);
+  useEffect(() => {
+    if (!preview) return;
+    const onKey = (e) => { if (e.key === 'Escape') setPreview(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [preview]);
+  const goReview = () => {
+    if (!address.fullName||!address.phone||!address.address||!address.city||!address.state||!address.pincode)
+      return setMessage('Star (*) wale saare fields bharo.');
+    setMessage(''); setStep(3);
+  };
   const remove = (id) => setBooks(b => b.filter(x => x.id !== id));
 
   const priced = useMemo(() => {
@@ -143,10 +161,14 @@ export default function ProjectPage({ variant = 'project' }) {
           <span className="pp-step-dot">{step>i+1 ? <CheckCircle2 size={16}/> : <Icon size={15}/>}</span>
           <span className="pp-step-label">{s}</span>
         </li>))}</ol>
-      {message && <div className="pp-error" role="alert">{message}</div>}
+      {message && <div className="pp-error" role="alert" ref={messageRef}>{message}</div>}
+      {settingsLoading && <p className="pp-settings-loading" role="status">Rates load ho rahe hain…</p>}
 
       {step === 1 && <>
-        <div className="pp-card pp-drop" onClick={() => fileRef.current?.click()}
+        <div className="pp-card pp-drop" role="button" tabIndex={0}
+          aria-label={capstone ? 'Capstone diary ki PDF upload karo' : 'PDF upload karo'}
+          onClick={() => fileRef.current?.click()}
+          onKeyDown={e=>{ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileRef.current?.click(); } }}
           onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); addFiles(e.dataTransfer.files);}}>
           <Upload size={34} color="#ea580c" />
           <b>{capstone ? 'Capstone diary ki PDF upload karo' : 'PDF upload karo'}</b><span>Click karo ya file yahan drag karo · multiple PDFs chalenge · max 50MB each</span>
@@ -158,8 +180,8 @@ export default function ProjectPage({ variant = 'project' }) {
               <FileText color="#ea580c" />
               <div style={{flex:1,minWidth:0}}><b>{b.name}</b>
                 <div className="pp-muted">{b.pages} pages · {(b.size/1024/1024).toFixed(2)} MB</div></div>
-              <button className="pp-icon" title="Preview" onClick={()=>setPreview(URL.createObjectURL(b.file))}><Eye size={18}/></button>
-              <button className="pp-icon" title="Remove" onClick={()=>remove(b.id)}><Trash2 size={18}/></button>
+              <button className="pp-icon" title="Preview" aria-label={`Preview ${b.name}`} onClick={()=>setPreview(URL.createObjectURL(b.file))}><Eye size={18}/></button>
+              <button className="pp-icon" title="Remove" aria-label={`Remove ${b.name}`} onClick={()=>remove(b.id)}><Trash2 size={18}/></button>
             </div>
             <div className="pp-opt-group">
               <span className="pp-opt-label">Binding</span>
@@ -180,7 +202,9 @@ export default function ProjectPage({ variant = 'project' }) {
                   {[['bw','Black & White'],['colour','Colour']].map(([v,label]) => (
                     <button type="button" key={v} aria-pressed={b.colourMode===v}
                       className={`pp-chip${b.colourMode===v?' selected':''}`}
-                      onClick={()=>update(b.id,{colourMode:v})}>{label}</button>))}
+                      onClick={()=>update(b.id,{colourMode:v})}>
+                      {label}<small>{inr(settings[`${v}_${b.sideType}_rate`])}/page</small>
+                    </button>))}
                 </div>
               </div>
               <div className="pp-opt-group">
@@ -226,10 +250,7 @@ export default function ProjectPage({ variant = 'project' }) {
           <textarea rows="3" value={address.address} onChange={e=>setAddress({...address,address:e.target.value})} /></label>
         <div className="pp-row">
           <button className="pp-btn ghost" onClick={()=>setStep(1)}>Back</button>
-          <button className="pp-btn" onClick={()=>{
-            if (!address.fullName||!address.phone||!address.address||!address.city||!address.state||!address.pincode)
-              return setMessage('Star (*) wale saare fields bharo.');
-            setMessage(''); setStep(3);}}>Next — Review</button>
+          <button className="pp-btn" onClick={goReview}>Next — Review</button>
         </div>
       </section>}
 
@@ -255,18 +276,20 @@ export default function ProjectPage({ variant = 'project' }) {
         </div>
       </section>}
 
-      {books.length > 0 && step !== 2 && (
+      {books.length > 0 && (
         <div className="pp-sticky-bar">
           <div className="pp-sticky-total"><small>Total</small><b>{inr(priced.total)}</b></div>
           {step === 1
             ? <button className="pp-btn pp-sticky-btn" onClick={()=>setStep(2)}>Next — Address</button>
-            : <button className="pp-btn pp-sticky-btn" disabled={busy} onClick={placeOrder}>
-                {busy ? 'Order ho raha hai…' : paymentMethod==='cod' ? 'Order Karo' : `Pay ${inr(priced.total)}`}</button>}
+            : step === 2
+              ? <button className="pp-btn pp-sticky-btn" onClick={goReview}>Next — Review</button>
+              : <button className="pp-btn pp-sticky-btn" disabled={busy} onClick={placeOrder}>
+                  {busy ? 'Order ho raha hai…' : paymentMethod==='cod' ? 'Order Karo' : `Pay ${inr(priced.total)}`}</button>}
         </div>
       )}
 
       {preview && <div className="pp-modal" onClick={()=>setPreview(null)}>
-        <button className="pp-icon pp-modal-x"><X/></button>
+        <button className="pp-icon pp-modal-x" aria-label="Close preview" onClick={()=>setPreview(null)}><X/></button>
         <iframe title="PDF preview" src={preview} onClick={e=>e.stopPropagation()} /></div>}
     </main>
   );

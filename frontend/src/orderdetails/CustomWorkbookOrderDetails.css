@@ -1,0 +1,41 @@
+/* Custom print / capstone order details — brand orange + cream, mobile-first */
+.cwod-wrap {
+  max-width: 760px; margin: 0 auto; box-sizing: border-box;
+  padding: 20px 14px calc(48px + env(safe-area-inset-bottom));
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #0f172a;
+}
+.cwod-wrap *, .cwod-wrap *::before, .cwod-wrap *::after { box-sizing: border-box; }
+.cwod-back {
+  display: inline-flex; align-items: center; min-height: 44px;
+  color: #ea580c; font-weight: 700; text-decoration: none;
+}
+.cwod-back:hover { text-decoration: underline; }
+.cwod-card {
+  background: #ffffff; border: 1px solid #ffedd5; border-radius: 20px;
+  padding: 22px; margin-top: 8px;
+  box-shadow: 0 10px 28px -16px rgba(234, 88, 12, 0.35);
+}
+.cwod-card h1 { margin: 0 0 12px; color: #9a3412; font-size: clamp(1.3rem, 5vw, 1.7rem); line-height: 1.2; overflow-wrap: anywhere; }
+.cwod-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: #475569; font-size: 0.95rem; }
+.cwod-status-pill {
+  display: inline-flex; align-items: center; min-height: 30px; padding: 4px 13px;
+  border-radius: 999px; background: #fff7ed; border: 1px solid #fed7aa;
+  color: #c2410c; font-weight: 800; font-size: 0.82rem;
+}
+.cwod-total { font-weight: 900; color: #c2410c; font-size: 1.1rem; }
+.cwod-item {
+  background: #fff7ed; border: 1px solid #ffedd5; border-radius: 16px;
+  padding: 14px 16px; margin-top: 12px; line-height: 1.55; color: #334155;
+}
+.cwod-file { font-weight: 800; color: #0f172a; overflow-wrap: anywhere; word-break: break-word; }
+.cwod-breakdown {
+  margin-top: 16px; background: #ffffff; border: 1px solid #ffedd5; border-radius: 16px; padding: 14px 16px;
+}
+.cwod-breakdown div { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; color: #475569; }
+.cwod-address { margin-top: 16px; color: #475569; line-height: 1.6; overflow-wrap: anywhere; }
+.cwod-state { padding: 24px 14px; font-family: 'Inter', sans-serif; color: #475569; }
+@media (max-width: 480px) {
+  .cwod-wrap { padding: 12px 10px calc(40px + env(safe-area-inset-bottom)); }
+  .cwod-card { padding: 16px 14px; border-radius: 16px; }
+}

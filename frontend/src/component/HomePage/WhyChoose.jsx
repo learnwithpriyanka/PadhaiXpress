@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Truck, Shield, Recycle } from 'lucide-react';
+import { Download, Truck, Shield, NotebookPen } from 'lucide-react';
 import './WhyChoose.css';
 
 const WhyChoose = () => {
@@ -20,9 +20,9 @@ const WhyChoose = () => {
       description: 'All materials are quality checked and curriculum aligned'
     },
     {
-      icon: Recycle,
-      title: 'Eco-Friendly Options',
-      description: 'Recycle old books and contribute to sustainable education'
+      icon: NotebookPen,
+      title: 'Capstone Diary Printing',
+      description: 'Capstone diary print aur binding, ready-to-submit format me'
     }
   ];
 
@@ -42,6 +42,7 @@ const WhyChoose = () => {
               <h3 className="benefit-title">
                 {benefit.title}
               </h3>
+              <p className="benefit-description">{benefit.description}</p>
             </div>
           ))}
         </div>

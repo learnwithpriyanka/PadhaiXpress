@@ -1,8 +1,10 @@
 import React from 'react';
+import './TermsandConditions.css';
 import Footer from '../../Footer';
 
 const ShippingPolicy = () => {
   return (
+    <>
     <div className="terms-container">
       <div className="terms-content">
         <div className="terms-header">
@@ -23,8 +25,9 @@ const ShippingPolicy = () => {
           </p>
         </div>
       </div>
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 };
 

@@ -275,6 +275,7 @@ const PrinterPaymentManager = ({ semester }) => {
 
   const styles = {
     container: {
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
       backgroundColor: 'white',
       borderRadius: '12px',
       padding: '24px',
@@ -287,19 +288,21 @@ const PrinterPaymentManager = ({ semester }) => {
       color: '#1e293b',
       marginBottom: '20px',
       display: 'flex',
+      flexWrap: 'wrap',
+      gap: '12px',
       justifyContent: 'space-between',
       alignItems: 'center'
     },
     grid: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
       gap: '20px'
     },
     card: {
       border: '1px solid #e2e8f0',
-      borderRadius: '8px',
+      borderRadius: '16px',
       padding: '16px',
-      backgroundColor: '#f8fafc'
+      backgroundColor: '#fff7ed'
     },
     cardTitle: {
       fontSize: '1.1rem',
@@ -328,11 +331,13 @@ const PrinterPaymentManager = ({ semester }) => {
       color: '#0f172a'
     },
     addButton: {
-      backgroundColor: '#2563eb',
+      backgroundColor: '#ea580c',
       color: 'white',
       border: 'none',
-      padding: '8px 16px',
-      borderRadius: '6px',
+      minHeight: '44px',
+      padding: '10px 18px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       fontWeight: '600',
       cursor: 'pointer',
       fontSize: '0.9rem'
@@ -352,8 +357,8 @@ const PrinterPaymentManager = ({ semester }) => {
     modal: {
       backgroundColor: 'white',
       padding: '24px',
-      borderRadius: '12px',
-      width: '90%',
+      borderRadius: '16px',
+      width: 'min(400px, calc(100vw - 32px))',
       maxWidth: '400px',
       boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
       maxHeight: '90vh',
@@ -362,35 +367,46 @@ const PrinterPaymentManager = ({ semester }) => {
     formGroup: { marginBottom: '16px' },
     input: {
       width: '100%',
-      padding: '8px 12px',
-      borderRadius: '6px',
+      boxSizing: 'border-box',
+      minHeight: '44px',
+      padding: '10px 12px',
+      fontSize: '16px',
+      fontFamily: 'inherit',
+      borderRadius: '12px',
       border: '1px solid #cbd5e1',
       marginTop: '4px'
     },
     modalActions: {
       display: 'flex',
+      flexWrap: 'wrap',
       justifyContent: 'flex-end',
       gap: '12px',
       marginTop: '24px'
     },
     cancelBtn: {
-      padding: '8px 16px',
-      borderRadius: '6px',
+      minHeight: '44px',
+      padding: '10px 18px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
+      fontSize: '16px',
       border: '1px solid #cbd5e1',
       backgroundColor: 'white',
       cursor: 'pointer'
     },
     saveBtn: {
-      padding: '8px 16px',
-      borderRadius: '6px',
+      minHeight: '44px',
+      padding: '10px 18px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
+      fontSize: '16px',
       border: 'none',
-      backgroundColor: '#2563eb',
+      backgroundColor: '#ea580c',
       color: 'white',
       cursor: 'pointer'
     },
     proofLink: {
       fontSize: '0.85rem',
-      color: '#2563eb',
+      color: '#ea580c',
       textDecoration: 'underline',
       marginLeft: '8px'
     }
@@ -459,7 +475,7 @@ const PrinterPaymentManager = ({ semester }) => {
         ) : (
           <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
             {payments.filter(p => !semester || p.semester === semester).map(payment => (
-              <div key={payment.id} style={{padding: '12px', border: '1px solid #f1f5f9', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+              <div key={payment.id} style={{padding: '12px', border: '1px solid #f1f5f9', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
                 <div>
                   <div style={{fontWeight: '600', color: '#1e293b'}}>₹{Number(payment.amount).toFixed(2)}</div>
                   <div style={{fontSize: '0.85rem', color: '#64748b'}}>
@@ -485,9 +501,9 @@ const PrinterPaymentManager = ({ semester }) => {
             <h3 style={{marginTop: 0, marginBottom: '20px'}}>Record New Payment</h3>
             <form onSubmit={handleAddPayment}>
               <div style={styles.formGroup}>
-                <label style={styles.label}>Semester</label>
+                <label style={styles.label} htmlFor="ppm-semester">Semester</label>
                 <select 
-                  style={styles.input}
+                  style={styles.input} id="ppm-semester"
                   value={newPayment.semester}
                   onChange={e => setNewPayment({...newPayment, semester: e.target.value})}
                   disabled={!!semester} // Disable if semester is fixed via prop
@@ -497,40 +513,40 @@ const PrinterPaymentManager = ({ semester }) => {
                 </select>
               </div>
               <div style={styles.formGroup}>
-                <label style={styles.label}>Amount (₹)</label>
+                <label style={styles.label} htmlFor="ppm-amount">Amount (₹)</label>
                 <input 
                   type="number" 
                   step="0.01"
                   required
-                  style={styles.input}
+                  style={styles.input} id="ppm-amount"
                   value={newPayment.amount}
                   onChange={e => setNewPayment({...newPayment, amount: e.target.value})}
                 />
               </div>
               <div style={styles.formGroup}>
-                <label style={styles.label}>Date</label>
+                <label style={styles.label} htmlFor="ppm-date">Date</label>
                 <input 
                   type="date" 
                   required
-                  style={styles.input}
+                  style={styles.input} id="ppm-date"
                   value={newPayment.date}
                   onChange={e => setNewPayment({...newPayment, date: e.target.value})}
                 />
               </div>
               <div style={styles.formGroup}>
-                <label style={styles.label}>Payment Screenshot</label>
+                <label style={styles.label} htmlFor="ppm-proof">Payment Screenshot</label>
                 <input 
                   type="file" 
                   accept="image/*"
-                  style={styles.input}
+                  style={styles.input} id="ppm-proof"
                   onChange={handleFileChange}
                 />
               </div>
               <div style={styles.formGroup}>
-                <label style={styles.label}>Note (Optional)</label>
+                <label style={styles.label} htmlFor="ppm-note">Note (Optional)</label>
                 <input 
                   type="text" 
-                  style={styles.input}
+                  style={styles.input} id="ppm-note"
                   value={newPayment.note}
                   onChange={e => setNewPayment({...newPayment, note: e.target.value})}
                 />

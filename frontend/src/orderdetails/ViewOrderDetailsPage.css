@@ -131,8 +131,9 @@
 .copy-order-btn {
   background: #f1f5f9;
   border: none;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -477,13 +478,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   font-size: 0.88rem;
 }
 
 .p-lbl { color: #64748b; }
 .p-val { font-weight: 700; color: #0f172a; }
 .p-val.font-bold { font-weight: 800; }
-.p-val.txn-code { font-family: monospace; font-size: 0.8rem; color: #475569; }
+.p-val.txn-code { font-family: monospace; font-size: 0.8rem; color: #475569; word-break: break-all; text-align: right; min-width: 0; }
 
 .payment-status-tag {
   font-size: 0.78rem;

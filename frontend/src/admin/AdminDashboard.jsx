@@ -296,7 +296,7 @@ const AdminDashboard = () => {
     return (
       <div className="admin-main-wrapper" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <div style={{ textAlign: 'center' }}>
-          <div className="loading-spinner" style={{ borderColor: '#6366f1', borderTopColor: 'transparent', width: '48px', height: '48px' }}></div>
+          <div className="loading-spinner" style={{ borderColor: '#ea580c', borderTopColor: 'transparent', width: '48px', height: '48px' }}></div>
           <p style={{ marginTop: '16px', color: '#64748b', fontWeight: 600 }}>Loading admin dashboard...</p>
         </div>
       </div>
@@ -392,7 +392,7 @@ const AdminDashboard = () => {
         <div className={styles.filterContainer}>
           <div className={styles.filterHeader}>
             <div className={styles.filterHeaderTitle}>
-              <Filter size={18} color="#6366f1" />
+              <Filter size={18} color="#ea580c" />
               <span>Filter & Search Orders</span>
             </div>
             {(filters.startDate || filters.endDate || filters.paymentMethod || filters.status || filters.product || filters.addressType) && (
@@ -405,10 +405,10 @@ const AdminDashboard = () => {
 
           <div className={styles.filterGrid}>
             <div className={styles.filterGroup}>
-              <label>Search Product</label>
+              <label htmlFor="ad-product">Search Product</label>
               <input 
                 type="text" 
-                name="product" 
+                id="ad-product" name="product" 
                 placeholder="Subject name..." 
                 value={filters.product} 
                 onChange={handleFilterChange} 
@@ -417,8 +417,8 @@ const AdminDashboard = () => {
             </div>
 
             <div className={styles.filterGroup}>
-              <label>Status Filter</label>
-              <select name="status" value={filters.status} onChange={handleFilterChange} className={styles.filterSelect}>
+              <label htmlFor="ad-status">Status Filter</label>
+              <select id="ad-status" name="status" value={filters.status} onChange={handleFilterChange} className={styles.filterSelect}>
                 <option value="">All Statuses (Excl. Delivered)</option>
                 {statusOptions.map(status => (
                   <option key={status} value={status}>{status.replace('-', ' ').toUpperCase()}</option>
@@ -428,8 +428,8 @@ const AdminDashboard = () => {
             </div>
 
             <div className={styles.filterGroup}>
-              <label>Payment Method</label>
-              <select name="paymentMethod" value={filters.paymentMethod} onChange={handleFilterChange} className={styles.filterSelect}>
+              <label htmlFor="ad-payment">Payment Method</label>
+              <select id="ad-payment" name="paymentMethod" value={filters.paymentMethod} onChange={handleFilterChange} className={styles.filterSelect}>
                 <option value="">All Payment Methods</option>
                 <option value="cod">Cash on Delivery (COD)</option>
                 <option value="online">Online Payment</option>
@@ -437,8 +437,8 @@ const AdminDashboard = () => {
             </div>
 
             <div className={styles.filterGroup}>
-              <label>Address Type</label>
-              <select name="addressType" value={filters.addressType} onChange={handleFilterChange} className={styles.filterSelect}>
+              <label htmlFor="ad-address">Address Type</label>
+              <select id="ad-address" name="addressType" value={filters.addressType} onChange={handleFilterChange} className={styles.filterSelect}>
                 <option value="">All Delivery Locations</option>
                 <option value="klu">KL University Campus</option>
                 <option value="other">Outside Addresses</option>
@@ -448,8 +448,8 @@ const AdminDashboard = () => {
             <div className={styles.filterGroup}>
               <label>Date Range</label>
               <div className={styles.dateInputs}>
-                <input type="date" name="startDate" value={filters.startDate} onChange={handleFilterChange} className={styles.filterInput} />
-                <input type="date" name="endDate" value={filters.endDate} onChange={handleFilterChange} className={styles.filterInput} />
+                <input type="date" aria-label="Start date" name="startDate" value={filters.startDate} onChange={handleFilterChange} className={styles.filterInput} />
+                <input type="date" aria-label="End date" name="endDate" value={filters.endDate} onChange={handleFilterChange} className={styles.filterInput} />
               </div>
             </div>
           </div>
@@ -501,8 +501,8 @@ const AdminDashboard = () => {
               {/* Delivery Agent Info */}
               {order.delivered_by_user && (
                 <div style={{
-                  background: '#f0f9ff',
-                  border: '1px solid #bae6fd',
+                  background: '#fff7ed',
+                  border: '1px solid #fed7aa',
                   padding: '10px 16px',
                   margin: '12px 1.5rem',
                   borderRadius: '10px',
@@ -537,7 +537,7 @@ const AdminDashboard = () => {
                     alignItems: 'center',
                     gap: '6px'
                   }}>
-                    <MapPin size={16} color="#6366f1" />
+                    <MapPin size={16} color="#ea580c" />
                     <span>Delivery Address</span>
                     {isKLUniversityAddress(order.address) && (
                       <span style={{
@@ -560,7 +560,7 @@ const AdminDashboard = () => {
                     fontFamily: 'monospace',
                     background: '#ffffff',
                     padding: '8px 12px',
-                    borderRadius: '8px',
+                    borderRadius: '12px',
                     border: '1px solid #e2e8f0'
                   }}>
                     {order.address}
@@ -576,7 +576,7 @@ const AdminDashboard = () => {
               {/* Order Items Section */}
               <div className={styles.productList}>
                 <div className={styles.productListTitle}>
-                  <ShoppingCart size={18} color="#6366f1" />
+                  <ShoppingCart size={18} color="#ea580c" />
                   <span>Order Items ({order.order_items ? order.order_items.length : 0})</span>
                 </div>
 
@@ -612,6 +612,7 @@ const AdminDashboard = () => {
                 <div className={styles.actionGroup}>
                   <label>Update Status:</label>
                   <select
+                    aria-label={`Update status for order ${order.id}`}
                     value={order.status}
                     onChange={e => updateOrder(order.id, { status: e.target.value })}
                     className={styles.statusSelect}
@@ -624,6 +625,7 @@ const AdminDashboard = () => {
 
                   <label>Estimated Delivery:</label>
                   <input
+                    aria-label={`Estimated delivery for order ${order.id}`}
                     type="datetime-local"
                     value={order.delivery_time ? new Date(order.delivery_time).toISOString().slice(0, 16) : ''}
                     onChange={e => updateOrder(order.id, { delivery_time: e.target.value })}
@@ -651,6 +653,7 @@ const AdminDashboard = () => {
                     onClick={() => deleteOrder(order.id)}
                     className={styles.btnDeleteOrder}
                     title="Delete Order Record"
+                    aria-label="Delete Order Record"
                   >
                     <Trash2 size={16} />
                     <span>Delete</span>

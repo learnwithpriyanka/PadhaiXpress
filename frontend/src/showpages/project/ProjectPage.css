@@ -27,7 +27,7 @@
   box-shadow:0 10px 22px -10px rgba(234,88,12,.75)}
 .pp-steps li.done{background:#ffedd5;color:#c2410c}
 .pp-step-dot{display:inline-flex;flex:none}
-.pp-step-label{white-space:nowrap}
+.pp-step-label{white-space:normal;overflow-wrap:break-word;line-height:1.25}
 
 /* Cards */
 .pp-card{background:#fff;border:1px solid #ffedd5;border-radius:18px;padding:20px;margin:14px 0;
@@ -134,4 +134,12 @@
 }
 @media (prefers-reduced-motion:reduce){
   .pp-wrap *{transition:none !important}
+}
+
+.pp-drop:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}
+.pp-settings-loading{color:#9a3412;font-size:.85rem;font-weight:600;margin:10px 2px 0}
+.pp-steps li{min-width:0}
+@media (max-width:400px){
+  .pp-steps{gap:5px}
+  .pp-steps li{font-size:.72rem;padding:7px 4px;gap:4px}
 }

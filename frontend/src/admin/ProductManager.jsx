@@ -267,9 +267,9 @@ function ProductManager() {
           <form onSubmit={handleSubmit}>
             <div className="pm-form-grid">
               <div className="pm-form-field">
-                <label className="pm-label">Product Code</label>
+                <label className="pm-label" htmlFor="pm-code">Product Code</label>
                 <input
-                  name="code"
+                  id="pm-code" name="code"
                   placeholder="e.g. 25CS2101"
                   value={form.code}
                   onChange={handleChange}
@@ -278,11 +278,11 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label">
+                <label className="pm-label" htmlFor="pm-name">
                   Product Name <span className="required-star">*</span>
                 </label>
                 <input
-                  name="name"
+                  id="pm-name" name="name"
                   placeholder="e.g. FRONT END DEVELOPMENT LAB WORKBOOK"
                   value={form.name}
                   onChange={handleChange}
@@ -292,9 +292,9 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label">Price (₹)</label>
+                <label className="pm-label" htmlFor="pm-price">Price (₹)</label>
                 <input
-                  name="price"
+                  id="pm-price" name="price"
                   placeholder="Auto-calculated or enter custom price"
                   type="number"
                   step="0.01"
@@ -305,9 +305,9 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label">Pages</label>
+                <label className="pm-label" htmlFor="pm-pages">Pages</label>
                 <input
-                  name="pages"
+                  id="pm-pages" name="pages"
                   placeholder="e.g. 72 (auto-extracted on PDF upload)"
                   type="number"
                   value={form.pages}
@@ -317,9 +317,9 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label">Page Type</label>
+                <label className="pm-label" htmlFor="pm-pagetype">Page Type</label>
                 <input
-                  name="pagetype"
+                  id="pm-pagetype" name="pagetype"
                   placeholder="single or double"
                   value={form.pagetype}
                   onChange={handleChange}
@@ -328,9 +328,9 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label">Year</label>
+                <label className="pm-label" htmlFor="pm-year">Year</label>
                 <input
-                  name="year"
+                  id="pm-year" name="year"
                   placeholder="First, Second, Third, Fourth"
                   value={form.year}
                   onChange={handleChange}
@@ -339,9 +339,9 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label">Semester</label>
+                <label className="pm-label" htmlFor="pm-sem">Semester</label>
                 <input
-                  name="sem"
+                  id="pm-sem" name="sem"
                   placeholder="Odd or Even"
                   value={form.sem}
                   onChange={handleChange}
@@ -386,7 +386,7 @@ function ProductManager() {
 
                 {form.image && !pdfFile && (
                   <div style={{ marginTop: '8px' }}>
-                    <a href={form.image} target="_blank" rel="noopener noreferrer" style={{ color: '#6366f1', fontSize: '0.85rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}>
+                    <a href={form.image} target="_blank" rel="noopener noreferrer" style={{ color: '#ea580c', fontSize: '0.85rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}>
                       <ExternalLink size={14} />
                       <span>View Attached PDF Document</span>
                     </a>
@@ -436,13 +436,14 @@ function ProductManager() {
               <Search className="pm-search-icon" size={18} />
               <input
                 type="text"
+                aria-label="Search products by code, title, or type"
                 placeholder="Search by code, title, or type..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pm-search-input"
               />
               {searchTerm && (
-                <button className="pm-clear-search" onClick={() => setSearchTerm('')}>
+                <button className="pm-clear-search" onClick={() => setSearchTerm('')} aria-label="Clear search" title="Clear search">
                   <X size={14} />
                 </button>
               )}
@@ -450,6 +451,7 @@ function ProductManager() {
 
             <select 
               className="pm-filter-select"
+              aria-label="Filter by academic year"
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
             >
@@ -462,6 +464,7 @@ function ProductManager() {
 
             <select 
               className="pm-filter-select"
+              aria-label="Filter by semester"
               value={semFilter}
               onChange={(e) => setSemFilter(e.target.value)}
             >
@@ -488,7 +491,7 @@ function ProductManager() {
           <div className="pm-table-container">
             {loading ? (
               <div className="pm-empty-state">
-                <div className="loading-spinner" style={{ borderColor: '#6366f1', borderTopColor: 'transparent', width: '32px', height: '32px' }}></div>
+                <div className="loading-spinner" style={{ borderColor: '#ea580c', borderTopColor: 'transparent', width: '32px', height: '32px' }}></div>
                 <p>Loading product catalog...</p>
               </div>
             ) : filteredProducts.length === 0 ? (
@@ -497,7 +500,7 @@ function ProductManager() {
                 <h4 className="pm-empty-title">No Products Found</h4>
                 <p>No products match your current search and filter criteria.</p>
                 {(searchTerm || yearFilter || semFilter) && (
-                  <button className="pm-btn-secondary" onClick={handleResetFilters} style={{ height: '38px' }}>
+                  <button className="pm-btn-secondary" onClick={handleResetFilters} style={{ minHeight: '44px' }}>
                     Reset Filters
                   </button>
                 )}
@@ -555,7 +558,7 @@ function ProductManager() {
                             href={product.image} 
                             target="_blank" 
                             rel="noopener noreferrer" 
-                            style={{ color: '#6366f1', display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600, fontSize: '0.8rem' }}
+                            style={{ color: '#ea580c', display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none', fontWeight: 600, fontSize: '0.8rem' }}
                           >
                             <File size={14} />
                             <span>PDF</span>
@@ -570,6 +573,7 @@ function ProductManager() {
                             onClick={() => handleEdit(product)}
                             className="pm-btn-action edit"
                             title="Edit Product"
+                            aria-label="Edit Product"
                           >
                             <Edit2 size={15} />
                           </button>
@@ -577,6 +581,7 @@ function ProductManager() {
                             onClick={() => handleDelete(product.id)}
                             className="pm-btn-action delete"
                             title="Delete Product"
+                            aria-label="Delete Product"
                           >
                             <Trash2 size={15} />
                           </button>

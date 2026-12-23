@@ -9,17 +9,14 @@ import {
   MapPin, 
   Sparkles, 
   CheckCircle2, 
-  AlertCircle, 
   HelpCircle, 
   ChevronDown, 
-  ShieldCheck, 
   Zap, 
   Users, 
   BookOpen, 
   Headphones, 
   ArrowRight,
   ExternalLink,
-  Laptop
 } from 'lucide-react';
 import MapComponent from './MapComponent';
 import './Contact.css';
@@ -32,7 +29,6 @@ const ContactMe = () => {
     subject: '',
     message: ''
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
   const [activeFaq, setActiveFaq] = useState(null);
 
@@ -44,29 +40,14 @@ const ContactMe = () => {
     }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    
-    // Simulate API call
-    try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      setSubmitStatus('success');
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        subject: '',
-        message: ''
-      });
-    } catch (error) {
-      setSubmitStatus('error');
-    } finally {
-      setIsSubmitting(false);
-    }
-
-    // Clear status after 5 seconds
-    setTimeout(() => setSubmitStatus(null), 5000);
+    const subject = encodeURIComponent(formData.subject || 'PadhaiXpress Support Inquiry');
+    const body = encodeURIComponent(
+      `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone || '-'}\n\n${formData.message}`
+    );
+    setSubmitStatus('mailto');
+    window.location.href = `mailto:support@padhaixpress.in?subject=${subject}&body=${body}`;
   };
 
   const scrollToForm = () => {
@@ -125,25 +106,17 @@ const ContactMe = () => {
       icon: <Send size={22} />,
       title: 'Telegram Channel',
       description: 'Join for instant updates & notes',
-      info: '@padhaixpress',
-      action: () => window.open('https://t.me/padhaiexpress', '_blank'),
+      info: '@padhaiexpress1122',
+      action: () => window.open('https://t.me/padhaiexpress1122', '_blank', 'noopener,noreferrer'),
       badge: 'Community'
     },
     {
       icon: <Sparkles size={22} />,
       title: 'Instagram',
       description: 'Follow our official Instagram page',
-      info: '@padhaixpress',
-      action: () => window.open('https://instagram.com/padhaixpress', '_blank'),
+      info: '@padhai_xpress',
+      action: () => window.open('https://www.instagram.com/padhai_xpress', '_blank', 'noopener,noreferrer'),
       badge: 'Social'
-    },
-    {
-      icon: <Users size={22} />,
-      title: 'LinkedIn',
-      description: 'Connect with our professional network',
-      info: 'PadhaiXpress',
-      action: () => window.open('https://linkedin.com', '_blank'),
-      badge: 'Network'
     }
   ];
 
@@ -270,16 +243,18 @@ const ContactMe = () => {
           <div className="form-container-card glass-panel">
             <div className="form-card-header">
               <h3 className="form-title">Send Us a Message</h3>
-              <p className="form-subtitle">Fill out the details below and our team will get back to you shortly.</p>
+              <p className="form-subtitle">Details bharo — submit par tumhara email app khulega, wahan se message support@padhaixpress.in ko bhejna hai.</p>
             </div>
 
             <form onSubmit={handleSubmit} className="modern-contact-form">
               <div className="form-grid-2col">
                 <div className="form-field-group">
-                  <label className="field-label">Your Name</label>
+                  <label className="field-label" htmlFor="contact-name">Your Name</label>
                   <input
                     type="text"
+                    id="contact-name"
                     name="name"
+                    autoComplete="name"
                     value={formData.name}
                     onChange={handleInputChange}
                     placeholder="e.g. Rahul Sharma"
@@ -289,10 +264,13 @@ const ContactMe = () => {
                 </div>
 
                 <div className="form-field-group">
-                  <label className="field-label">Email Address</label>
+                  <label className="field-label" htmlFor="contact-email">Email Address</label>
                   <input
                     type="email"
+                    id="contact-email"
                     name="email"
+                    autoComplete="email"
+                    inputMode="email"
                     value={formData.email}
                     onChange={handleInputChange}
                     placeholder="e.g. rahul@student.com"
@@ -304,10 +282,13 @@ const ContactMe = () => {
 
               <div className="form-grid-2col">
                 <div className="form-field-group">
-                  <label className="field-label">Phone Number</label>
+                  <label className="field-label" htmlFor="contact-phone">Phone Number</label>
                   <input
                     type="tel"
+                    id="contact-phone"
                     name="phone"
+                    autoComplete="tel"
+                    inputMode="tel"
                     value={formData.phone}
                     onChange={handleInputChange}
                     placeholder="+91 98765 43210"
@@ -316,10 +297,12 @@ const ContactMe = () => {
                 </div>
 
                 <div className="form-field-group">
-                  <label className="field-label">Subject</label>
+                  <label className="field-label" htmlFor="contact-subject">Subject</label>
                   <input
                     type="text"
+                    id="contact-subject"
                     name="subject"
+                    autoComplete="off"
                     value={formData.subject}
                     onChange={handleInputChange}
                     placeholder="e.g. Order Inquiry / Print Issue"
@@ -330,8 +313,9 @@ const ContactMe = () => {
               </div>
 
               <div className="form-field-group">
-                <label className="field-label">Your Message</label>
+                <label className="field-label" htmlFor="contact-message">Your Message</label>
                 <textarea
+                  id="contact-message"
                   name="message"
                   value={formData.message}
                   onChange={handleInputChange}
@@ -342,31 +326,15 @@ const ContactMe = () => {
                 ></textarea>
               </div>
 
-              <button type="submit" disabled={isSubmitting} className="form-submit-btn">
-                {isSubmitting ? (
-                  <>
-                    <div className="spinner-loader"></div>
-                    <span>Sending Message...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Send Message</span>
-                    <Send size={16} />
-                  </>
-                )}
+              <button type="submit" className="form-submit-btn">
+                <span>Email App Se Bhejo</span>
+                <Send size={16} />
               </button>
 
-              {submitStatus === 'success' && (
-                <div className="status-banner success-banner">
+              {submitStatus === 'mailto' && (
+                <div className="status-banner success-banner" role="status">
                   <CheckCircle2 size={18} />
-                  <span>Your message has been sent successfully! We will contact you soon.</span>
-                </div>
-              )}
-
-              {submitStatus === 'error' && (
-                <div className="status-banner error-banner">
-                  <AlertCircle size={18} />
-                  <span>Failed to send message. Please try again or call our support lines.</span>
+                  <span>Email app khulega — wahan Send dabane par hi message support@padhaixpress.in ko jayega.</span>
                 </div>
               )}
             </form>
@@ -488,29 +456,19 @@ const ContactMe = () => {
         </div>
 
         <div className="social-cards-grid">
-          <a href="https://instagram.com/padhaixpress" target="_blank" rel="noopener noreferrer" className="social-card-item glass-panel">
+          <a href="https://www.instagram.com/padhai_xpress" target="_blank" rel="noopener noreferrer" className="social-card-item glass-panel">
             <div className="social-icon-wrapper insta-bg"><i className="fa-brands fa-instagram"></i></div>
             <h4>Instagram</h4>
-            <p>@padhaixpress</p>
+            <p>@padhai_xpress</p>
           </a>
 
-          <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="social-card-item glass-panel">
-            <div className="social-icon-wrapper linkedin-bg"><i className="fa-brands fa-linkedin-in"></i></div>
-            <h4>LinkedIn</h4>
-            <p>PadhaiXpress</p>
-          </a>
 
-          <a href="https://t.me/padhaiexpress" target="_blank" rel="noopener noreferrer" className="social-card-item glass-panel">
+          <a href="https://t.me/padhaiexpress1122" target="_blank" rel="noopener noreferrer" className="social-card-item glass-panel">
             <div className="social-icon-wrapper telegram-bg"><i className="fa-brands fa-telegram"></i></div>
             <h4>Telegram</h4>
             <p>@padhaiexpress</p>
           </a>
 
-          <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" className="social-card-item glass-panel">
-            <div className="social-icon-wrapper youtube-bg"><i className="fa-brands fa-youtube"></i></div>
-            <h4>YouTube</h4>
-            <p>PadhaiXpress Tutorials</p>
-          </a>
         </div>
       </section>
 

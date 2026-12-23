@@ -30,3 +30,8 @@
   .ps-card{padding:16px 14px;border-radius:16px}
   .ps-save{width:100%}
 }
+
+/* staff-brand-fix */
+.ps-save:disabled{opacity:.6;cursor:not-allowed}
+.ps-save:focus-visible{outline:3px solid rgba(234,88,12,.5);outline-offset:2px}
+.ps-wrap{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}

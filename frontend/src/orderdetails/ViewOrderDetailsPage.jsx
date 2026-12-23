@@ -25,6 +25,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import OrderStatusProgressBar from '../component/OrderStatusProgressBar';
+import Klimage from '../assets/klimage.png';
 import './ViewOrderDetailsPage.css';
 
 const STATUS_COLORS = {
@@ -148,7 +149,7 @@ const ViewOrderDetailsPage = () => {
 
             <div className="order-id-heading-row">
               <h1>Order #{shortId}</h1>
-              <button className="copy-order-btn" onClick={() => handleCopyId(order.id)} title="Copy full Order ID">
+              <button className="copy-order-btn" onClick={() => handleCopyId(order.id)} title="Copy full Order ID" aria-label="Copy full order ID">
                 {copiedId ? <Check size={14} color="#16a34a" /> : <Copy size={14} />}
               </button>
             </div>
@@ -210,10 +211,12 @@ const ViewOrderDetailsPage = () => {
                     <div key={item.id} className="view-product-card glass-panel">
                       {/* Constrained Product Image Thumbnail */}
                       <div className="order-product-thumb-frame">
-                        <img 
-                          src={item.product?.images || item.product?.image} 
-                          alt={item.product?.name}
+                        <img
+                          src={item.product?.images || item.product?.image || Klimage}
+                          alt={item.product?.name || 'Workbook'}
                           className="order-product-thumb"
+                          loading="lazy"
+                          onError={(e) => { if (!e.currentTarget.dataset.fbk) { e.currentTarget.dataset.fbk = '1'; e.currentTarget.src = Klimage; } }}
                         />
                       </div>
 
@@ -269,18 +272,32 @@ const ViewOrderDetailsPage = () => {
               <h3 className="side-card-title">💰 Price Summary</h3>
               
               <div className="price-breakup-list">
-                <div className="price-breakup-row">
-                  <span>Items Base Total</span>
-                  <span className="b-val">₹{order.total.toFixed(2)}</span>
-                </div>
-                <div className="price-breakup-row">
-                  <span>Delivery Charges</span>
-                  <span className="b-val free">{deliveryCharge === 0 ? 'FREE' : `₹${deliveryCharge}`}</span>
-                </div>
-                <div className="price-breakup-row">
-                  <span>GST & Processing</span>
-                  <span className="b-val">Included</span>
-                </div>
+                {(() => {
+                  // Display arithmetic only: items base is the sum of the
+                  // line prices shown above; GST & processing is the
+                  // remainder of the stored grand total after items +
+                  // delivery (a coupon can make it negative — then we
+                  // just say Included rather than invent a number).
+                  const itemsBase = (order.order_items || []).reduce(
+                    (sum, item) => sum + calculateItemPrice(item) * (item.quantity || 1), 0);
+                  const gstProcessing = order.total - itemsBase - deliveryCharge;
+                  return (
+                    <>
+                      <div className="price-breakup-row">
+                        <span>Items Base Total</span>
+                        <span className="b-val">₹{itemsBase.toFixed(2)}</span>
+                      </div>
+                      <div className="price-breakup-row">
+                        <span>Delivery Charges</span>
+                        <span className="b-val free">{deliveryCharge === 0 ? 'FREE' : `₹${deliveryCharge}`}</span>
+                      </div>
+                      <div className="price-breakup-row">
+                        <span>GST & Processing</span>
+                        <span className="b-val">{gstProcessing >= 0.005 ? `₹${gstProcessing.toFixed(2)}` : 'Included'}</span>
+                      </div>
+                    </>
+                  );
+                })()}
 
                 <div className="summary-divider"></div>
 

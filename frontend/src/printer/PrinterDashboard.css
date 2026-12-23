@@ -10,7 +10,7 @@
   border: 1px solid rgba(234, 88, 12, 0.12);
   border-radius: 18px;
   box-shadow: 0 8px 32px rgba(0,0,0,0.05);
-  font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .printer-dashboard-header {
@@ -45,9 +45,9 @@
   border-radius: 14px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.08);
   padding: 28px 24px 20px 24px;
-  min-width: 320px;
+  min-width: min(320px, 100%);
   max-width: 370px;
-  flex: 1 1 320px;
+  flex: 1 1 min(320px, 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -67,16 +67,16 @@
 
 .printer-order-id {
   font-weight: 600;
-  color: #2563eb;
+  color: #ea580c;
   font-size: 1.1rem;
 }
 
 .printer-order-status {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: #ffedd5;
+  color: #9a3412;
   font-size: 0.95rem;
   padding: 2px 10px;
-  border-radius: 8px;
+  border-radius: 999px;
   font-weight: 500;
 }
 
@@ -110,21 +110,22 @@
 
 .printer-order-btn {
   margin-top: 10px;
+  min-height: 44px;
   padding: 10px 0;
-  background: linear-gradient(90deg, #2563eb 0%, #60a5fa 100%);
+  background: linear-gradient(90deg, #ea580c 0%, #f97316 100%);
   color: #fff;
   border: none;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: 1.08rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(37,99,235,0.08);
+  box-shadow: 0 2px 8px rgba(234,88,12,0.08);
   transition: background 0.2s, box-shadow 0.2s;
 }
 
 .printer-order-btn:hover {
-  background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 100%);
-  box-shadow: 0 4px 16px rgba(37,99,235,0.13);
+  background: linear-gradient(90deg, #c2410c 0%, #f97316 100%);
+  box-shadow: 0 4px 16px rgba(234,88,12,0.13);
 }
 
 .printer-dashboard-empty {
@@ -144,11 +145,11 @@
   gap: 10px 18px;
   align-items: center;
   background: #f3f6fa;
-  border-radius: 8px;
+  border-radius: 12px;
   padding: 8px 14px;
   margin-left: 8px;
   margin-bottom: 2px;
-  box-shadow: 0 1px 4px rgba(37,99,235,0.04);
+  box-shadow: 0 1px 4px rgba(234,88,12,0.04);
 }
 
 .printer-product-name {
@@ -174,7 +175,8 @@
     gap: 18px;
   }
   .printer-order-card {
-    min-width: 90vw;
+    min-width: 0;
+    width: 100%;
     max-width: 98vw;
   }
 }

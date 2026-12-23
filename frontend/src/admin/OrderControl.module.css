@@ -55,7 +55,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 20px;
   margin-bottom: 20px;
 }
@@ -89,9 +89,9 @@
 
 .input:focus, .select:focus, .textarea:focus {
   outline: none;
-  border-color: #6366f1;
+  border-color: #ea580c;
   background-color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.12);
 }
 
 .textarea {
@@ -161,7 +161,7 @@ input:checked + .slider:before {
 }
 
 .saveButton {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
   color: white;
   padding: 12px 26px;
   border: none;
@@ -169,13 +169,13 @@ input:checked + .slider:before {
   font-weight: 700;
   font-size: 0.92rem;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
   transition: all 0.2s ease;
 }
 
 .saveButton:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
 }
 
 .saveButton:disabled {
@@ -205,3 +205,11 @@ input:checked + .slider:before {
   color: #b91c1c;
   border: 1px solid #fecaca;
 }
+
+/* staff-brand-fix */
+.filterInput,.filterSelect,.statusSelect,.deliveryInput{min-height:44px;height:auto;font-size:16px;border-radius:12px;font-family:inherit}
+.resetButton,.viewDetailsBtn,.btnDelivered,.btnDeleteOrder{min-height:44px;border-radius:12px;font-family:inherit}
+.dateInputs{flex-wrap:wrap}
+.dateInputs .filterInput{flex:1 1 140px;min-width:0}
+.filterInput:focus-visible,.filterSelect:focus-visible,.statusSelect:focus-visible,.deliveryInput:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}
+@media (max-width:480px){.dateInputs{flex-direction:column;align-items:stretch}}

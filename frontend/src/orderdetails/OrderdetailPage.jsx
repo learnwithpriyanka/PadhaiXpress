@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCart } from '../cartcomponent/CartContext';
 import { useNavigate, Link } from 'react-router-dom';
+import Klimage from '../assets/klimage.png';
 import './OrderdetailPage.css';
 import { supabase } from '../supabaseClient';
 import { createPaymentOrder, verifyPayment } from '../services/api';
@@ -175,6 +176,11 @@ const OrderdetailPage = () => {
   const [formData, setFormData] = useState(initialDraft?.formData || EMPTY_FORM);
   const [paymentMethod, setPaymentMethod] = useState(initialDraft?.paymentMethod || 'online'); // 'online' or 'cod'
   const [error, setError] = useState('');
+  // Busy guard: prevents double-submit (double tap / COD + Razorpay).
+  // Ref blocks re-entry synchronously; state drives the button UI.
+  const [isPlacing, setIsPlacing] = useState(false);
+  const placingRef = useRef(false);
+  const endPlacing = () => { placingRef.current = false; setIsPlacing(false); };
   
   // Coupon state
   const [couponCode, setCouponCode] = useState(initialDraft?.couponCode || '');
@@ -318,6 +324,7 @@ const OrderdetailPage = () => {
       serverOrder = await createPaymentOrder(items, appliedCoupon?.code);
     } catch (err) {
       setError('Could not start payment: ' + err.message);
+      endPlacing();
       return;
     }
 
@@ -333,6 +340,7 @@ const OrderdetailPage = () => {
         contact: formData.phoneNumber,
       },
       theme: { color: '#ea580c' },
+      modal: { ondismiss: () => endPlacing() },
       handler: async function (response) {
         try {
           const verification = await verifyPayment({
@@ -346,6 +354,7 @@ const OrderdetailPage = () => {
                 response.razorpay_payment_id +
                 ' — do not pay again.'
             );
+            endPlacing();
             return;
           }
           const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
@@ -370,6 +379,7 @@ const OrderdetailPage = () => {
               err.message +
               '. If money was deducted, please contact support — do not pay again.'
           );
+          endPlacing();
         }
       },
     };
@@ -445,6 +455,7 @@ const OrderdetailPage = () => {
   }
 
   const handlePlaceOrder = async () => {
+    if (placingRef.current) return;
     if (!addressType) {
       setError('Please select a delivery address option.');
       return;
@@ -468,6 +479,14 @@ const OrderdetailPage = () => {
       return;
     }
 
+    if (paymentMethod !== 'cod' && !window.Razorpay) {
+      setError('Payment gateway is loading. Please try again in a moment.');
+      return;
+    }
+
+    placingRef.current = true;
+    setIsPlacing(true);
+    setError('');
     try {
       const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
 
@@ -484,15 +503,12 @@ const OrderdetailPage = () => {
         clearCheckoutDraft();
         navigate('/order-success', { state: { address: fullAddress, order } });
       } else {
-        if (!window.Razorpay) {
-          setError('Payment gateway is loading. Please try again in a moment.');
-          return;
-        }
         createRazorpayOrder();
       }
     } catch (error) {
       console.error('Order placement error:', error);
       setError('Failed to place order. Please try again.');
+      endPlacing();
     }
   };
 
@@ -615,6 +631,7 @@ const OrderdetailPage = () => {
                         className="form-input"
                         value={formData.fullName}
                         onChange={handleChange}
+                        autoComplete="name"
                         placeholder="e.g. Rahul Sharma"
                       />
                     </div>
@@ -627,6 +644,8 @@ const OrderdetailPage = () => {
                         className="form-input"
                         value={formData.phoneNumber}
                         onChange={handleChange}
+                        autoComplete="tel"
+                        inputMode="numeric"
                         placeholder="10-digit mobile number"
                       />
                     </div>
@@ -641,6 +660,7 @@ const OrderdetailPage = () => {
                             className="form-textarea"
                             value={formData.streetAddress}
                             onChange={handleChange}
+                            autoComplete="street-address"
                             placeholder="House No., Street Name, Area"
                             rows="3"
                           />
@@ -654,6 +674,7 @@ const OrderdetailPage = () => {
                             className="form-input"
                             value={formData.city}
                             onChange={handleChange}
+                            autoComplete="address-level2"
                             placeholder="City name"
                           />
                         </div>
@@ -666,6 +687,7 @@ const OrderdetailPage = () => {
                             className="form-input"
                             value={formData.state}
                             onChange={handleChange}
+                            autoComplete="address-level1"
                             placeholder="State name"
                           />
                         </div>
@@ -678,6 +700,8 @@ const OrderdetailPage = () => {
                             className="form-input"
                             value={formData.pinCode}
                             onChange={handleChange}
+                            autoComplete="postal-code"
+                            inputMode="numeric"
                             placeholder="6-digit PIN code"
                           />
                         </div>
@@ -709,7 +733,7 @@ const OrderdetailPage = () => {
               )}
 
               {error && (
-                <div className="error-alert-banner">
+                <div className="error-alert-banner" role="alert">
                   <AlertCircle size={18} />
                   <span>{error}</span>
                 </div>
@@ -727,9 +751,11 @@ const OrderdetailPage = () => {
                 {cart.map((item) => (
                   <div key={item.id} className="order-item-card glass-panel">
                     <div className="order-item-image">
-                      <img 
-                        src={item.product?.images || item.product?.image} 
-                        alt={item.product?.name}
+                      <img
+                        src={item.product?.images || item.product?.image || Klimage}
+                        alt={item.product?.name || 'Workbook'}
+                        loading="lazy"
+                        onError={(e) => { if (!e.currentTarget.dataset.fbk) { e.currentTarget.dataset.fbk = '1'; e.currentTarget.src = Klimage; } }}
                       />
                     </div>
                     <div className="order-item-details">
@@ -810,7 +836,7 @@ const OrderdetailPage = () => {
                   <span className="row-val">₹{processingCharge.toFixed(2)}</span>
                 </div>
                 <div className="price-row">
-                  <span>Taxes (4% GST)</span>
+                  <span>Taxes ({Number(labSettings.tax_rate_percent)}% GST)</span>
                   <span className="row-val">₹{tax.toFixed(2)}</span>
                 </div>
 
@@ -862,7 +888,7 @@ const OrderdetailPage = () => {
                 </div>
               )}
               {couponError && (
-                <div className="coupon-error-toast">
+                <div className="coupon-error-toast" role="alert">
                   <AlertCircle size={16} />
                   <span>{couponError}</span>
                 </div>
@@ -926,17 +952,22 @@ const OrderdetailPage = () => {
             </div>
 
             {/* Place Order CTA Button */}
-            <button 
+            <button
               className="place-order-button"
               onClick={handlePlaceOrder}
+              disabled={isPlacing}
+              aria-busy={isPlacing}
             >
               <Lock size={18} />
-              <span>{paymentMethod === 'cod' ? 'Place Order (Pay on Delivery)' : 'Proceed to Payment'}</span>
+              <span>{isPlacing
+                ? (paymentMethod === 'cod' ? 'Placing order…' : 'Opening payment…')
+                : paymentMethod === 'cod'
+                  ? `Place Order · ₹${finalTotal.toFixed(2)} (Pay on Delivery)`
+                  : `Proceed to Payment · ₹${finalTotal.toFixed(2)}`}</span>
             </button>
 
-            <Link to="/workbook" className="add-more-books-btn">
-              <Plus size={18} />
-              <span>Continue Shopping — Add More Books</span>
+            <Link to="/workbook" className="checkout-continue-link">
+              Continue Shopping
             </Link>
 
             {/* Micro Trust Badges */}
@@ -961,6 +992,25 @@ const OrderdetailPage = () => {
           </div>
         </div>
       </div>
+      )}
+
+      {/* Mobile sticky bar: final total + place order always reachable */}
+      {!isCheckingAuth && user && cart && cart.length > 0 && (
+        <div className="checkout-sticky-bar">
+          <div className="checkout-sticky-total">
+            <small>Total</small>
+            <b>₹{finalTotal.toFixed(2)}</b>
+          </div>
+          <button
+            className="checkout-sticky-btn"
+            onClick={handlePlaceOrder}
+            disabled={isPlacing}
+            aria-busy={isPlacing}
+          >
+            <Lock size={16} />
+            <span>{isPlacing ? 'Placing…' : paymentMethod === 'cod' ? 'Place Order' : `Pay ₹${finalTotal.toFixed(2)}`}</span>
+          </button>
+        </div>
       )}
     </div>
   );

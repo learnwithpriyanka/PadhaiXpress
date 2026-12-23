@@ -10,9 +10,9 @@
     position: relative;
     background-color: #f8fafc;
     background-image: 
-        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-        radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.08) 0px, transparent 50%),
-        radial-gradient(at 50% 100%, rgba(236, 72, 153, 0.05) 0px, transparent 50%);
+        radial-gradient(at 0% 0%, rgba(234, 88, 12, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(249, 115, 22, 0.08) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(234, 88, 12, 0.05) 0px, transparent 50%);
     background-attachment: fixed;
     padding: 2.5rem 1rem 4rem 1rem;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -44,7 +44,7 @@
     height: 380px;
     top: -80px;
     left: 8%;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(168, 85, 247, 0.15));
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.25), rgba(249, 115, 22, 0.15));
 }
 
 .px-profile-sphere-2 {
@@ -52,7 +52,7 @@
     height: 340px;
     top: 35%;
     right: 6%;
-    background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(244, 63, 94, 0.15));
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.2), rgba(249, 115, 22, 0.15));
 }
 
 .px-profile-sphere-3 {
@@ -85,14 +85,14 @@
     align-items: center;
     gap: 0.45rem;
     padding: 0.4rem 1.1rem;
-    background: rgba(238, 242, 255, 0.95);
-    border: 1px solid rgba(99, 102, 241, 0.25);
+    background: #fff7ed;
+    border: 1px solid rgba(234, 88, 12, 0.25);
     border-radius: 9999px;
-    color: #4f46e5;
+    color: #c2410c;
     font-size: 0.85rem;
     font-weight: 600;
     letter-spacing: 0.01em;
-    box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);
+    box-shadow: 0 2px 8px rgba(234, 88, 12, 0.08);
     margin-bottom: 0.85rem;
 }
 
@@ -189,7 +189,7 @@
 
 .px-profile-card:hover {
     box-shadow: 
-        0 25px 50px -12px rgba(99, 102, 241, 0.08),
+        0 25px 50px -12px rgba(234, 88, 12, 0.08),
         0 1px 3px rgba(0, 0, 0, 0.03);
 }
 
@@ -215,8 +215,8 @@
     height: 88px;
     border-radius: 50%;
     padding: 3.5px;
-    background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
-    box-shadow: 0 8px 22px -4px rgba(99, 102, 241, 0.35);
+    background: linear-gradient(135deg, #ea580c 0%, #f97316 50%, #ea580c 100%);
+    box-shadow: 0 8px 22px -4px rgba(234, 88, 12, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -312,9 +312,9 @@
 }
 
 .px-profile-role-badge.role-admin {
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(99, 102, 241, 0.15));
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.15), rgba(234, 88, 12, 0.15));
     color: #7e22ce;
-    border: 1px solid rgba(168, 85, 247, 0.3);
+    border: 1px solid rgba(249, 115, 22, 0.3);
 }
 
 .px-profile-role-badge.role-student {
@@ -364,9 +364,9 @@
 
 .px-profile-info-item:hover {
     background: #ffffff;
-    border-color: rgba(99, 102, 241, 0.3);
+    border-color: rgba(234, 88, 12, 0.3);
     box-shadow: 
-        0 12px 24px -6px rgba(99, 102, 241, 0.12),
+        0 12px 24px -6px rgba(234, 88, 12, 0.12),
         0 2px 4px rgba(0, 0, 0, 0.02);
 }
 
@@ -381,8 +381,8 @@
 }
 
 .icon-purple {
-    background: linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(192, 132, 252, 0.2));
-    color: #9333ea;
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.12), rgba(253, 186, 116, 0.2));
+    color: #c2410c;
 }
 
 .icon-blue {
@@ -391,8 +391,8 @@
 }
 
 .icon-indigo {
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(165, 180, 252, 0.2));
-    color: #4f46e5;
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.12), rgba(254, 215, 170, 0.2));
+    color: #c2410c;
 }
 
 .icon-emerald {
@@ -435,8 +435,8 @@
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     color: #64748b;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 0.65rem;
     display: flex;
     align-items: center;
@@ -448,10 +448,10 @@
 
 .px-profile-copy-btn:hover {
     background: #ffffff;
-    border-color: #6366f1;
-    color: #4f46e5;
+    border-color: #ea580c;
+    color: #c2410c;
     transform: scale(1.05);
-    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.15);
+    box-shadow: 0 4px 10px rgba(234, 88, 12, 0.15);
 }
 
 .px-profile-tooltip {
@@ -521,8 +521,8 @@
     width: 48px;
     height: 48px;
     border-radius: 1rem;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(168, 85, 247, 0.15));
-    color: #4f46e5;
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.15), rgba(249, 115, 22, 0.15));
+    color: #c2410c;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -547,8 +547,8 @@
     display: inline-flex;
     align-items: center;
     padding: 0.2rem 0.65rem;
-    background: #e0e7ff;
-    color: #4338ca;
+    background: #ffedd5;
+    color: #9a3412;
     font-size: 0.75rem;
     font-weight: 700;
     border-radius: 9999px;
@@ -565,22 +565,22 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.65rem 1.25rem;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
     color: #ffffff;
     font-size: 0.9rem;
     font-weight: 600;
     border: none;
     border-radius: 0.85rem;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.3);
     transition: all 0.25s ease;
     flex-shrink: 0;
 }
 
 .px-profile-btn-edit-header:hover {
-    background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%);
+    background: linear-gradient(135deg, #9a3412 0%, #c2410c 100%);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.4);
 }
 
 /* Premium Saved Address Display Card */
@@ -595,8 +595,8 @@
 }
 
 .px-profile-address-item-card:hover {
-    border-color: rgba(99, 102, 241, 0.3);
-    box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.1);
+    border-color: rgba(234, 88, 12, 0.3);
+    box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.1);
 }
 
 .px-profile-address-card-top {
@@ -628,8 +628,8 @@
 }
 
 .px-profile-action-btn {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: none;
     display: flex;
@@ -688,7 +688,7 @@
     border-radius: 0.6rem;
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    color: #6366f1;
+    color: #ea580c;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -726,13 +726,13 @@
     width: 72px;
     height: 72px;
     border-radius: 50%;
-    background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.1));
-    color: #6366f1;
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.1), rgba(249, 115, 22, 0.1));
+    color: #ea580c;
     display: flex;
     align-items: center;
     justify-content: center;
     margin: 0 auto 1.25rem auto;
-    box-shadow: 0 10px 25px rgba(99, 102, 241, 0.1);
+    box-shadow: 0 10px 25px rgba(234, 88, 12, 0.1);
 }
 
 .px-profile-empty-title {
@@ -755,20 +755,20 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1.5rem;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
     color: #ffffff;
     font-size: 0.95rem;
     font-weight: 600;
     border: none;
     border-radius: 0.85rem;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
     transition: all 0.25s ease;
 }
 
 .px-profile-btn-add-first:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 22px rgba(79, 70, 229, 0.45);
+    box-shadow: 0 8px 22px rgba(234, 88, 12, 0.45);
 }
 
 /* Address Form */
@@ -816,7 +816,8 @@
     background: #f8fafc;
     border: 1.5px solid #e2e8f0;
     border-radius: 0.75rem;
-    font-size: 0.95rem;
+    font-size: 16px;
+    min-height: 48px;
     color: #0f172a;
     outline: none;
     transition: all 0.2s ease;
@@ -825,8 +826,8 @@
 
 .px-profile-input:focus {
     background: #ffffff;
-    border-color: #6366f1;
-    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+    border-color: #ea580c;
+    box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.12);
 }
 
 .px-profile-input::placeholder {
@@ -847,20 +848,20 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 0.8rem 1.5rem;
-    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    background: linear-gradient(135deg, #c2410c 0%, #ea580c 100%);
     color: #ffffff;
     font-size: 0.95rem;
     font-weight: 600;
     border: none;
     border-radius: 0.85rem;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.3);
     transition: all 0.2s ease;
 }
 
 .px-profile-btn-submit:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+    box-shadow: 0 8px 20px rgba(234, 88, 12, 0.4);
 }
 
 .px-profile-btn-cancel {
@@ -1018,7 +1019,8 @@
 }
 
 .px-profile-sk-subtitle {
-    width: 380px;
+    width: min(380px, 100%);
+    max-width: 100%;
     height: 20px;
     border-radius: 0.5rem;
     background: #e2e8f0;
@@ -1181,3 +1183,15 @@
         font-size: 0.95rem;
     }
 }
+/* 44px tap targets for header/dialog/alert actions */
+.px-profile-btn-edit-header,
+.px-profile-btn-submit,
+.px-profile-btn-cancel,
+.px-profile-btn-add-first,
+.px-profile-dialog-btn-cancel,
+.px-profile-dialog-btn-confirm { min-height: 44px; }
+.px-profile-alert-dismiss {
+    min-width: 44px; min-height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.px-profile-sk-title, .px-profile-sk-name { max-width: 100%; }

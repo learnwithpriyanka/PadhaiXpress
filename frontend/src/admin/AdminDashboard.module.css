@@ -2,7 +2,7 @@
 
 .adminDashboard {
   min-height: 100vh;
-  background-color: #f8fafc;
+  background-color: #fff7ed;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   color: #0f172a;
   width: 100%;
@@ -43,13 +43,13 @@
 .titleIconBox {
   width: 50px;
   height: 50px;
-  background: rgba(99, 102, 241, 0.2);
-  border: 1px solid rgba(99, 102, 241, 0.4);
+  background: rgba(234, 88, 12, 0.2);
+  border: 1px solid rgba(234, 88, 12, 0.4);
   border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #818cf8;
+  color: #fdba74;
 }
 
 .title {
@@ -89,7 +89,7 @@
 /* Stat Grid */
 .statGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -120,10 +120,10 @@
   flex-shrink: 0;
 }
 
-.statIcon.indigo { background: rgba(99, 102, 241, 0.25); color: #818cf8; }
+.statIcon.indigo { background: rgba(234, 88, 12, 0.25); color: #fdba74; }
 .statIcon.emerald { background: rgba(16, 185, 129, 0.25); color: #34d399; }
 .statIcon.amber { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
-.statIcon.purple { background: rgba(168, 85, 247, 0.25); color: #c084fc; }
+.statIcon.purple { background: rgba(249, 115, 22, 0.25); color: #fdba74; }
 
 .statValue {
   font-size: 1.35rem;
@@ -171,7 +171,7 @@
 
 .filterGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 1.25rem;
 }
 
@@ -204,9 +204,9 @@
 }
 
 .filterInput:focus, .filterSelect:focus {
-  border-color: #6366f1;
+  border-color: #ea580c;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
 }
 
 .dateInputs {
@@ -267,7 +267,7 @@
   flex-direction: column;
   gap: 6px;
   flex: 1;
-  min-width: 240px;
+  min-width: 0;
 }
 
 .orderIdRow {
@@ -305,7 +305,7 @@
   letter-spacing: 0.03em;
 }
 
-.statusBadge.placed { background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+.statusBadge.placed { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
 .statusBadge.printed { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
 .statusBadge.outForDelivery { background: #f3e8ff; color: #7e22ce; border: 1px solid #e9d5ff; }
 .statusBadge.delivered { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
@@ -314,7 +314,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
   color: #ffffff;
   border: none;
   border-radius: 12px;
@@ -322,13 +322,13 @@
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
   transition: all 0.2s ease;
 }
 
 .viewDetailsBtn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.4);
 }
 
 .progressBarSection {
@@ -512,3 +512,27 @@
     align-items: stretch;
   }
 }
+
+/* staff-brand-fix: tap targets, 16px inputs, focus ring, DeliveredOrders classes */
+.filterInput,.filterSelect,.statusSelect,.deliveryInput{min-height:44px;font-size:16px;border-radius:12px;font-family:inherit}
+.filterInput:focus-visible,.filterSelect:focus-visible,.statusSelect:focus-visible,.deliveryInput:focus-visible,
+.viewDetailsBtn:focus-visible,.resetButton:focus-visible,.btnDelivered:focus-visible,.btnDeleteOrder:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}
+.viewDetailsBtn,.resetButton,.btnDelivered,.btnDeleteOrder{min-height:44px;border-radius:12px;font-family:inherit}
+.dateInputs{flex-wrap:wrap}
+.dateInputs .filterInput{flex:1 1 140px;min-width:0}
+.totalOrders{display:inline-flex;align-items:center;min-height:36px;padding:6px 14px;border-radius:999px;background:rgba(249,115,22,.18);color:#ffedd5;font-weight:700;font-size:.88rem}
+.filterActions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mainContent{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
+.itemsList{display:flex;flex-direction:column;gap:10px;padding:1rem 1.25rem;background:#fff7ed;border-top:1px solid #ffedd5}
+.itemRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;background:#fff;border:1px solid #ffedd5;border-radius:12px;padding:12px 14px;min-width:0}
+.emptyState{text-align:center;padding:3rem 1.25rem;background:#fff;border:1px dashed #fed7aa;border-radius:16px;color:#64748b}
+@media (max-width:480px){
+  .dateInputs{flex-direction:column;align-items:stretch}
+  .filterActions>*{flex:1 1 100%}
+  .itemRow{flex-direction:column;align-items:flex-start}
+}
+
+.itemLeft{flex:1;min-width:0}
+.itemRight{font-weight:800;color:#0f172a;white-space:nowrap}
+.itemName{font-weight:700;color:#0f172a;overflow-wrap:anywhere}
+.itemMeta{font-size:.85rem;color:#64748b;margin-top:4px}

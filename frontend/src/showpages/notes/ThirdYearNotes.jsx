@@ -7,15 +7,25 @@ import { useState } from 'react';
 export default function ThirdYearNotes() {
   const year = '3rd year';
   const [contents, setContents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [grouped, setGrouped] = useState({});
 
   useEffect(() => {
     const fetchContents = async () => {
-      const { data } = await supabase
-        .from('notes_content')
-        .select('*')
-        .eq('year', year);
-      setContents(data || []);
+      setLoading(true);
+            setError('');
+            const { data, error: fetchError } = await supabase
+                .from('notes_content')
+                .select('*')
+                .eq('year', year);
+            if (fetchError) {
+                setError('Notes load nahi ho paye. Internet check karke page refresh karo.');
+                setContents([]);
+            } else {
+                setContents(data || []);
+            }
+            setLoading(false);
     };
     fetchContents();
   }, [year]);
@@ -47,6 +57,8 @@ export default function ThirdYearNotes() {
         heading: 'Third Year – Practice Sets',
         subheading: 'Click a topic to view the list of problems.',
         sections,
+        loading,
+        error,
       })}
     </>
   );

@@ -273,7 +273,7 @@
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 12px;
-  font-size: 0.92rem;
+  font-size: 16px;
   color: #0f172a;
   outline: none;
   transition: all 0.25s ease;
@@ -563,10 +563,11 @@
 
 .coupon-input {
   flex: 1;
+  min-width: 0;
   padding: 0.75rem 0.9rem;
   border: 1px solid #cbd5e1;
   border-radius: 10px;
-  font-size: 0.88rem;
+  font-size: 16px;
   font-weight: 700;
   color: #0f172a;
   outline: none;
@@ -580,6 +581,8 @@
 }
 
 .coupon-button {
+  min-height: 44px;
+  flex-shrink: 0;
   padding: 0.75rem 1.2rem;
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   color: #ffffff;
@@ -861,16 +864,50 @@
   }
 
   .order-item-card {
-    flex-direction: column;
+    flex-direction: row;
     gap: 0.85rem;
+    padding: 0.9rem;
   }
 
   .order-item-image {
-    width: 100%;
-    height: 120px;
+    width: 64px;
+    height: 64px;
   }
+
+  .order-item-details { min-width: 0; }
 
   .checkout-trust-grid {
     grid-template-columns: 1fr;
   }
+}
+/* Continue-shopping text link (duplicate Add More Books removed) */
+.checkout-continue-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; width: 100%; margin-top: 0.35rem;
+  color: #ea580c; font-weight: 700; font-size: 0.95rem; text-decoration: none;
+}
+.checkout-continue-link:hover { text-decoration: underline; }
+
+/* Mobile sticky place-order bar */
+.checkout-sticky-bar { display: none; }
+@media (max-width: 1024px) {
+  .order-details-container { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .checkout-sticky-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200;
+    display: flex; align-items: center; gap: 14px;
+    padding: 11px 16px calc(11px + env(safe-area-inset-bottom));
+    background: #ffffff; border-top: 1px solid #fed7aa;
+    box-shadow: 0 -10px 30px -14px rgba(154, 52, 18, 0.45);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .checkout-sticky-total { display: flex; flex-direction: column; line-height: 1.15; }
+  .checkout-sticky-total small { color: #64748b; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .checkout-sticky-total b { color: #c2410c; font-size: 1.22rem; }
+  .checkout-sticky-btn {
+    flex: 1; min-width: 0; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: #ffffff; border: none;
+    border-radius: 999px; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer;
+    box-shadow: 0 12px 24px -12px rgba(234, 88, 12, 0.85);
+  }
+  .checkout-sticky-btn:disabled { background: #cbd5e1; color: #64748b; cursor: wait; box-shadow: none; }
 }

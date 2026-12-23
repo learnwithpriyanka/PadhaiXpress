@@ -59,6 +59,10 @@ const MapComponent = () => {
           zoom={13}
           style={{ height: "100%", width: "100%", zIndex: 1 }}
           scrollWheelZoom={false}
+          dragging={false}
+          zoomControl={true}
+          touchZoom={false}
+          doubleClickZoom={false}
           ref={mapRef}
         >
           <TileLayer
@@ -88,7 +92,7 @@ const MapComponent = () => {
             position: 'absolute', right: '12px', bottom: '12px', zIndex: 1000,
             display: 'inline-flex', alignItems: 'center', gap: '6px',
             background: '#ea580c', color: '#fff', border: 'none', borderRadius: '9999px',
-            padding: '9px 16px', fontSize: '0.85rem', fontWeight: 700,
+            padding: '9px 16px', minHeight: '44px', fontSize: '0.85rem', fontWeight: 700,
             cursor: locating ? 'wait' : 'pointer',
             boxShadow: '0 6px 18px rgba(234,88,12,0.4)'
           }}

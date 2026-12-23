@@ -68,7 +68,7 @@
 }
 
 .pdf-header-icon {
-  color: #6366f1;
+  color: #ea580c;
   flex-shrink: 0;
 }
 
@@ -289,7 +289,7 @@
 }
 
 .pdf-page-input:focus {
-  border-color: #6366f1;
+  border-color: #ea580c;
   background: rgba(99, 102, 241, 0.1);
 }
 
@@ -315,7 +315,7 @@
 }
 
 .pdf-spinner {
-  color: #6366f1;
+  color: #ea580c;
   animation: pdfSpin 1s linear infinite;
 }
 
@@ -352,7 +352,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #6366f1;
+  background: #ea580c;
   color: #ffffff;
   padding: 10px 20px;
   border-radius: 10px;
@@ -364,7 +364,7 @@
 }
 
 .pdf-retry-btn:hover {
-  background: #4f46e5;
+  background: #c2410c;
   transform: translateY(-1px);
 }
 

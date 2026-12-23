@@ -32,6 +32,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
   const [loading, setLoading] = useState(true); const [error, setError] = useState('');
   const [search, setSearch] = useState(''); const [filter, setFilter] = useState('all'); const [kindFilter, setKindFilter] = useState(defaultKind);
   const [openId, setOpenId] = useState(null); const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -42,10 +43,10 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
   }, [mode]);
   useEffect(() => { load(); }, [load]);
 
-  const act = async (fn) => { setBusy(true); try { await fn(); await load(); } catch (e) { alert(e.message); } finally { setBusy(false); } };
+  const act = async (fn) => { setBusy(true); setActionError(''); try { await fn(); await load(); } catch (e) { setActionError(e.message); } finally { setBusy(false); } };
   const download = async (order, idx) => {
     try { const { url } = await getPrintFileUrl(order.id, idx); window.open(url, '_blank'); }
-    catch (e) { alert(e.message); }
+    catch (e) { setActionError(e.message); }
   };
   const visible = orders.filter(o =>
     (kindFilter === 'all' || (o.order_kind || 'custom_print') === kindFilter) &&
@@ -56,7 +57,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
     <section className="cpop">
       <h2 className="cpop-title">{defaultKind === 'capstone_diary' ? '📓 Capstone Diary Orders' : '📚 Custom Workbook — Print Orders'}</h2>
       <div className="cpop-toolbar">
-        <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…" />
+        <input type="search" aria-label="Search print orders by name, phone or order ID" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…" />
         <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Status filter">
           <option value="all">All statuses</option>
           {NEXT.admin.map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
@@ -80,8 +81,9 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
           </div>
         </div>
       )}
-      {loading && <p>Loading orders…</p>}
-      {error && <p className="cpop-error">{error}</p>}
+      {loading && <p role="status" aria-live="polite">Loading orders…</p>}
+      {actionError && <p className="cpop-error" role="alert">{actionError}</p>}
+      {error && <p className="cpop-error" role="alert">{error}</p>}
       {!loading && !error && visible.length === 0 && <p className="cpop-empty">{kindFilter === 'capstone_diary' ? 'Abhi koi Capstone Diary order nahi aaya.' : 'No custom print orders yet.'}</p>}
       {visible.map(o => (
         <article key={o.id} className="cpop-card">

@@ -49,6 +49,13 @@ function Hero() {
         fetchProfile();
     }, []);
 
+    useEffect(() => {
+        if (!showDeleteModal) return;
+        const onKey = (e) => { if (e.key === 'Escape') setShowDeleteModal(false); };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [showDeleteModal]);
+
     const fetchProfile = async () => {
         setLoading(true);
         setError('');
@@ -156,7 +163,10 @@ function Hero() {
             } else {
                 setSuccess(editing ? 'Address updated successfully!' : 'Address added successfully!');
                 setEditing(false);
-                fetchProfile();
+                // Update locally: refetching here cleared the success
+                // message instantly (fetchProfile resets it) and flashed
+                // the loading skeleton.
+                setProfile(prev => ({ ...prev, address: addressString }));
             }
         } catch (err) {
             setError('Failed to update address');
@@ -186,7 +196,7 @@ function Hero() {
                 setSuccess('Address deleted successfully!');
                 setAddressFields({ street: '', city: '', state: '', pincode: '' });
                 setEditing(false);
-                fetchProfile();
+                setProfile(prev => ({ ...prev, address: null }));
             }
         } catch (err) {
             setError('Failed to delete address');
@@ -526,6 +536,7 @@ function Hero() {
                                         id="street"
                                         type="text"
                                         name="street"
+                                        autoComplete="street-address"
                                         placeholder="Enter street, apartment, or hostel details"
                                         value={addressFields.street}
                                         onChange={handleAddressChange}
@@ -543,6 +554,7 @@ function Hero() {
                                         id="city"
                                         type="text"
                                         name="city"
+                                        autoComplete="address-level2"
                                         placeholder="Enter city"
                                         value={addressFields.city}
                                         onChange={handleAddressChange}
@@ -560,6 +572,7 @@ function Hero() {
                                         id="state"
                                         type="text"
                                         name="state"
+                                        autoComplete="address-level1"
                                         placeholder="Enter state"
                                         value={addressFields.state}
                                         onChange={handleAddressChange}
@@ -577,6 +590,8 @@ function Hero() {
                                         id="pincode"
                                         type="text"
                                         name="pincode"
+                                        autoComplete="postal-code"
+                                        inputMode="numeric"
                                         placeholder="Enter 6-digit PIN code"
                                         value={addressFields.pincode}
                                         onChange={handleAddressChange}
@@ -719,6 +734,7 @@ function Hero() {
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.95, y: 10 }}
                             role="dialog"
+                            aria-modal="true"
                             aria-labelledby="px-profile-delete-title"
                         >
                             <div className="px-profile-dialog-header">

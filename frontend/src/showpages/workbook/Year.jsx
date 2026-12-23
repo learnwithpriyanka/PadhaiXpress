@@ -36,6 +36,14 @@ const Year = ({
   cart: cartProp = []
 }) => {
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [loadError, setLoadError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  // Debounce search so every keystroke doesn't hit Supabase.
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
   const labSettings = useLabPricing();
   const [products, setProducts] = useState([]);
   const [showAll, setShowAll] = useState(false);
@@ -55,9 +63,12 @@ const Year = ({
   // Compute total cart items count and total price
   const totalCartCount = cart.reduce((acc, item) => acc + (item.quantity || 1), 0);
   const totalCartPrice = cart.reduce((acc, item) => {
-    const pages = item.pages || 0;
-    const originalPrice = item.price ? Number(item.price) : getOriginalPrice(item.product || item);
-    return acc + (originalPrice * (item.quantity || 1));
+    // Display only: price each cart line with its own page_type (single
+    // side costs more) using the same labPricing helper as list/cart.
+    const unitPrice = item.product
+      ? labBookPrice(item.product, item.page_type || 'double', labSettings)
+      : (item.price ? Number(item.price) : getOriginalPrice(item));
+    return acc + (unitPrice * (item.quantity || 1));
   }, 0).toFixed(2);
 
   useEffect(() => {
@@ -83,16 +94,17 @@ const Year = ({
         query = query.eq('sem', sem);
       }
 
-      if (search.trim()) {
-        query = query.ilike('name', `%${search}%`);
+      if (debouncedSearch.trim()) {
+        query = query.ilike('name', `%${debouncedSearch}%`);
       }
 
       const { data, error } = await query;
-      if (!error) setProducts(data || []);
+      if (!error) { setProducts(data || []); setLoadError(false); }
+      else setLoadError(true);
       setLoading(false);
     };
     fetchProducts();
-  }, [year, sem, search]);
+  }, [year, sem, debouncedSearch, retryKey]);
 
   const displayedData = showAll ? products : products.slice(0, 20);
 
@@ -213,7 +225,7 @@ const Year = ({
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 {search && (
-                  <button className="search-clear-btn" onClick={handleResetSearch} title="Clear search">
+                  <button className="search-clear-btn" onClick={handleResetSearch} title="Clear search" aria-label="Clear search">
                     <X size={16} />
                   </button>
                 )}
@@ -263,16 +275,18 @@ const Year = ({
 
                     {/* Image & Quick Action Container */}
                     <div className="card-image-box">
-                      <img 
-                        src={getCoverImageUrl(wb)} 
-                        alt={wb.name} 
-                        className="card-img" 
+                      <img
+                        src={getCoverImageUrl(wb)}
+                        alt={wb.name}
+                        className="card-img"
+                        loading="lazy"
                         onError={(e) => { e.target.src = Klimage; }}
                       />
-                      <button 
+                      <button
                         className="card-quick-view-btn"
                         onClick={() => handleViewAllPages(wb)}
                         title="Quick View Document"
+                        aria-label={`Preview ${wb.name || 'workbook'}`}
                       >
                         <Eye size={15} />
                         <span>Preview</span>
@@ -288,7 +302,10 @@ const Year = ({
                     <div className="card-badge-row">
                       <span className="card-price-badge">
                         <Tag size={13} />
-                        <span className="card-price-text">₹{originalPrice}</span>
+                        <span className="card-price-text">
+                          <span>₹{originalPrice}</span>
+                          <small className="card-price-side">Double Side</small>
+                        </span>
                       </span>
                       <span className="card-pages-badge">
                         <FileText size={13} />
@@ -363,6 +380,19 @@ const Year = ({
                   </div>
                 );
               })
+            ) : loadError ? (
+              /* Load error — distinct from "no results" */
+              <div className="wb-empty-state-card glass-panel" role="alert">
+                <div className="wb-empty-icon-box">
+                  <AlertTriangle size={36} />
+                </div>
+                <h3>Workbooks load nahi hue</h3>
+                <p>Connection check karke dobara try karo.</p>
+                <button className="wb-reset-search-btn" onClick={() => setRetryKey(k => k + 1)}>
+                  <RotateCcw size={16} />
+                  <span>Retry</span>
+                </button>
+              </div>
             ) : (
               /* Empty Search State */
               <div className="wb-empty-state-card glass-panel">

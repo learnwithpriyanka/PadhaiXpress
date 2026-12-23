@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { PRINT_STATUS_LABELS, orderKindLabel } from '../components/CustomPrintOrdersPanel';
+import './CustomWorkbookOrderDetails.css';
 
 const inr = (n) => `₹${(Number(n)||0).toFixed(2)}`;
 export default function CustomWorkbookOrderDetails() {
@@ -11,29 +12,38 @@ export default function CustomWorkbookOrderDetails() {
     supabase.from('custom_workbook_orders').select('*').eq('id', orderid).maybeSingle()
       .then(({ data, error }) => error || !data ? setError('Order nahi mila.') : setOrder(data));
   }, [orderid]);
-  if (error) return <main style={{padding:24}}><p>{error}</p><Link to="/orders">← Mere Orders</Link></main>;
-  if (!order) return <main style={{padding:24}}>Loading…</main>;
+  if (error) return <main className="cwod-state" role="alert"><p>{error}</p><Link className="cwod-back" to="/orders">← Mere Orders</Link></main>;
+  if (!order) return <main className="cwod-state" role="status">Loading…</main>;
   return (
-    <main style={{ maxWidth: 760, margin: '0 auto', padding: '24px 14px 60px' }}>
-      <Link to="/orders" style={{ color: '#ea580c', fontWeight: 700 }}>← Mere Orders</Link>
-      <h1 style={{ color: '#9a3412' }}>📚 {orderKindLabel(order)} Order {order.order_code || `#${order.id}`}</h1>
-      <p><b>Status:</b> {PRINT_STATUS_LABELS[order.status] || order.status} ·
-         <b> Payment:</b> {String(order.payment_method||'').toUpperCase()} ({order.payment_status || '—'}) ·
-         <b> Total:</b> {inr(order.total_amount)}</p>
-      {(Array.isArray(order.items) ? order.items : []).map((it, i) => (
-        <div key={i} style={{ background:'#fff', border:'1px solid #ffedd5', borderRadius:12, padding:14, marginBottom:10 }}>
-          <b>{it.fileName}</b><br/>
-          {it.pages} pages × {it.copies} copies · {it.colourMode==='colour'?'Colour':'Black & White'} ·
-          {it.sideType}-sided · {it.bindingType} binding<br/>
-          Printing {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b>
+    <main className="cwod-wrap">
+      <Link className="cwod-back" to="/orders">← Mere Orders</Link>
+      <section className="cwod-card">
+        <h1>📚 {orderKindLabel(order)} Order {order.order_code || `#${order.id}`}</h1>
+        <div className="cwod-meta">
+          <span className="cwod-status-pill">{PRINT_STATUS_LABELS[order.status] || order.status}</span>
+          <span><b>Payment:</b> {String(order.payment_method||'').toUpperCase()} ({order.payment_status || '—'})</span>
+          <span className="cwod-total">{inr(order.total_amount)}</span>
         </div>
-      ))}
-      {order.price_breakdown && <p style={{color:'#475569'}}>
-        Subtotal {inr(order.price_breakdown.subtotal)} · Processing {inr(order.price_breakdown.processingCharge)} ·
-        Delivery {inr(order.price_breakdown.deliveryCharge)} · Tax {inr(order.price_breakdown.tax)}</p>}
-      <p style={{color:'#475569'}}>{order.delivery_name}, {order.phone}<br/>
-        {order.address}{order.city?`, ${order.city}`:''}{order.state?`, ${order.state}`:''} {order.pincode}
-        {order.landmark?` (${order.landmark})`:''}</p>
+        {(Array.isArray(order.items) ? order.items : []).map((it, i) => (
+          <div key={i} className="cwod-item">
+            <span className="cwod-file">{it.fileName}</span><br/>
+            {it.pages} pages × {it.copies} copies · {it.colourMode==='colour'?'Colour':'Black & White'} ·
+            {it.sideType}-sided · {it.bindingType} binding<br/>
+            Printing {inr(it.printingCharge)} + Binding {inr(it.bindingCharge)} = <b>{inr(it.lineTotal)}</b>
+          </div>
+        ))}
+        {order.price_breakdown && (
+          <div className="cwod-breakdown">
+            <div><span>Subtotal</span><span>{inr(order.price_breakdown.subtotal)}</span></div>
+            <div><span>Processing</span><span>{inr(order.price_breakdown.processingCharge)}</span></div>
+            <div><span>Delivery</span><span>{inr(order.price_breakdown.deliveryCharge)}</span></div>
+            <div><span>Tax</span><span>{inr(order.price_breakdown.tax)}</span></div>
+          </div>
+        )}
+        <p className="cwod-address">{order.delivery_name}, {order.phone}<br/>
+          {order.address}{order.city?`, ${order.city}`:''}{order.state?`, ${order.state}`:''} {order.pincode}
+          {order.landmark?` (${order.landmark})`:''}</p>
+      </section>
     </main>
   );
 }

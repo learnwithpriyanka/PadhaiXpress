@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './NotesAccordion.css';
 
-export function renderYearNotes({ heading, subheading, sections }) {
+export function renderYearNotes({ heading, subheading, sections, loading = false, error = '' }) {
   return (
     <div className="year-notes-wrapper">
       {heading && (
@@ -10,7 +10,15 @@ export function renderYearNotes({ heading, subheading, sections }) {
           {subheading && <p>{subheading}</p>}
         </div>
       )}
-      <Accordion sections={sections} />
+      {loading ? (
+        <p className="notes-state" role="status">Notes load ho rahe hain…</p>
+      ) : error ? (
+        <p className="notes-state notes-state-error" role="alert">{error}</p>
+      ) : !sections || sections.length === 0 ? (
+        <p className="notes-state" role="status">Is year ke notes abhi add nahi hue hain. Jald hi milenge — tab tak dusre year ke notes dekho ya Contact par poochho.</p>
+      ) : (
+        <Accordion sections={sections} />
+      )}
     </div>
   );
 }
@@ -26,7 +34,7 @@ function Accordion({ sections }) {
     <div className="accordion">
       {sections.map((sec, idx) => (
         <div className={`accordion-item ${openIndex === idx ? 'open' : ''}`} key={sec.id || idx}>
-          <button className="accordion-summary" onClick={() => toggle(idx)}>
+          <button type="button" className="accordion-summary" aria-expanded={openIndex === idx} onClick={() => toggle(idx)}>
             <div className="summary-left">
               <div className="badge">{idx + 1}</div>
               <div>

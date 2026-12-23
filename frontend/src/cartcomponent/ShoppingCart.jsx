@@ -22,10 +22,11 @@ import {
   RefreshCw,
   HelpCircle
 } from 'lucide-react';
+import Klimage from '../assets/klimage.png';
 import './Shoppingcart.css';
 
 const ShoppingCart = () => {
-  const { cart, updateCartItem, removeFromCart } = useCart();
+  const { cart, cartLoading, updateCartItem, removeFromCart } = useCart();
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
   const labSettings = useLabPricing();
@@ -108,6 +109,12 @@ const ShoppingCart = () => {
   );
 
   const deliveryCharge = labDeliveryCharge(total, labSettings);
+  // Same processing + tax checkout adds (OrderdetailPage: flat processing
+  // charge, tax % on the items subtotal) so the cart total matches the
+  // checkout total before any coupon. Display only — formulas unchanged.
+  const processingCharge = Number(labSettings.processing_charge);
+  const tax = total * (Number(labSettings.tax_rate_percent) / 100);
+  const grandTotal = total + deliveryCharge + processingCharge + tax;
   const progressPercent = Math.min((total / Number(labSettings.free_delivery_threshold)) * 100, 100);
 
   const handleBuyNow = () => {
@@ -128,7 +135,7 @@ const ShoppingCart = () => {
   };
 
   // Show loading state while checking authentication
-  if (isCheckingAuth) {
+  if (isCheckingAuth || (cartLoading && cart.length === 0)) {
     return (
       <div className="cart">
         <div className="cart-container">
@@ -139,7 +146,7 @@ const ShoppingCart = () => {
               </div>
               <div>
                 <h2>Shopping Cart</h2>
-                <p className="cart-header-subtitle">Loading...</p>
+                <p className="cart-header-subtitle" role="status">Loading your cart…</p>
               </div>
             </div>
           </div>
@@ -208,7 +215,8 @@ const ShoppingCart = () => {
                   <div key={item.id} className="cart-item glass-panel">
                     <div className="cart-item-content">
                       <div className="cart-item-img-box">
-                        <img src={item.product?.images || item.product?.image} alt={item.product?.name} />
+                        <img src={item.product?.images || item.product?.image || Klimage} alt={item.product?.name || 'Workbook'} loading="lazy"
+                          onError={(e) => { if (!e.currentTarget.dataset.fbk) { e.currentTarget.dataset.fbk = '1'; e.currentTarget.src = Klimage; } }} />
                       </div>
                       
                       <div className="cart-item-details">
@@ -224,7 +232,7 @@ const ShoppingCart = () => {
                           <div className="page-type-chips" role="radiogroup" aria-labelledby={`print-type-${item.id}`}>
                             {[
                               { value: 'double', label: 'Double Side' },
-                              { value: 'single', label: 'Single Side (+30%)' },
+                              { value: 'single', label: 'Single Side' },
                             ].map((opt) => (
                               <label
                                 key={opt.value}
@@ -247,6 +255,9 @@ const ShoppingCart = () => {
                           <div className="item-price">
                             <div className="item-price-amount">₹{calculateItemBasePrice(item).toFixed(2)}</div>
                             <div className="item-price-label">Per workbook</div>
+                            {item.quantity > 1 && (
+                              <div className="item-line-total">₹{(calculateItemBasePrice(item) * item.quantity).toFixed(2)} for {item.quantity}</div>
+                            )}
                           </div>
 
                           <div className="cart-controls">
@@ -255,6 +266,7 @@ const ShoppingCart = () => {
                                 className="quantity-btn"
                                 onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
                                 disabled={item.quantity <= 1}
+                                aria-label={`Decrease quantity of ${item.product?.name || 'workbook'}`}
                                 title="Decrease quantity"
                               >
                                 <Minus size={14} />
@@ -263,6 +275,7 @@ const ShoppingCart = () => {
                               <button
                                 className="quantity-btn"
                                 onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
+                                aria-label={`Increase quantity of ${item.product?.name || 'workbook'}`}
                                 title="Increase quantity"
                               >
                                 <Plus size={14} />
@@ -272,6 +285,7 @@ const ShoppingCart = () => {
                             <button
                               className="delete-circle-btn"
                               onClick={() => handleRemove(item.id)}
+                              aria-label={`Remove ${item.product?.name || 'workbook'} from cart`}
                               title="Remove Item"
                             >
                               <Trash2 size={16} />
@@ -332,11 +346,21 @@ const ShoppingCart = () => {
                     </span>
                   </div>
 
+                  <div className="summary-row">
+                    <span>Processing Fee</span>
+                    <span className="row-val">₹{processingCharge.toFixed(2)}</span>
+                  </div>
+
+                  <div className="summary-row">
+                    <span>Taxes ({Number(labSettings.tax_rate_percent)}% GST)</span>
+                    <span className="row-val">₹{tax.toFixed(2)}</span>
+                  </div>
+
                   <div className="summary-divider"></div>
 
                   <div className="summary-row total-row">
                     <span>Total Amount</span>
-                    <span className="total-amount-val">₹{(total + deliveryCharge).toFixed(2)}</span>
+                    <span className="total-amount-val">₹{grandTotal.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -388,6 +412,24 @@ const ShoppingCart = () => {
           </div>
         )}
       </div>
+
+      {/* Mobile sticky checkout bar (summary card is far below on phones) */}
+      {cart.length > 0 && (
+        <div className="cart-sticky-bar">
+          <div className="cart-sticky-total">
+            <small>Total</small>
+            <b>₹{grandTotal.toFixed(2)}</b>
+          </div>
+          <button
+            className="cart-sticky-btn"
+            onClick={handleBuyNow}
+            disabled={!orderStatus.enabled && !cart.length}
+          >
+            <Lock size={16} />
+            <span>{orderStatus.enabled ? 'Checkout' : 'Orders Paused'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 };

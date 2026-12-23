@@ -444,22 +444,30 @@ const DeliveryDashboard = () => {
     setSelectedOrder(null);
   };
 
+  useEffect(() => {
+    if (!isModalOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') closeModal(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isModalOpen]);
+
   const styles = {
     container: {
       maxWidth: '1400px',
       margin: '0 auto',
       padding: '20px',
-      fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
-      backgroundColor: '#f8fafc',
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      backgroundColor: '#fff7ed',
       minHeight: '100vh'
     },
     header: {
       textAlign: 'center',
       marginBottom: '30px',
       color: '#1e293b',
-      fontSize: '2.5rem',
+      fontSize: 'clamp(1.6rem, 6vw, 2.5rem)',
+      margin: 0,
       fontWeight: '700',
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: 'linear-gradient(135deg, #f97316 0%, #c2410c 100%)',
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
       backgroundClip: 'text'
@@ -480,41 +488,44 @@ const DeliveryDashboard = () => {
       flexWrap: 'wrap'
     },
     filterButton: {
-      padding: '8px 16px',
+      minHeight: '44px',
+      padding: '10px 16px',
       border: '2px solid #e2e8f0',
-      borderRadius: '8px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       backgroundColor: '#ffffff',
       color: '#64748b',
       cursor: 'pointer',
       fontWeight: '500',
       fontSize: '0.9rem',
-      transition: 'all 0.2s ease',
-      outline: 'none'
+      transition: 'all 0.2s ease'
     },
     filterButtonActive: {
-      padding: '8px 16px',
-      border: '2px solid #3b82f6',
-      borderRadius: '8px',
-      backgroundColor: '#3b82f6',
+      minHeight: '44px',
+      padding: '10px 16px',
+      border: '2px solid #ea580c',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
+      backgroundColor: '#ea580c',
       color: '#ffffff',
       cursor: 'pointer',
       fontWeight: '600',
       fontSize: '0.9rem',
       transition: 'all 0.2s ease',
-      outline: 'none',
-      boxShadow: '0 2px 4px rgba(59, 130, 246, 0.3)'
+      boxShadow: '0 2px 4px rgba(234, 88, 12, 0.3)'
     },
     resetFiltersButton: {
-      padding: '8px 16px',
+      minHeight: '44px',
+      padding: '10px 16px',
       border: '2px solid #ef4444',
-      borderRadius: '8px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       backgroundColor: '#ffffff',
       color: '#ef4444',
       cursor: 'pointer',
       fontWeight: '500',
       fontSize: '0.9rem',
-      transition: 'all 0.2s ease',
-      outline: 'none'
+      transition: 'all 0.2s ease'
     },
     searchInputContainer: {
       position: 'relative',
@@ -523,11 +534,12 @@ const DeliveryDashboard = () => {
     },
     searchInput: {
       width: '100%',
-      padding: '12px 50px 12px 16px',
-      fontSize: '1rem',
+      minHeight: '48px',
+      boxSizing: 'border-box',
+      padding: '12px 96px 12px 16px',
+      fontSize: '16px',
       border: '2px solid #e2e8f0',
-      borderRadius: '8px',
-      outline: 'none',
+      borderRadius: '12px',
       transition: 'border-color 0.2s ease',
       fontFamily: 'inherit'
     },
@@ -542,7 +554,12 @@ const DeliveryDashboard = () => {
     },
     clearButton: {
       position: 'absolute',
-      right: '40px',
+      right: '36px',
+      width: '44px',
+      height: '44px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
       top: '50%',
       transform: 'translateY(-50%)',
       background: 'none',
@@ -572,7 +589,7 @@ const DeliveryDashboard = () => {
       width: '40px',
       height: '40px',
       border: '4px solid #e2e8f0',
-      borderTop: '4px solid #667eea',
+      borderTop: '4px solid #f97316',
       borderRadius: '50%',
       animation: 'spin 1s linear infinite',
       marginRight: '15px'
@@ -580,7 +597,7 @@ const DeliveryDashboard = () => {
     errorContainer: {
       backgroundColor: '#fee2e2',
       border: '1px solid #fecaca',
-      borderRadius: '8px',
+      borderRadius: '12px',
       padding: '16px',
       color: '#dc2626',
       textAlign: 'center',
@@ -599,7 +616,7 @@ const DeliveryDashboard = () => {
     ordersGrid: {
       display: 'grid',
       gap: '16px',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))'
     },
     smallCard: {
       backgroundColor: '#ffffff',
@@ -670,7 +687,7 @@ const DeliveryDashboard = () => {
     },
     modalContent: {
       backgroundColor: '#ffffff',
-      borderRadius: '12px',
+      borderRadius: '16px',
       padding: '24px',
       maxWidth: '600px',
       width: '100%',
@@ -697,8 +714,13 @@ const DeliveryDashboard = () => {
       fontSize: '1.5rem',
       cursor: 'pointer',
       color: '#64748b',
+      width: '44px',
+      height: '44px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
       padding: '4px',
-      borderRadius: '4px',
+      borderRadius: '12px',
       transition: 'color 0.2s'
     },
     infoSection: {
@@ -719,18 +741,18 @@ const DeliveryDashboard = () => {
     customerInfo: {
       backgroundColor: '#f8fafc',
       padding: '12px',
-      borderRadius: '8px',
+      borderRadius: '12px',
       border: '1px solid #e2e8f0'
     },
     addressInfo: {
-      backgroundColor: '#f0f9ff',
+      backgroundColor: '#fff7ed',
       padding: '12px',
-      borderRadius: '8px',
-      border: '1px solid #bae6fd'
+      borderRadius: '12px',
+      border: '1px solid #fed7aa'
     },
     itemsList: {
       backgroundColor: '#fefefe',
-      borderRadius: '8px',
+      borderRadius: '12px',
       padding: '12px',
       border: '1px solid #e2e8f0'
     },
@@ -793,6 +815,7 @@ const DeliveryDashboard = () => {
     },
     modalButtonsContainer: {
       display: 'flex',
+      flexWrap: 'wrap',
       gap: '12px',
       marginTop: '20px'
     },
@@ -800,27 +823,31 @@ const DeliveryDashboard = () => {
       backgroundColor: '#10b981',
       color: 'white',
       border: 'none',
+      minHeight: '48px',
       padding: '12px 24px',
-      borderRadius: '8px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       fontSize: '1rem',
       fontWeight: '600',
       cursor: 'pointer',
       transition: 'all 0.2s ease',
-      flex: 1,
+      flex: '1 1 200px',
       textTransform: 'uppercase',
       letterSpacing: '0.5px'
     },
     markOutBtn: {
-      backgroundColor: '#ef4444',
+      backgroundColor: '#ea580c',
       color: 'white',
       border: 'none',
+      minHeight: '48px',
       padding: '12px 24px',
-      borderRadius: '8px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       fontSize: '1rem',
       fontWeight: '600',
       cursor: 'pointer',
       transition: 'background 0.2s',
-      flex: 1,
+      flex: '1 1 200px',
       letterSpacing: '0.5px',
       textTransform: 'uppercase'
     },
@@ -828,13 +855,15 @@ const DeliveryDashboard = () => {
       backgroundColor: '#22c55e',
       color: 'white',
       border: 'none',
+      minHeight: '48px',
       padding: '12px 24px',
-      borderRadius: '8px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       fontSize: '1rem',
       fontWeight: '600',
       cursor: 'pointer',
       transition: 'background 0.2s',
-      flex: 1,
+      flex: '1 1 200px',
       letterSpacing: '0.5px',
       textTransform: 'uppercase'
     }
@@ -843,7 +872,7 @@ const DeliveryDashboard = () => {
   if (loading) {
     return (
       <div style={styles.container}>
-        <div style={styles.loadingContainer}>
+        <div style={styles.loadingContainer} role="status" aria-live="polite">
           <div style={styles.spinner}></div>
           Loading orders...
         </div>
@@ -868,18 +897,21 @@ const DeliveryDashboard = () => {
   }
 
   return (
-    <div style={styles.container}>
-      <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px'}}>
+    <div style={styles.container} className="delivery-dashboard">
+      <style>{`.delivery-dashboard button:focus-visible,.delivery-dashboard input:focus-visible,.delivery-dashboard [role="button"]:focus-visible{outline:3px solid rgba(234,88,12,.55);outline-offset:2px}`}</style>
+      <div style={{display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px'}}>
         <h2 style={styles.header}>🚚 Delivery Dashboard</h2>
         <button 
           onClick={handleRefresh}
           disabled={loading}
           style={{
-            backgroundColor: '#3b82f6',
+            backgroundColor: '#ea580c',
             color: 'white',
             border: 'none',
+            minHeight: '44px',
             padding: '10px 20px',
-            borderRadius: '8px',
+            borderRadius: '12px',
+            fontFamily: 'inherit',
             fontSize: '1rem',
             fontWeight: '600',
             cursor: loading ? 'not-allowed' : 'pointer',
@@ -958,16 +990,17 @@ const DeliveryDashboard = () => {
         <div style={styles.searchInputContainer}>
           <input
             type="text"
+            aria-label="Search orders by customer name, email, phone number, or address"
             placeholder="Search by customer name, email, phone number, or address..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             style={{
               ...styles.searchInput,
-              borderColor: searchTerm ? '#3b82f6' : '#e2e8f0'
+              borderColor: searchTerm ? '#ea580c' : '#e2e8f0'
             }}
             onFocus={(e) => {
-              e.target.style.borderColor = '#3b82f6';
-              e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)';
+              e.target.style.borderColor = '#ea580c';
+              e.target.style.boxShadow = '0 0 0 3px rgba(234, 88, 12, 0.25)';
             }}
             onBlur={(e) => {
               if (!searchTerm) {
@@ -989,6 +1022,7 @@ const DeliveryDashboard = () => {
                 e.target.style.backgroundColor = 'transparent';
               }}
               title="Clear search"
+              aria-label="Clear search"
             >
               ✕
             </button>
@@ -1024,9 +1058,11 @@ const DeliveryDashboard = () => {
               style={{
                 background: 'none',
                 border: '1px solid #e2e8f0',
-                borderRadius: '4px',
-                padding: '4px 8px',
-                fontSize: '0.8rem',
+                borderRadius: '12px',
+                minHeight: '44px',
+                padding: '10px 14px',
+                fontFamily: 'inherit',
+                fontSize: '0.85rem',
                 color: '#64748b',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease'
@@ -1050,12 +1086,15 @@ const DeliveryDashboard = () => {
         <button 
           onClick={() => document.getElementById('custom-workbook-orders')?.scrollIntoView({behavior:'smooth'})}
           style={{
-            display: 'inline-block',
+            display: 'inline-flex',
+            alignItems: 'center',
+            minHeight: '44px',
             padding: '10px 16px',
-            backgroundColor: '#4CAF50',
+            backgroundColor: '#ea580c',
             color: 'white',
             border: 'none',
-            borderRadius: '8px',
+            borderRadius: '12px',
+            fontFamily: 'inherit',
             fontWeight: '600',
             boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
             transition: 'all 0.3s ease',
@@ -1066,6 +1105,7 @@ const DeliveryDashboard = () => {
         </button>
       </div>
 
+      {/* Two panels by design: Custom and Capstone stay separate sections (user instruction) — do not merge. */}
       <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="delivery" /></div>
       <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="delivery" defaultKind="capstone_diary" /></div>
       {filteredOrders.length === 0 ? (
@@ -1101,7 +1141,7 @@ const DeliveryDashboard = () => {
                 key={order.id} 
                 style={{
                   ...styles.smallCard,
-                  borderLeft: `4px solid ${isKLU ? '#3b82f6' : '#10b981'}`
+                  borderLeft: `4px solid ${isKLU ? '#ea580c' : '#64748b'}`
                 }}
                 onMouseEnter={(e) => {
                   Object.assign(e.currentTarget.style, styles.smallCardHover);
@@ -1111,16 +1151,20 @@ const DeliveryDashboard = () => {
                   e.currentTarget.style.boxShadow = styles.smallCard.boxShadow;
                 }}
                 onClick={() => openModal(order)}
+                role="button"
+                tabIndex={0}
+                aria-label={`Order ${order.id}, ${order.users?.name || 'customer'} — details dekho`}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(order); } }}
               >
                 <div style={styles.smallCardHeader}>
                   <span style={styles.smallOrderId}>Order #{order.id}</span>
                   <div style={{display: 'flex', gap: '4px', alignItems: 'center'}}>
                     {isKLU && (
                       <span style={{
-                        backgroundColor: '#dbeafe',
-                        color: '#1d4ed8',
+                        backgroundColor: '#ffedd5',
+                        color: '#c2410c',
                         padding: '2px 6px',
-                        borderRadius: '8px',
+                        borderRadius: '12px',
                         fontSize: '0.6rem',
                         fontWeight: '600'
                       }}>
@@ -1175,10 +1219,10 @@ const DeliveryDashboard = () => {
       {/* Modal */}
       {isModalOpen && selectedOrder && (
         <div style={styles.modalOverlay} onClick={closeModal}>
-          <div style={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+          <div style={styles.modalContent} role="dialog" aria-modal="true" aria-label={`Order ${selectedOrder.id} details`} onClick={(e) => e.stopPropagation()}>
             <div style={styles.modalHeader}>
               <h3 style={styles.modalTitle}>Order #{selectedOrder.id}</h3>
-              <button style={styles.closeButton} onClick={closeModal}>×</button>
+              <button style={styles.closeButton} onClick={closeModal} aria-label="Close order details">×</button>
             </div>
 
             <div style={styles.infoSection}>
@@ -1200,7 +1244,7 @@ const DeliveryDashboard = () => {
 
             <div style={styles.infoSection}>
               <label style={styles.infoLabel}>💳 Payment Method</label>
-              <div style={{...styles.infoValue, background: '#f1f5f9', borderRadius: '8px', padding: '10px', border: '1px solid #e2e8f0'}}>
+              <div style={{...styles.infoValue, background: '#f1f5f9', borderRadius: '12px', padding: '10px', border: '1px solid #e2e8f0'}}>
                 {selectedOrder.payment_method === 'online' ? (
                   <span style={{ color: '#16a34a', fontWeight: 'bold' }}>Paid</span>
                 ) : selectedOrder.payment_method ? (

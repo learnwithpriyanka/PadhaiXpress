@@ -71,3 +71,10 @@
     /* 100% { background: linear-gradient(120deg, #d4fc79, #96e6a1); } */
   }
   
+
+.npp{ padding:clamp(2rem,8vw,5rem) 1rem clamp(1rem,4vw,2.5rem); box-sizing:border-box; }
+.npp h1{ font-size:clamp(1.9rem,6vw,2.8rem); line-height:1.15; overflow-wrap:anywhere; }
+.npp h1::after{ background:#ea580c; }
+.npp h2{ font-size:clamp(1.15rem,4vw,1.6rem); }
+.npp p{ font-size:clamp(1rem,3.5vw,1.1rem); }
+@media (max-width:640px){ .npp br{ display:none; } }

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import CustomPrintOrdersPanel from '../components/CustomPrintOrdersPanel';
+import AdminSidebar from './AdminSidebar';
+import { supabase } from '../supabaseClient';
 import { getPrintSettings, updatePrintSettings } from '../services/api';
 import './CustomWorkbookOrders.css';
 import './pricingSettings.css';
@@ -21,14 +23,30 @@ const PRINTER_FIELDS = [
 ];
 export default function CustomWorkbookOrders({ kind = 'all' }) {
   const [settings, setSettings] = useState(null); const [msg, setMsg] = useState('');
-  useEffect(() => { getPrintSettings().then(r => setSettings(r.settings)).catch(e => setMsg(e.message)); }, []);
+  const [saving, setSaving] = useState(false);
+  // Defense in depth: route bhi printer/delivery ko allow karta hai (main.jsx coordinator ka hai),
+  // lekin pricing editors sirf admin ko dikhne chahiye — customer price/margin staff ko kabhi nahi.
+  const [role, setRole] = useState(null); // null = checking
+  const isAdmin = role === 'admin';
+  useEffect(() => {
+    (async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setRole(''); return; }
+      const { data } = await supabase.from('users').select('role').eq('id', user.id).maybeSingle();
+      setRole(data?.role || '');
+    })();
+  }, []);
+  useEffect(() => { if (isAdmin) getPrintSettings().then(r => setSettings(r.settings)).catch(e => setMsg(e.message)); }, [isAdmin]);
   const save = async () => {
+    setSaving(true);
     try { const r = await updatePrintSettings(settings); setSettings(r.settings); setMsg(r.warning || 'Pricing saved ✓'); }
-    catch (e) { setMsg(e.message); }
+    catch (e) { setMsg(e.message); } finally { setSaving(false); }
   };
   return (
-    <div>
-      <section className="ps-wrap">
+    <div className="admin-main-wrapper">
+      <AdminSidebar />
+      <div className="admin-content-area">
+      {isAdmin && <section className="ps-wrap">
         <div className="ps-card">
           <h2 className="ps-title">🖨️ Print Pricing Settings</h2>
           <p className="ps-subtitle">Ye rates customer page aur server dono use karte hain. Hardcoded kuch nahi hai.</p>
@@ -42,7 +60,7 @@ export default function CustomWorkbookOrders({ kind = 'all' }) {
                 </label>
               ))}
             </div>
-          </> : <p>Loading settings…</p>}
+          </> : <p role="status" aria-live="polite">Loading settings…</p>}
         </div>
         {settings && <div className="ps-card printer">
           <h3 className="ps-section-title green">🧾 Printer Payout Rates</h3>
@@ -56,12 +74,15 @@ export default function CustomWorkbookOrders({ kind = 'all' }) {
               </label>
             ))}
           </div>
-          <button onClick={save} className="ps-save">Save Pricing</button>
+          <button onClick={save} disabled={saving} className="ps-save">{saving ? 'Saving…' : 'Save Pricing'}</button>
           {msg && <p className={`ps-msg ${msg.includes('✓') ? 'ok' : 'err'}`}>{msg}</p>}
         </div>}
-        {!settings && msg && <p className="ps-msg err">{msg}</p>}
-      </section>
-      <CustomPrintOrdersPanel mode="admin" defaultKind={kind} />
+        {!settings && msg && <p className="ps-msg err" role="alert">{msg}</p>}
+      </section>}
+      {role === null
+        ? <p role="status" aria-live="polite" style={{ padding: '20px' }}>Loading…</p>
+        : <CustomPrintOrdersPanel mode={isAdmin ? 'admin' : role === 'delivery' ? 'delivery' : 'printer'} defaultKind={kind} />}
+      </div>
     </div>
   );
 }

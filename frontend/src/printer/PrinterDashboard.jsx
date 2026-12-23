@@ -13,7 +13,9 @@ const PrinterDashboard = () => {
   const [rawPrintedOrders, setRawPrintedOrders] = useState([]);
   const [checkedItems, setCheckedItems] = useState({});
   const [filter, setFilter] = useState('all');
-  const [openPanel, setOpenPanel] = useState(null); // 'custom' | 'capstone' | null — panels hidden until button click
+  const [openPanel, setOpenPanel] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(''); // 'custom' | 'capstone' | null — panels hidden until button click
 
   useEffect(() => {
     fetchOrders();
@@ -39,6 +41,8 @@ const PrinterDashboard = () => {
   }, [rawPrintedOrders]);
 
   const fetchOrders = async () => {
+    setLoading(true);
+    setLoadError('');
     try {
       const { data: placedOrders, error: placedError } = await supabase
         .from('orders')
@@ -100,6 +104,9 @@ const PrinterDashboard = () => {
       setCheckedItems(initialChecked);
     } catch (error) {
       console.error('Error fetching orders:', error);
+      setLoadError(error.message || 'Orders load nahi hue.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -265,23 +272,23 @@ const PrinterDashboard = () => {
       maxWidth: '1200px',
       margin: '0 auto',
       padding: '20px',
-      fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
-      backgroundColor: '#f8fafc',
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      backgroundColor: '#fff7ed',
       minHeight: '100vh'
     },
     header: {
       textAlign: 'center',
       marginBottom: '30px',
       color: '#1e293b',
-      fontSize: '2.5rem',
+      fontSize: 'clamp(1.75rem, 6vw, 2.5rem)',
       fontWeight: '700',
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: 'linear-gradient(135deg, #f97316 0%, #c2410c 100%)',
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
       backgroundClip: 'text'
     },
     sectionHeader: {
-      fontSize: '2rem',
+      fontSize: 'clamp(1.4rem, 5vw, 2rem)',
       fontWeight: '600',
       color: '#334155',
       marginBottom: '20px',
@@ -291,7 +298,7 @@ const PrinterDashboard = () => {
     ordersGrid: {
       display: 'grid',
       gap: '20px',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))'
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(400px, 100%), 1fr))'
     },
     orderCard: {
       backgroundColor: '#ffffff',
@@ -309,6 +316,8 @@ const PrinterDashboard = () => {
     },
     orderHeader: {
       display: 'flex',
+      flexWrap: 'wrap',
+      gap: '8px',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: '16px',
@@ -341,7 +350,7 @@ const PrinterDashboard = () => {
     infoValue: { fontSize: '1rem', color: '#1e293b', lineHeight: '1.4' },
     itemsList: {
       backgroundColor: '#fefefe',
-      borderRadius: '8px',
+      borderRadius: '12px',
       padding: '12px',
       border: '1px solid #e2e8f0'
     },
@@ -377,8 +386,9 @@ const PrinterDashboard = () => {
       backgroundColor: '#10b981',
       color: 'white',
       border: 'none',
+      minHeight: '48px',
       padding: '12px 24px',
-      borderRadius: '8px',
+      borderRadius: '12px',
       fontSize: '1rem',
       fontWeight: '600',
       cursor: 'pointer',
@@ -405,6 +415,7 @@ const PrinterDashboard = () => {
     },
     statsContainer: {
       display: 'flex',
+      flexWrap: 'wrap',
       justifyContent: 'space-around',
       gap: '20px',
       marginBottom: '20px',
@@ -414,6 +425,7 @@ const PrinterDashboard = () => {
       boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)'
     },
     statBox: {
+      flex: '1 1 120px',
       textAlign: 'center',
       color: '#475569'
     },
@@ -431,9 +443,12 @@ const PrinterDashboard = () => {
       textAlign: 'center'
     },
     filterButton: {
-      margin: '0 5px',
-      padding: '8px 16px',
-      borderRadius: '6px',
+      margin: '0 5px 8px',
+      minHeight: '44px',
+      padding: '10px 18px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
+      fontSize: '16px',
       border: '1px solid #ccc',
       cursor: 'pointer'
     },
@@ -442,7 +457,7 @@ const PrinterDashboard = () => {
       borderCollapse: 'collapse',
       marginTop: '20px',
       backgroundColor: '#ffffff',
-      borderRadius: '8px',
+      borderRadius: '12px',
       overflow: 'hidden',
       boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
     },
@@ -460,11 +475,16 @@ const PrinterDashboard = () => {
       color: '#475569'
     },
     exportBtn: {
-      backgroundColor: '#2563eb',
+      backgroundColor: '#ea580c',
       color: 'white',
       border: 'none',
+      minHeight: '44px',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
       padding: '10px 20px',
-      borderRadius: '6px',
+      borderRadius: '12px',
+      fontFamily: 'inherit',
       fontSize: '1rem',
       fontWeight: '600',
       cursor: 'pointer',
@@ -517,12 +537,14 @@ const PrinterDashboard = () => {
               {order.order_items.map(item => (
                 <li key={item.id} style={styles.itemsLi}>
                   {!isPrinted && (
-                    <input
-                      type="checkbox"
-                      checked={checkedItems[order.id]?.has(item.id) || false}
-                      onChange={e => handleCheck(order.id, item.id, e.target.checked)}
-                      style={{marginRight: '10px', width: '18px', height: '18px'}}
-                    />
+                    <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '44px', height: '44px', flexShrink: 0, cursor: 'pointer' }} aria-label={`Mark ${item.product?.name || 'item'} as checked`}>
+                      <input
+                        type="checkbox"
+                        checked={checkedItems[order.id]?.has(item.id) || false}
+                        onChange={e => handleCheck(order.id, item.id, e.target.checked)}
+                        style={{ width: '20px', height: '20px', accentColor: '#ea580c' }}
+                      />
+                    </label>
                   )}
                   <div style={styles.itemDetails}>
                     <div style={styles.itemName}>{item.product?.name || item.product_id}</div>
@@ -533,7 +555,7 @@ const PrinterDashboard = () => {
                           const url = await getSignedPdfUrl(item.product.image);
                           window.open(url, '_blank');
                         }}
-                        style={{ display: 'inline-block', margin: '6px 0', color: '#2563eb', fontWeight: 500, textDecoration: 'underline', fontSize: '0.95rem', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                        style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', margin: '6px 0', color: '#ea580c', fontWeight: 600, textDecoration: 'underline', fontSize: '0.95rem', background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', fontFamily: 'inherit' }}
                       >
                         📄 Download PDF
                       </button>
@@ -619,7 +641,16 @@ const PrinterDashboard = () => {
       {openPanel === 'capstone' && (
         <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="printer" defaultKind="capstone_diary" /></div>
       )}
-      {!openPanel && (<>
+      {!openPanel && loading && (
+        <div style={styles.emptyState} role="status" aria-live="polite"><p>Orders load ho rahe hain…</p></div>
+      )}
+      {!openPanel && !loading && loadError && (
+        <div style={{ ...styles.emptyState, color: '#b91c1c' }} role="alert">
+          <p>Orders load nahi hue: {loadError}</p>
+          <button type="button" onClick={fetchOrders} style={{ ...styles.exportBtn, marginTop: '12px' }}>Dobara try karo (Retry)</button>
+        </div>
+      )}
+      {!openPanel && !loading && !loadError && (<>
       {/* Consolidated Print List Section */}
       <div style={{marginBottom: '40px'}}>
         <h2 style={styles.sectionHeader}>📑 Consolidated Print List</h2>
@@ -634,7 +665,8 @@ const PrinterDashboard = () => {
               <div key={date} style={styles.dateCard}>
                 <h3 style={styles.dateHeader}>📅 Consolidated List - {date}</h3>
                 <button onClick={() => exportToExcel(consolidatedByDate[date].items, date)} style={styles.exportBtn}>Export to Excel</button>
-                <table style={styles.table}>
+                <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                <table style={{ ...styles.table, minWidth: '560px' }}>
                   <thead>
                     <tr>
                       <th style={styles.th}>Product Code</th>
@@ -660,7 +692,7 @@ const PrinterDashboard = () => {
                                 const url = await getSignedPdfUrl(item.pdfUrl);
                                 window.open(url, '_blank');
                               }}
-                              style={{ color: '#2563eb', fontWeight: 500, textDecoration: 'underline', fontSize: '0.95rem', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                              style={{ display: 'inline-flex', alignItems: 'center', minHeight: '44px', color: '#ea580c', fontWeight: 600, textDecoration: 'underline', fontSize: '0.95rem', background: 'none', border: 'none', cursor: 'pointer', padding: '10px 4px', fontFamily: 'inherit' }}
                             >
                               📄 Download PDF
                             </button>
@@ -672,6 +704,7 @@ const PrinterDashboard = () => {
                     ))}
                   </tbody>
                 </table>
+                </div>
                 <p style={{ marginTop: '20px', fontWeight: '600', color: '#1e293b' }}>Total Books: {consolidatedByDate[date].totalBooks}</p>
               </div>
             ))}

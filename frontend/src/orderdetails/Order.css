@@ -132,7 +132,7 @@
   border-radius: 12px;
   padding: 0.2rem 0.8rem;
   flex: 1;
-  min-width: 260px;
+  min-width: min(260px, 100%);
   transition: all 0.2s ease;
 }
 
@@ -148,11 +148,12 @@
 
 .search-box input {
   width: 100%;
+  min-width: 0;
   padding: 0.65rem 0.3rem;
   border: none;
   outline: none;
   background: transparent;
-  font-size: 0.9rem;
+  font-size: 16px;
   color: #0f172a;
 }
 
@@ -161,6 +162,13 @@
   border: none;
   color: #64748b;
   cursor: pointer;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
 }
 
 .filter-controls-group {
@@ -267,8 +275,9 @@
 .copy-id-btn {
   background: #f1f5f9;
   border: none;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -703,4 +712,16 @@
   .dashboard-trust-grid {
     grid-template-columns: 1fr;
   }
+}
+.orders-error-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  background: #fef2f2; color: #b91c1c; border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 12px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-weight: 600; font-size: 0.9rem;
+}
+.orders-error-banner button {
+  min-height: 44px; padding: 0.5rem 1.1rem; border: none; border-radius: 999px;
+  background: #ea580c; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer;
+}
+@media (max-width: 640px) {
+  .search-box { min-width: 0; width: 100%; }
 }

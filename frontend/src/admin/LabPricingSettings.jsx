@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { DEFAULT_LAB_SETTINGS, clearLabSettingsCache } from '../services/labPricing';
+import AdminSidebar from './AdminSidebar';
 import './pricingSettings.css';
 
 // Lab Workbook Pricing — admin sets customer rates + printer payout rates.
@@ -76,6 +77,9 @@ export default function LabPricingSettings() {
   const example = (mult) => (2 * 100 * Number(mult || 0) + Number(form.binding_charge || 0)).toFixed(2);
 
   return (
+    <div className="admin-main-wrapper">
+      <AdminSidebar />
+      <div className="admin-content-area">
     <section className="ps-wrap">
       <div className="ps-card">
         <h1 className="ps-title">📚 Lab Workbook Pricing</h1>
@@ -102,5 +106,7 @@ export default function LabPricingSettings() {
         {message && <p className={`ps-msg ${message.startsWith('✅') ? 'ok' : message.startsWith('❌') ? 'err' : 'note'}`}>{message}</p>}
       </div>}
     </section>
+      </div>
+    </div>
   );
 }

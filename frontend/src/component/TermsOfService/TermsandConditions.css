@@ -90,3 +90,14 @@
     font-size: 1rem;
   }
 } 
+/* Customer-pages polish: brand + consistent padding */
+.terms-container{ background:#fff7ed; padding:0 1rem; box-sizing:border-box; width:100%; }
+.terms-content{ border:1px solid #ffedd5; border-radius:20px; padding:2.5rem 2rem; box-sizing:border-box; }
+.terms-header h1{ color:#ea580c; font-size:clamp(1.6rem,5vw,2.5rem); }
+.terms-section li::marker{ color:#ea580c; }
+.terms-footer{ color:#9a3412; }
+@media (max-width:600px){
+  .terms-container{ padding:0 0.75rem; }
+  .terms-content{ padding:1.5rem 1.1rem; border-radius:16px; }
+  .terms-section, .terms-section li{ font-size:0.98rem; }
+}

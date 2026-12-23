@@ -480,3 +480,16 @@
     gap: 0.6rem;
   }
 }
+/* Customer-pages polish: 44px eye, 16px inputs, solid card, small mobile hero */
+.password-toggle-btn { width:44px; height:44px; min-width:44px; min-height:44px; right:8px; padding:0; }
+.form-input { font-size:16px !important; border-radius:12px; }
+.auth-card.glass-panel { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.social-btn { min-height:48px; }
+@media (max-width: 768px) {
+  .signin-hero-left { height:140px; max-height:140px; padding:0.75rem; }
+  .auth-3col-trust-footer { grid-template-columns:1fr; gap:0.6rem; }
+}
+@media (max-width: 640px) {
+  .signin-hero-left { display:none; }
+  .auth-3col-trust-footer { grid-template-columns:1fr; }
+}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import './AdminSidebar.css';
@@ -23,12 +23,21 @@ export default function AdminSidebar() {
   const toggleSidebar = () => setIsOpen(!isOpen);
   const closeSidebar = () => setIsOpen(false);
 
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
   return (
     <>
       <button 
         className="admin-sidebar-toggle-btn" 
         onClick={toggleSidebar} 
         aria-label="Toggle Admin Menu"
+        aria-expanded={isOpen}
+        aria-controls="admin-sidebar-nav"
       >
         {isOpen ? <X size={22} /> : <Menu size={22} />}
         <span>Admin Menu</span>
@@ -36,7 +45,7 @@ export default function AdminSidebar() {
 
       {isOpen && <div className="admin-sidebar-backdrop" onClick={closeSidebar} />}
 
-      <aside className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
+      <aside id="admin-sidebar-nav" className={`admin-sidebar ${isOpen ? 'open' : ''}`}>
         <div className="admin-sidebar-header">Admin Panel</div>
         <nav>
           {links.map(link => (

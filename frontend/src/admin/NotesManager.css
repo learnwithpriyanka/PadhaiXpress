@@ -8,13 +8,14 @@
   --nm-surface-2: #faf7f4;     /* elevated surface / subforms */
   --nm-text: #0f172a;          /* slate-900 */
   --nm-text-dim: #475569;      /* slate-600 */
-  --nm-primary: #2563eb;       /* blue-600 */
-  --nm-primary-600: #1d4ed8;   /* blue-700 */
+  --nm-primary: #ea580c;       /* brand orange */
+  --nm-primary-600: #c2410c;   /* brand orange dark */
   --nm-danger: #dc2626;        /* red-600 */
   --nm-success: #16a34a;       /* green-600 */
   --nm-border: rgba(2, 6, 23, 0.12); /* subtle dark border */
   --nm-shadow: 0 10px 24px rgba(2, 6, 23, 0.08);
-  --nm-radius: 14px;
+  --nm-radius: 16px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 /* Container */
@@ -82,7 +83,7 @@
 
 .nm-select:focus, .nm-input:focus, .nm-file:focus, .nm-select-inline:focus {
   border-color: var(--nm-primary);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.15);
 }
 
 .nm-actions { margin: 12px 0 6px 0; }
@@ -110,7 +111,7 @@
   background: linear-gradient(180deg, var(--nm-primary), var(--nm-primary-600));
   border-color: transparent;
   color: #ffffff;
-  box-shadow: 0 8px 18px rgba(37, 99, 235, .25);
+  box-shadow: 0 8px 18px rgba(234, 88, 12, .25);
 }
 
 .nm-button--secondary {
@@ -155,7 +156,7 @@
 /* Grid */
 .nm-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 24px;
 }
 
@@ -219,3 +220,13 @@
   .nm-year-card { flex-direction: column; align-items: stretch; }
   .nm-card-header { align-items: flex-start; flex-direction: column; }
 }
+
+/* staff-brand-fix */
+.nm-container{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}
+.nm-select,.nm-input,.nm-file,.nm-select-inline{min-height:44px;height:auto;font-size:16px;border-radius:12px;font-family:inherit}
+.nm-select:focus,.nm-input:focus,.nm-file:focus,.nm-select-inline:focus{box-shadow:0 0 0 3px rgba(234,88,12,.25)}
+.nm-button{min-height:44px;min-width:44px;border-radius:12px;font-family:inherit;display:inline-flex;align-items:center;justify-content:center}
+.nm-input-group{flex:1 1 min(220px,100%);min-width:0}
+.nm-status{padding:16px;border-radius:12px;background:#fff;border:1px solid #ffedd5;color:#475569;margin-bottom:16px}
+.nm-status--error{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+[class*="nm-"]:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}

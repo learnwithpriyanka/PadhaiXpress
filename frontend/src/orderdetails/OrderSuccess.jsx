@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { 
   CheckCircle2, 
@@ -28,11 +28,23 @@ const OrderSuccess = () => {
   const navigate = useNavigate();
   // Get real address and orderId from location.state
   const { address, order } = location.state || {};
-  const orderId = order?.id ? String(order.id).toUpperCase() : 'N/A';
-  const currentDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const rawOrderId = order?.order_code || (order?.id ? String(order.id) : '');
+  const orderId = rawOrderId
+    ? (rawOrderId.length > 12 ? `${rawOrderId.slice(0, 8).toUpperCase()}…` : rawOrderId.toUpperCase())
+    : 'N/A';
+  // Only real order data — no invented amount/method/date.
+  const orderAmount = order?.total ?? order?.total_amount;
+  const paymentMethod = order?.payment_method === 'cod'
+    ? 'Cash on Delivery'
+    : order?.payment_method === 'online' ? 'Online Payment' : null;
+  const orderDateRaw = order?.created_at || order?.placed_at;
+  const orderDate = orderDateRaw
+    ? new Date(orderDateRaw).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+    : null;
 
-  // Confetti particles contained cleanly inside the card area
-  const confetti = Array.from({ length: 14 }, (_, i) => {
+  // Confetti particles contained cleanly inside the card area.
+  // Memoised + deterministic so re-renders don't re-randomise them.
+  const confetti = useMemo(() => Array.from({ length: 14 }, (_, i) => {
     const emojis = ['🎉', '✨', '🎊', '🥳', '🌟', '💫', '🎈', '⭐'];
     const colors = ['#f97316', '#16a34a', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6'];
     return (
@@ -40,7 +52,7 @@ const OrderSuccess = () => {
         key={i} 
         className="confetti-item"
         style={{ 
-          fontSize: `${Math.floor(Math.random() * 8) + 16}px`, 
+          fontSize: `${16 + ((i * 3) % 8)}px`, 
           left: `${(i * 7) + 2}%`, 
           color: colors[i % colors.length],
           animationDelay: `${i * 0.1}s`
@@ -49,7 +61,7 @@ const OrderSuccess = () => {
         {emojis[i % emojis.length]}
       </span>
     );
-  });
+  }), []);
 
   // Fallback screen if no address or order details
   if (!address || !order) {
@@ -112,10 +124,22 @@ const OrderSuccess = () => {
                 <ClipboardList size={14} className="chip-icon" />
                 <span>Order #: <strong>#{orderId}</strong></span>
               </div>
-              <div className="info-chip">
-                <Calendar size={14} className="chip-icon" />
-                <span>Date: <strong>{currentDate}</strong></span>
-              </div>
+              {orderDate && (
+                <div className="info-chip">
+                  <Calendar size={14} className="chip-icon" />
+                  <span>Date: <strong>{orderDate}</strong></span>
+                </div>
+              )}
+              {orderAmount != null && (
+                <div className="info-chip">
+                  <span>Amount: <strong>₹{Number(orderAmount).toFixed(2)}</strong></span>
+                </div>
+              )}
+              {paymentMethod && (
+                <div className="info-chip">
+                  <span>Payment: <strong>{paymentMethod}</strong></span>
+                </div>
+              )}
               <div className="info-chip">
                 <Clock size={14} className="chip-icon" />
                 <span>Delivery: <strong>36–48 Hours</strong></span>
@@ -125,6 +149,26 @@ const OrderSuccess = () => {
                 <span>Status: <strong>Confirmed</strong></span>
               </div>
             </div>
+          </div>
+
+          {/* ACTION BUTTONS (high on page) */}
+          <div className="success-action-buttons">
+            <button 
+              className="btn-primary-gradient"
+              onClick={() => navigate('/orders')}
+            >
+              <ClipboardList size={18} />
+              <span>View My Orders</span>
+              <ArrowRight size={16} />
+            </button>
+
+            <button 
+              className="btn-outline-glass"
+              onClick={() => navigate('/workbook')}
+            >
+              <ShoppingBag size={18} />
+              <span>Continue Shopping</span>
+            </button>
           </div>
 
           {/* 2. ORDER PROGRESS TIMELINE */}
@@ -182,26 +226,6 @@ const OrderSuccess = () => {
             <div className="address-body-text">
               <pre>{address}</pre>
             </div>
-          </div>
-
-          {/* 4. ACTION BUTTONS */}
-          <div className="success-action-buttons">
-            <button 
-              className="btn-primary-gradient"
-              onClick={() => navigate('/orders')}
-            >
-              <ClipboardList size={18} />
-              <span>View My Orders</span>
-              <ArrowRight size={16} />
-            </button>
-
-            <button 
-              className="btn-outline-glass"
-              onClick={() => navigate('/workbook')}
-            >
-              <ShoppingBag size={18} />
-              <span>Continue Shopping</span>
-            </button>
           </div>
 
           {/* 5. TRUST BADGES GRID */}

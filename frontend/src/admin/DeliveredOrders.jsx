@@ -134,7 +134,7 @@ const DeliveredOrders = () => {
     return (
       <div className={styles.adminDashboard} style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'100vh'}}>
         <div>
-          <div style={{margin:'0 auto',width:48,height:48,border:'4px solid #2563eb',borderRadius:'50%',borderTop:'4px solid transparent',animation:'spin 1s linear infinite'}}></div>
+          <div style={{margin:'0 auto',width:48,height:48,border:'4px solid #ea580c',borderRadius:'50%',borderTop:'4px solid transparent',animation:'spin 1s linear infinite'}}></div>
           <p style={{marginTop:16,color:'#666'}}>Loading delivered orders...</p>
         </div>
       </div>
@@ -187,28 +187,28 @@ const DeliveredOrders = () => {
           <div className={styles.filterGroup}>
             <label>Date Range</label>
             <div className={styles.dateInputs}>
-              <input type="date" name="startDate" value={filters.startDate} onChange={handleFilterChange} className={styles.filterInput} />
-              <input type="date" name="endDate" value={filters.endDate} onChange={handleFilterChange} className={styles.filterInput} />
+              <input type="date" aria-label="Start date" name="startDate" value={filters.startDate} onChange={handleFilterChange} className={styles.filterInput} />
+              <input type="date" aria-label="End date" name="endDate" value={filters.endDate} onChange={handleFilterChange} className={styles.filterInput} />
             </div>
           </div>
           <div className={styles.filterGroup}>
-            <label>Payment Method</label>
-            <select name="paymentMethod" value={filters.paymentMethod} onChange={handleFilterChange} className={styles.filterSelect}>
+            <label htmlFor="do-payment">Payment Method</label>
+            <select id="do-payment" name="paymentMethod" value={filters.paymentMethod} onChange={handleFilterChange} className={styles.filterSelect}>
               <option value="">All</option>
               <option value="cod">Cash on Delivery</option>
               <option value="online">Online</option>
             </select>
           </div>
           <div className={styles.filterGroup}>
-            <label>Status</label>
-            <select name="status" value={filters.status} onChange={handleFilterChange} className={styles.filterSelect}>
+            <label htmlFor="do-status">Status</label>
+            <select id="do-status" name="status" value={filters.status} onChange={handleFilterChange} className={styles.filterSelect}>
               <option value="">All</option>
               <option value="delivered">delivered</option>
             </select>
           </div>
           <div className={styles.filterGroup}>
-            <label>Product Name</label>
-            <input type="text" name="product" placeholder="Enter product name..." value={filters.product} onChange={handleFilterChange} className={styles.filterInput} />
+            <label htmlFor="do-product">Product Name</label>
+            <input type="text" id="do-product" name="product" placeholder="Enter product name..." value={filters.product} onChange={handleFilterChange} className={styles.filterInput} />
           </div>
           <div className={styles.filterActions}>
             <button onClick={resetFilters} className={styles.resetButton}>Reset Filters</button>
@@ -255,8 +255,8 @@ const DeliveredOrders = () => {
                 {order.delivered_by_user && (
                   <div style={{
                     background: '#e0f2fe',
-                    border: '1px solid #bae6fd',
-                    borderRadius: '8px',
+                    border: '1px solid #fed7aa',
+                    borderRadius: '12px',
                     padding: '10px 16px',
                     margin: '12px 0',
                     fontWeight: 500,

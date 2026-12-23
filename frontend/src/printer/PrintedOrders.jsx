@@ -258,17 +258,17 @@ const PrintedOrders = () => {
       maxWidth: '1200px',
       margin: '0 auto',
       padding: '20px',
-      fontFamily:
-        'system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji"',
-      backgroundColor: '#f8fafc',
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      backgroundColor: '#fff7ed',
       minHeight: '100vh',
     },
     header: {
       textAlign: 'center',
       marginBottom: '24px',
       color: '#1e293b',
-      fontSize: '2rem',
+      fontSize: 'clamp(1.5rem, 5vw, 2rem)',
       fontWeight: 700,
+      overflowWrap: 'anywhere',
     },
     toolbar: {
       display: 'flex',
@@ -285,9 +285,12 @@ const PrintedOrders = () => {
       flexWrap: 'wrap',
     },
     input: {
-      padding: '8px 10px',
+      minHeight: '44px',
+      padding: '10px 12px',
+      fontSize: '16px',
+      fontFamily: 'inherit',
       border: '1px solid #cbd5e1',
-      borderRadius: '6px',
+      borderRadius: '12px',
       backgroundColor: '#fff',
     },
     sectionHeader: {
@@ -301,12 +304,12 @@ const PrintedOrders = () => {
     },
     ordersGrid: {
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', // responsive on small screens
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', // responsive on small screens
       gap: '16px',
     },
     orderCard: {
       backgroundColor: '#ffffff',
-      borderRadius: '10px',
+      borderRadius: '16px',
       padding: '16px',
       border: '1px solid #e2e8f0',
       boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
@@ -330,7 +333,7 @@ const PrintedOrders = () => {
     statusColors: {
       printed: { backgroundColor: '#dcfce7', color: '#166534' },
       'out-for-delivery': { backgroundColor: '#fee2e2', color: '#7f1d1d' },
-      delivered: { backgroundColor: '#dbeafe', color: '#1e3a8a' },
+      delivered: { backgroundColor: '#bbf7d0', color: '#14532d' },
       default: { backgroundColor: '#e5e7eb', color: '#374151' },
     },
     infoRow: {
@@ -379,7 +382,7 @@ const PrintedOrders = () => {
       borderRadius: '10px',
       padding: '16px',
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
       gap: '12px',
     },
     summaryBar: {
@@ -389,7 +392,7 @@ const PrintedOrders = () => {
       borderRadius: '10px',
       padding: '16px',
       display: 'grid',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
       gap: '12px',
     },
   };
@@ -408,7 +411,7 @@ const PrintedOrders = () => {
     return (
       <div style={styles.container}>
         <div style={styles.header}>🖨️ Printed Orders {semester ? `(${semester.charAt(0).toUpperCase() + semester.slice(1)} Sem)` : ''}</div>
-        <p>Loading...</p>
+        <p role="status" aria-live="polite">Loading...</p>
       </div>
     );
   }
@@ -417,7 +420,7 @@ const PrintedOrders = () => {
     return (
       <div style={styles.container}>
         <div style={styles.header}>🖨️ Printed Orders {semester ? `(${semester.charAt(0).toUpperCase() + semester.slice(1)} Sem)` : ''}</div>
-        <div style={{ color: '#b91c1c', background: '#fee2e2', padding: '12px', borderRadius: '8px' }}>{error}</div>
+        <div style={{ color: '#b91c1c', background: '#fee2e2', padding: '12px', borderRadius: '12px' }}>{error}</div>
       </div>
     );
   }
@@ -454,11 +457,13 @@ const PrintedOrders = () => {
           <Link
             to="/printer-dashboard"
             style={{
-              display: 'inline-block',
-              padding: '8px 14px',
-              background: '#1d4ed8',
+              display: 'inline-flex',
+              alignItems: 'center',
+              minHeight: '44px',
+              padding: '10px 16px',
+              background: '#ea580c',
               color: '#fff',
-              borderRadius: '8px',
+              borderRadius: '12px',
               textDecoration: 'none',
               fontWeight: 600,
             }}

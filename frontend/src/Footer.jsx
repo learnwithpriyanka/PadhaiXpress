@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { 
   Mail, 
@@ -8,32 +8,15 @@ import {
   Sparkles, 
   Send, 
   CheckCircle2, 
-  ArrowRight,
   GraduationCap,
   BookOpen,
   FileText,
-  Recycle,
-  HelpCircle,
-  ShieldCheck,
-  User,
-  ShoppingBag,
+  NotebookPen,
   Heart
 } from 'lucide-react';
 import './Footer.css';
 
 function Footer() {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
-
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (email.trim()) {
-      setSubscribed(true);
-      setEmail('');
-      setTimeout(() => setSubscribed(false), 4000);
-    }
-  };
-
   return (
     <footer className="modern-footer">
       {/* Background Glow Effects */}
@@ -48,36 +31,21 @@ function Footer() {
               <Sparkles size={14} />
               Stay Connected
             </span>
-            <h3 className="newsletter-title">Stay Updated with PadhaiXpress</h3>
+            <h3 className="newsletter-title">Telegram par updates pao</h3>
             <p className="newsletter-subtitle">
-              Get updates about new workbooks, notes, print projects, and exclusive student offers directly in your inbox.
+              New workbooks, notes aur print updates ke liye hamara Telegram channel join karo — koi spam nahi, sirf kaam ki updates.
             </p>
           </div>
 
-          {subscribed ? (
-            <div className="newsletter-success">
-              <CheckCircle2 size={20} inline style={{ marginRight: '6px' }} />
-              Thank you for subscribing!
-            </div>
-          ) : (
-            <form className="newsletter-form" onSubmit={handleSubscribe}>
-              <div className="newsletter-input-wrapper">
-                <Mail className="newsletter-input-icon" />
-                <input
-                  type="email"
-                  className="newsletter-input"
-                  placeholder="Enter your email address..."
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <button type="submit" className="newsletter-button">
-                <span>Subscribe</span>
-                <Send size={15} />
-              </button>
-            </form>
-          )}
+          <a
+            className="newsletter-button footer-telegram-btn"
+            href="https://t.me/padhaiexpress1122"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Send size={16} />
+            <span>Telegram Join Karo</span>
+          </a>
         </div>
 
         {/* Main 5-Column Grid */}
@@ -92,7 +60,7 @@ function Footer() {
             </Link>
             <p className="footer-slogan-text">Your One-Stop Hub for Study Materials!</p>
             <p className="footer-desc-text">
-              Empowering students with quality educational resources, sustainable book recycling, fast PDF printing, and affordable workbooks.
+              Empowering students with quality educational resources, fast project & capstone printing, and affordable semester workbooks.
             </p>
             
             {/* Social Media Icons */}
@@ -104,6 +72,7 @@ function Footer() {
                   rel="noopener noreferrer" 
                   className="social-icon-btn" 
                   title="Instagram"
+                  aria-label="PadhaiXpress on Instagram"
                 >
                   <i className="fa-brands fa-instagram"></i>
                 </a>
@@ -113,6 +82,7 @@ function Footer() {
                   rel="noopener noreferrer" 
                   className="social-icon-btn" 
                   title="Telegram"
+                  aria-label="PadhaiXpress on Telegram"
                 >
                   <i className="fa-brands fa-telegram"></i>
                 </a>
@@ -131,7 +101,7 @@ function Footer() {
               </li>
               <li className="footer-nav-item">
                 <Link to="/project" className="footer-nav-link">
-                  <FileText size={14} /> Print PDFs
+                  <FileText size={14} /> Print Your Project
                 </Link>
               </li>
               <li className="footer-nav-item">
@@ -140,13 +110,8 @@ function Footer() {
                 </Link>
               </li>
               <li className="footer-nav-item">
-                <Link to="/recycle" className="footer-nav-link">
-                  <Recycle size={14} /> Recycle Books
-                </Link>
-              </li>
-              <li className="footer-nav-item">
-                <Link to="/project" className="footer-nav-link">
-                  <FileText size={14} /> Projects
+                <Link to="/capstone-diary" className="footer-nav-link">
+                  <NotebookPen size={14} /> Capstone Diary
                 </Link>
               </li>
             </ul>

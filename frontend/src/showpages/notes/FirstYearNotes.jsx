@@ -7,6 +7,8 @@ import { useState } from 'react';
 export default function FirstYearNotes() {
     const year = '1st year';
     const [contents, setContents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
     const [grouped, setGrouped] = useState({});
     const [showAddContent, setShowAddContent] = useState(false);  
     const [form, setForm] = useState({ subject: '', name: '', paper_type: '', file: null });
@@ -14,11 +16,19 @@ export default function FirstYearNotes() {
     
     useEffect(() => {
         const fetchContents = async () => {
-            const { data } = await supabase
+            setLoading(true);
+            setError('');
+            const { data, error: fetchError } = await supabase
                 .from('notes_content')
                 .select('*')
                 .eq('year', year);
-            setContents(data || []);
+            if (fetchError) {
+                setError('Notes load nahi ho paye. Internet check karke page refresh karo.');
+                setContents([]);
+            } else {
+                setContents(data || []);
+            }
+            setLoading(false);
         };
         fetchContents();
     }, [year]);
@@ -54,7 +64,8 @@ export default function FirstYearNotes() {
             heading: 'First Year – Practice Sets',
             subheading: 'Click a topic to view the list of Notes and Practice Sets.',
             sections,
-            
+            loading,
+            error,
         })}
         <div className="preview">
     {/* <iframe

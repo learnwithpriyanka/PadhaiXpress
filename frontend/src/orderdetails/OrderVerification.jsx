@@ -167,6 +167,8 @@ const OrderVerification = () => {
                 {['none', 'missing', 'damaged', 'wrong_print'].map(type => (
                   <button
                     key={type}
+                    type="button"
+                    aria-pressed={verificationData[item.id]?.issue_type === type}
                     disabled={isExpired}
                     onClick={() => handleIssueChange(item.id, 'issue_type', type)}
                     className={`issue-button ${verificationData[item.id]?.issue_type === type ? 'issue-button-active' : 'issue-button-inactive'}`}
@@ -180,12 +182,13 @@ const OrderVerification = () => {
             {verificationData[item.id]?.issue_type !== 'none' && (
               <div className="item-details">
                 <div className="detail-group">
-                  <label className="detail-label">Quantity Affected</label>
-                  <select 
+                  <label className="detail-label" htmlFor={`qty-${item.id}`}>Quantity Affected</label>
+                  <select
+                    id={`qty-${item.id}`}
                     value={verificationData[item.id].quantity}
                     onChange={(e) => handleIssueChange(item.id, 'quantity', parseInt(e.target.value))}
                     className="detail-select"
-                    style={{ padding: '8px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '10px', width: '100px' }}
+                    style={{ padding: '8px', borderRadius: '12px', border: '1px solid #ddd', marginBottom: '10px', width: '110px', minHeight: '44px', fontSize: '16px' }}
                   >
                     {[...Array(item.quantity)].map((_, i) => (
                       <option key={i+1} value={i+1}>{i+1}</option>
@@ -193,8 +196,9 @@ const OrderVerification = () => {
                   </select>
                 </div>
                 <div className="detail-group">
-                  <label className="detail-label">Problem Description</label>
+                  <label className="detail-label" htmlFor={`desc-${item.id}`}>Problem Description</label>
                   <textarea
+                    id={`desc-${item.id}`}
                     disabled={isExpired}
                     value={verificationData[item.id].description}
                     onChange={(e) => handleIssueChange(item.id, 'description', e.target.value)}
@@ -206,12 +210,13 @@ const OrderVerification = () => {
 
                 {(verificationData[item.id].issue_type === 'damaged' || verificationData[item.id].issue_type === 'wrong_print') && (
                   <div className="detail-group">
-                    <label className="detail-label">Upload Photo Evidence</label>
+                    <label className="detail-label" htmlFor={`upload-${item.id}`}>Upload Photo Evidence</label>
                     <div className="upload-container">
                       <label className={`upload-button ${uploading[item.id] ? 'upload-button-loading' : ''}`}>
                         <Camera size={20} className="upload-icon" />
                         <span className="upload-text">{uploading[item.id] ? 'Uploading...' : 'Take/Select Photo'}</span>
                         <input
+                          id={`upload-${item.id}`}
                           type="file"
                           accept="image/*"
                           className="upload-input"

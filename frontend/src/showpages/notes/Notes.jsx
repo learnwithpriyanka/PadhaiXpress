@@ -1,43 +1,26 @@
-// NotesPage.jsx
-import { motion } from 'framer-motion';
 import './Notespage.css';
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
-export default function NotesPage() {
+const years = [
+  { to: '/firstyearnotes', label: 'First Year', className: 'notes-1st' },
+  { to: '/secondyearnotes', label: 'Second Year', className: 'notes-2nd' },
+  { to: '/thirdyearnotes', label: 'Third Year', className: 'notes-3rd' },
+  { to: '/fourthyearnotes', label: 'Fourth Year', className: 'notes-4th' },
+];
+
+export default function Notes() {
   return (
-    <>
-
-      <div className='notesp'>
-
-
-
-        <div className='notes-header'>
-          <Link to='/firstyearnotes' className='notes-1st'>
-            <button>First Year</button>
-            <h6>Explore</h6>
-            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
+    <div className="notesp">
+      <div className="notes-header">
+        {years.map((year) => (
+          <Link key={year.to} to={year.to} className={year.className}>
+            <span className="notes-year-label">{year.label}</span>
+            <span className="notes-explore">Explore</span>
+            <span className="card-info" aria-hidden="true"><ArrowRight size={20} /></span>
           </Link>
-          
-
-          <Link to='/secondyearnotes' className='notes-2nd'>
-            <button>Second Year</button>
-            <h6>Explore</h6>
-            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
-          </Link>
-          <Link to='/thirdyearnotes' className='notes-3rd'>
-            <button>Third Year</button>
-            <h6>Explore</h6>
-            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
-          </Link>
-          
-          <Link to='/fourthyearnotes' className='notes-4th'>
-            <button>Fourth Year</button>
-            <h6>Explore</h6>
-            <h3 className='card-info'><i class="fa-solid fa-arrow-right-long"></i></h3>
-          </Link>
-        </div>
+        ))}
       </div>
-    </>
-
+    </div>
   );
 }

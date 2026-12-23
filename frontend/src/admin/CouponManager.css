@@ -29,13 +29,13 @@
 .cm-header-icon-box {
   width: 50px;
   height: 50px;
-  background: rgba(99, 102, 241, 0.2);
-  border: 1px solid rgba(99, 102, 241, 0.4);
+  background: rgba(234, 88, 12, 0.2);
+  border: 1px solid rgba(234, 88, 12, 0.4);
   border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #818cf8;
+  color: #fdba74;
 }
 
 .cm-header-title-text h1 {
@@ -55,7 +55,7 @@
 /* Stat Grid */
 .cm-stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 1rem;
 }
 
@@ -86,7 +86,7 @@
   flex-shrink: 0;
 }
 
-.cm-stat-icon.indigo { background: rgba(99, 102, 241, 0.25); color: #818cf8; }
+.cm-stat-icon.indigo { background: rgba(234, 88, 12, 0.25); color: #fdba74; }
 .cm-stat-icon.emerald { background: rgba(16, 185, 129, 0.25); color: #34d399; }
 .cm-stat-icon.amber { background: rgba(245, 158, 11, 0.25); color: #fbbf24; }
 .cm-stat-icon.rose { background: rgba(244, 63, 94, 0.25); color: #fb7185; }
@@ -134,8 +134,8 @@
 }
 
 .cm-form-card.editing-mode {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+  border-color: #ea580c;
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.1);
 }
 
 .cm-form-header {
@@ -194,9 +194,9 @@
 }
 
 .cm-input:focus, .cm-select:focus {
-  border-color: #6366f1;
+  border-color: #ea580c;
   background-color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.12);
 }
 
 /* Form Action Buttons */
@@ -214,20 +214,20 @@
   gap: 8px;
   height: 46px;
   padding: 0 24px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
   color: #ffffff;
   border: none;
   border-radius: 12px;
   font-size: 0.92rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
   transition: all 0.2s ease;
 }
 
 .cm-btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
 }
 
 .cm-btn-secondary {
@@ -277,7 +277,7 @@
 
 .cm-search-box {
   position: relative;
-  min-width: 240px;
+  min-width: min(240px, 100%);
   flex: 1;
 }
 
@@ -303,9 +303,9 @@
 }
 
 .cm-search-input:focus {
-  border-color: #6366f1;
+  border-color: #ea580c;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
 }
 
 .cm-filter-select {
@@ -367,11 +367,11 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #e0e7ff;
-  color: #4338ca;
-  border: 1px solid #c7d2fe;
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   font-family: monospace;
   font-weight: 800;
   font-size: 0.9rem;
@@ -381,7 +381,7 @@
 .cm-copy-btn {
   background: transparent;
   border: none;
-  color: #6366f1;
+  color: #ea580c;
   cursor: pointer;
   padding: 2px;
   display: flex;
@@ -391,7 +391,7 @@
 
 .cm-copy-btn:hover {
   transform: scale(1.15);
-  color: #4338ca;
+  color: #c2410c;
 }
 
 /* Type & Status Pills */
@@ -405,7 +405,7 @@
   font-weight: 700;
 }
 
-.cm-type-pill.percent { background: #eff6ff; color: #2563eb; }
+.cm-type-pill.percent { background: #fff7ed; color: #ea580c; }
 .cm-type-pill.amount { background: #ecfdf5; color: #059669; }
 
 .cm-status-toggle-btn {
@@ -457,7 +457,7 @@
 
 .cm-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6366f1 0%, #10b981 100%);
+  background: linear-gradient(90deg, #ea580c 0%, #10b981 100%);
   border-radius: 9999px;
   transition: width 0.3s ease;
 }
@@ -484,9 +484,9 @@
 }
 
 .cm-btn-action.edit:hover {
-  background: #e0e7ff;
-  border-color: #6366f1;
-  color: #4338ca;
+  background: #ffedd5;
+  border-color: #ea580c;
+  color: #c2410c;
 }
 
 .cm-btn-action.delete:hover {
@@ -542,9 +542,9 @@
 }
 
 .cm-mobile-card-btn.edit {
-  background: #e0e7ff;
-  color: #4338ca;
-  border-color: #c7d2fe;
+  background: #ffedd5;
+  color: #c2410c;
+  border-color: #fed7aa;
 }
 
 .cm-mobile-card-btn.delete {
@@ -573,3 +573,14 @@
     display: grid;
   }
 }
+
+/* staff-brand-fix */
+.cm-input,.cm-select,.cm-search-input,.cm-filter-select{min-height:44px;height:auto;font-size:16px;border-radius:12px;font-family:inherit}
+.cm-input:focus,.cm-select:focus,.cm-search-input:focus,.cm-filter-select:focus{border-color:#ea580c;box-shadow:0 0 0 3px rgba(234,88,12,.18)}
+.cm-btn-primary,.cm-btn-secondary{min-height:44px;border-radius:12px;font-family:inherit}
+.cm-btn-action{width:44px;height:44px;border-radius:12px}
+.cm-mobile-card-btn{min-height:44px;height:auto;border-radius:12px;font-family:inherit}
+.cm-copy-btn{min-width:44px;min-height:44px;align-items:center;justify-content:center;border-radius:12px;padding:10px}
+.cm-status-toggle-btn{min-height:44px;padding:10px 16px;font-family:inherit}
+.cm-search-input{padding-right:52px}
+[class*="cm-"]:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}

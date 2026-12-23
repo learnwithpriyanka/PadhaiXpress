@@ -28,6 +28,7 @@ import {
   ArrowRight,
   HelpCircle
 } from 'lucide-react';
+import Klimage from '../assets/klimage.png';
 import './Order.css';
 
 const STATUS_FLOW = ['Placed', 'Printed', 'Out for Delivery', 'Delivered'];
@@ -56,12 +57,17 @@ const Order = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
   const [copiedId, setCopiedId] = useState(null);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchOrderHistory = async () => {
+      setOrdersLoading(true);
+      setOrdersError('');
       const user = (await supabase.auth.getUser()).data.user;
-      if (!user) return;
+      if (!user) { setOrdersLoading(false); return; }
 
       try {
         // Fetch regular orders with product details
@@ -80,6 +86,9 @@ const Order = () => {
 
         if (regularError) console.error('Error fetching regular orders:', regularError);
         if (customError) console.error('Error fetching custom orders:', customError);
+        if (regularError || customError) {
+          setOrdersError('Some orders could not be loaded. Check your connection and retry.');
+        }
 
         // Combine and format orders
         const formattedRegularOrders = (regularOrders || []).map(order => ({
@@ -105,11 +114,14 @@ const Order = () => {
         setOrderHistory(allOrders);
       } catch (error) {
         console.error('Error fetching order history:', error);
+        setOrdersError('Orders could not be loaded. Check your connection and retry.');
+      } finally {
+        setOrdersLoading(false);
       }
     };
 
     fetchOrderHistory();
-  }, []);
+  }, [reloadKey]);
 
   const handleCopyId = (id) => {
     navigator.clipboard.writeText(String(id));
@@ -315,6 +327,14 @@ const Order = () => {
   const deliveredCount = orderHistory.filter(o => (o.normalizedStatus || normalizeStatus(o.status)) === 'Delivered').length;
   const pendingCount = totalCount - deliveredCount;
 
+  // "Paid" only when the payment actually captured; an online order that
+  // is still pending/failed must not claim Paid.
+  const paymentLabel = (order) => {
+    if (order.payment_method === 'cod') return 'COD';
+    const ps = String(order.payment_status || '').toLowerCase();
+    return ps === 'paid' || ps === 'captured' ? 'Paid' : 'Online';
+  };
+
   return (
     <div className="order-history-dashboard">
       <div className="dashboard-container">
@@ -333,7 +353,7 @@ const Order = () => {
             <div className="stat-card glass-panel">
               <div className="stat-icon-box total-bg"><BookOpen size={20} /></div>
               <div>
-                <div className="stat-value">{totalCount}</div>
+                <div className="stat-value">{ordersLoading ? '…' : totalCount}</div>
                 <div className="stat-label">Total Orders</div>
               </div>
             </div>
@@ -341,7 +361,7 @@ const Order = () => {
             <div className="stat-card glass-panel">
               <div className="stat-icon-box success-bg"><CheckCircle2 size={20} /></div>
               <div>
-                <div className="stat-value">{deliveredCount}</div>
+                <div className="stat-value">{ordersLoading ? '…' : deliveredCount}</div>
                 <div className="stat-label">Delivered</div>
               </div>
             </div>
@@ -349,7 +369,7 @@ const Order = () => {
             <div className="stat-card glass-panel">
               <div className="stat-icon-box pending-bg"><Clock size={20} /></div>
               <div>
-                <div className="stat-value">{pendingCount}</div>
+                <div className="stat-value">{ordersLoading ? '…' : pendingCount}</div>
                 <div className="stat-label">In Progress</div>
               </div>
             </div>
@@ -375,7 +395,7 @@ const Order = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             {searchTerm && (
-              <button className="clear-search-btn" onClick={() => setSearchTerm('')}>
+              <button className="clear-search-btn" onClick={() => setSearchTerm('')} aria-label="Clear search">
                 <RotateCcw size={14} />
               </button>
             )}
@@ -404,7 +424,32 @@ const Order = () => {
         </div>
 
         {/* 3. ORDER CARDS LIST */}
-        {filteredOrders.length > 0 ? (
+        {ordersLoading && orderHistory.length === 0 ? (
+          <div className="empty-orders-card glass-panel" role="status">
+            <div className="empty-icon-box"><Package size={40} /></div>
+            <h3>Loading your orders…</h3>
+            <p>Ek second — aapke orders load ho rahe hain.</p>
+          </div>
+        ) : ordersError && orderHistory.length === 0 ? (
+          <div className="empty-orders-card glass-panel" role="alert">
+            <div className="empty-icon-box"><Package size={40} /></div>
+            <h3>Orders load nahi hue</h3>
+            <p>{ordersError}</p>
+            <div className="empty-actions-row">
+              <button className="btn-primary-gradient" onClick={() => setReloadKey(k => k + 1)}>
+                <RotateCcw size={16} />
+                <span>Retry</span>
+              </button>
+            </div>
+          </div>
+        ) : filteredOrders.length > 0 ? (
+          <>
+          {ordersError && (
+            <div className="orders-error-banner" role="alert">
+              <span>{ordersError}</span>
+              <button onClick={() => setReloadKey(k => k + 1)}>Retry</button>
+            </div>
+          )}
           <div className="orders-cards-stack">
             {filteredOrders.map((order) => {
               const status = order.normalizedStatus || normalizeStatus(order.status);
@@ -425,7 +470,7 @@ const Order = () => {
                       </span>
                       <div className="order-id-box">
                         <span className="order-id-text" title={`Order ID: #${order.id}`}>#{shortId}</span>
-                        <button className="copy-id-btn" onClick={() => handleCopyId(order.id)} title="Copy Order ID">
+                        <button className="copy-id-btn" onClick={() => handleCopyId(order.id)} title="Copy Order ID" aria-label={`Copy order ID ${order.id}`}>
                           {copiedId === order.id ? <Check size={14} color="#16a34a" /> : <Copy size={14} />}
                         </button>
                       </div>
@@ -442,7 +487,7 @@ const Order = () => {
                       </span>
 
                       <span className={`payment-status-badge-pill ${order.payment_method}`}>
-                        {order.payment_method === 'online' ? 'Paid' : 'COD'}
+                        {paymentLabel(order)}
                       </span>
                     </div>
                   </div>
@@ -472,7 +517,8 @@ const Order = () => {
                         <div className="items-list-compact">
                           {order.order_items.map((item, i) => (
                             <div key={i} className="item-preview-row">
-                              <img src={item.product?.images || item.product?.image} alt={item.product?.name} className="item-thumb" />
+                              <img src={item.product?.images || item.product?.image || Klimage} alt={item.product?.name || 'Workbook'} className="item-thumb" loading="lazy"
+                                onError={(e) => { if (!e.currentTarget.dataset.fbk) { e.currentTarget.dataset.fbk = '1'; e.currentTarget.src = Klimage; } }} />
                               <div className="item-preview-info">
                                 <h5>{item.product?.name}</h5>
                                 <div className="item-meta-row">
@@ -531,8 +577,9 @@ const Order = () => {
                           </button>
                         )}
 
-                        {/* Verify Books Button for Delivered Orders */}
-                        {status === 'Delivered' && (
+                        {/* Verify Books: lab workbook orders only — custom/capstone
+                            print orders have no workbook verification flow */}
+                        {order.orderType === 'regular' && status === 'Delivered' && (
                           <button 
                             className="btn-verify-books" 
                             onClick={() => navigate(`/order-verify/${order.id}`)}
@@ -548,6 +595,7 @@ const Order = () => {
               );
             })}
           </div>
+          </>
         ) : (
           /* 4. EMPTY STATE */
           <div className="empty-orders-card glass-panel">

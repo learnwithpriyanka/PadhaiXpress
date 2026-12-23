@@ -701,3 +701,13 @@
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
+
+/* Customer-pages polish: closed drawer not focusable, 44px close, active states */
+.mobile-drawer-panel{ visibility:hidden; transition:transform 0.32s cubic-bezier(0.16,1,0.3,1), visibility 0s linear 0.32s; }
+.mobile-drawer-panel.open{ visibility:visible; transition:transform 0.32s cubic-bezier(0.16,1,0.3,1); }
+.drawer-close-btn{ width:44px; height:44px; min-width:44px; min-height:44px; }
+.navbar-list-modern .nav-link-item{ min-height:44px; box-sizing:border-box; }
+.nav-cart-pill{ min-height:44px; box-sizing:border-box; }
+.nav-cart-pill.active{ background:#ea580c; color:#ffffff; }
+.drawer-menu-card.active{ border-color:rgba(234,88,12,0.55); background:#fff7ed; }
+.profile-trigger-btn{ min-width:44px; min-height:44px; }

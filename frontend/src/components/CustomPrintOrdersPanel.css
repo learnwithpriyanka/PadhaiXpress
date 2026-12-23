@@ -61,3 +61,7 @@
   .cpop-item{align-items:flex-start;flex-direction:column}
   .cpop-download{width:100%}
 }
+
+/* staff-brand-fix */
+.cpop button:focus-visible,.cpop input:focus-visible,.cpop select:focus-visible{outline:3px solid rgba(234,88,12,.5);outline-offset:2px}
+.cpop{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif}

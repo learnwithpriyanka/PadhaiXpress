@@ -1,8 +1,10 @@
 import React from 'react';
+import './TermsandConditions.css';
 import Footer from '../../Footer';
 
 const CancellationPolicy = () => {
   return (
+    <>
     <div className="terms-container">
       <div className="terms-content">
         <div className="terms-header">
@@ -31,8 +33,9 @@ const CancellationPolicy = () => {
           </p>
         </div>
       </div>
-      <Footer />
     </div>
+    <Footer />
+    </>
   );
 };
 

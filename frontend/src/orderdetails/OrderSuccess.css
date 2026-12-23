@@ -399,6 +399,8 @@
   align-items: center;
   justify-content: center;
   gap: 1rem;
+  margin: 1.25rem 0 1.75rem;
+  flex-wrap: wrap;
 }
 
 .btn-primary-gradient {

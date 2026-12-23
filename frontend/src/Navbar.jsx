@@ -167,6 +167,8 @@ function Navbar() {
           className={`navbar-toggle-modern${mobileMenuOpen ? ' active' : ''}`}
           type="button"
           aria-label="Toggle navigation"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-drawer"
           onClick={handleMobileMenuToggle}
         >
           <span className="navbar-toggle-bar top-bar" /><span className="navbar-toggle-bar middle-bar" /><span className="navbar-toggle-bar bottom-bar" />
@@ -174,31 +176,23 @@ function Navbar() {
         <div className="navbar-links-modern desktop-only">
           <ul className="navbar-list-modern">
             <li className="nav-item ">
-              <Link className="nav-link active" to="/" style={{ color: 'black' }}>
+              <Link className={`nav-link-item ${location.pathname === '/' ? 'active' : ''}`} aria-current={location.pathname === '/' ? 'page' : undefined} to="/">
                 Home
               </Link>
             </li>
             <li className="nav-item">
-              <Link className="nav-link active" aria-current="page" to="about" state={{ color: "black" }} style={{ color: 'black' }}>
-                About 
+              <Link className={`nav-link-item ${location.pathname === '/about' ? 'active' : ''}`} aria-current={location.pathname === '/about' ? 'page' : undefined} to="/about">
+                About
               </Link>
             </li>
             <li className="nav-item ">
-              <Link className="nav-link active" to="contact" style={{ color: 'black' }}>
+              <Link className={`nav-link-item ${location.pathname === '/contact' ? 'active' : ''}`} aria-current={location.pathname === '/contact' ? 'page' : undefined} to="/contact">
                 Contact
               </Link>
             </li>
             {!isLoggedIn && (
               <li className="nav-item">
-                <Link className={`nav-link-item ${location.pathname === '/contact' ? 'active' : ''}`} to="/contact">
-                  <PhoneCall size={16} />
-                  <span>Contact</span>
-                </Link>
-              </li>
-            )}
-            {!isLoggedIn && (
-              <li className="nav-item">
-                <Link className={`nav-link-item ${location.pathname === '/signup' ? 'active' : ''}`} to="/signup">
+                <Link className={`nav-link-item ${location.pathname === '/signup' ? 'active' : ''}`} aria-current={location.pathname === '/signup' ? 'page' : undefined} to="/signup">
                   <UserPlus size={16} />
                   <span>Signup</span>
                 </Link>
@@ -206,7 +200,7 @@ function Navbar() {
             )}
               {!isLoggedIn && (
                 <li className="nav-item">
-                  <Link className={`nav-link-item ${location.pathname === '/signin' ? 'active' : ''}`} to="/signin">
+                  <Link className={`nav-link-item ${location.pathname === '/signin' ? 'active' : ''}`} aria-current={location.pathname === '/signin' ? 'page' : undefined} to="/signin">
                     <LogIn size={16} />
                     <span>SignIn</span>
                   </Link>
@@ -219,13 +213,16 @@ function Navbar() {
                     onClick={toggleDropdown}
                     ref={profileButtonRef}
                     aria-label="User Account Menu"
+                    aria-expanded={showDropdown}
+                    aria-haspopup="true"
+                    aria-controls="profile-dropdown-menu"
                   >
                     <div className="profile-avatar-box">
                       {userEmail ? userEmail.charAt(0).toUpperCase() : <User size={18} />}
                     </div>
                   </button>
                   {showDropdown && (
-                    <div className="modern-dropdown-menu" onClick={(e) => e.stopPropagation()}>
+                    <div className="modern-dropdown-menu" id="profile-dropdown-menu" onClick={(e) => e.stopPropagation()}>
                       <div className="dropdown-header-card">
                         <div className="dropdown-user-email">{userEmail || 'Account'}</div>
                         <span className="dropdown-role-tag">{userRole ? userRole.toUpperCase() : 'STUDENT'}</span>
@@ -267,7 +264,7 @@ function Navbar() {
                 </li>
               )}
               <li className="nav-item">
-                <Link className="nav-cart-pill" to="/cart">
+                <Link className={`nav-cart-pill ${location.pathname === '/cart' ? 'active' : ''}`} aria-current={location.pathname === '/cart' ? 'page' : undefined} to="/cart">
                   <ShoppingCart size={18} />
                   <span>Cart</span>
                   <span className="cart-count-badge">{totalItems}</span>
@@ -287,9 +284,11 @@ function Navbar() {
         />
       )}
 
-      <aside 
+      <aside
+        id="mobile-drawer"
         className={`mobile-drawer-panel ${mobileMenuOpen ? 'open' : ''}`}
         aria-label="Mobile Menu Navigation"
+        aria-hidden={!mobileMenuOpen}
       >
         {/* Drawer Top Bar */}
         <div className="drawer-top-bar">
@@ -346,7 +345,7 @@ function Navbar() {
         <div className="drawer-menu-scroll">
           <div className="drawer-cards-stack">
             {/* 1. Home Card */}
-            <Link to="/" className="drawer-menu-card" onClick={closeMobileMenu}>
+            <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/' ? 'active' : ''}`} onClick={closeMobileMenu}>
               <div className="card-icon-circle">
                 <Home size={20} />
               </div>
@@ -358,7 +357,7 @@ function Navbar() {
             </Link>
 
             {/* 2. About Card */}
-            <Link to="/about" className="drawer-menu-card" onClick={closeMobileMenu}>
+            <Link to="/about" aria-current={location.pathname === '/about' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/about' ? 'active' : ''}`} onClick={closeMobileMenu}>
               <div className="card-icon-circle">
                 <Info size={20} />
               </div>
@@ -370,7 +369,7 @@ function Navbar() {
             </Link>
 
             {/* 3. Contact Card */}
-            <Link to="/contact" className="drawer-menu-card" onClick={closeMobileMenu}>
+            <Link to="/contact" aria-current={location.pathname === '/contact' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/contact' ? 'active' : ''}`} onClick={closeMobileMenu}>
               <div className="card-icon-circle">
                 <PhoneCall size={20} />
               </div>
@@ -384,7 +383,7 @@ function Navbar() {
             {/* Logged Out Specific Items (Signup & SignIn) */}
             {!isLoggedIn && (
               <>
-                <Link to="/signup" className="drawer-menu-card" onClick={closeMobileMenu}>
+                <Link to="/signup" aria-current={location.pathname === '/signup' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/signup' ? 'active' : ''}`} onClick={closeMobileMenu}>
                   <div className="card-icon-circle dark-btn">
                     <UserPlus size={20} />
                   </div>
@@ -395,7 +394,7 @@ function Navbar() {
                   <ChevronRight size={18} className="card-arrow" />
                 </Link>
 
-                <Link to="/signin" className="drawer-menu-card" onClick={closeMobileMenu}>
+                <Link to="/signin" aria-current={location.pathname === '/signin' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/signin' ? 'active' : ''}`} onClick={closeMobileMenu}>
                   <div className="card-icon-circle orange-btn">
                     <LogIn size={20} />
                   </div>
@@ -450,7 +449,7 @@ function Navbar() {
                   </Link>
                 )}
 
-                <Link to="/profile" className="drawer-menu-card" onClick={closeMobileMenu}>
+                <Link to="/profile" aria-current={location.pathname === '/profile' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/profile' ? 'active' : ''}`} onClick={closeMobileMenu}>
                   <div className="card-icon-circle">
                     <User size={20} />
                   </div>
@@ -461,7 +460,7 @@ function Navbar() {
                   <ChevronRight size={18} className="card-arrow" />
                 </Link>
 
-                <Link to="/orders" className="drawer-menu-card" onClick={closeMobileMenu}>
+                <Link to="/orders" aria-current={location.pathname === '/orders' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/orders' ? 'active' : ''}`} onClick={closeMobileMenu}>
                   <div className="card-icon-circle">
                     <Package size={20} />
                   </div>
@@ -489,7 +488,7 @@ function Navbar() {
             )}
 
             {/* Cart Card (Always shown at end) */}
-            <Link to="/cart" className="drawer-menu-card cart-highlight-card" onClick={closeMobileMenu}>
+            <Link to="/cart" aria-current={location.pathname === '/cart' ? 'page' : undefined} className={`drawer-menu-card cart-highlight-card ${location.pathname === '/cart' ? 'active' : ''}`} onClick={closeMobileMenu}>
               <div className="card-icon-circle orange-glow">
                 <ShoppingCart size={20} />
               </div>

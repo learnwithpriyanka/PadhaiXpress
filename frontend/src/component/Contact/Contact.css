@@ -789,3 +789,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Customer-pages polish */
+.contact-root-wrapper .glass-panel { background:#ffffff; backdrop-filter:none; -webkit-backdrop-filter:none; }
+.contact-root-wrapper .field-input, .contact-root-wrapper .field-textarea { font-size:16px; border-radius:12px; background:#ffffff; }
+.contact-root-wrapper .form-submit-btn { min-height:48px; }
+.contact-root-wrapper .btn-primary-gradient, .contact-root-wrapper .btn-glass-secondary { min-height:48px; }
+.contact-root-wrapper .method-card { min-height:44px; }
+@media (max-width: 768px) {
+  .contact-root-wrapper { display:flex; flex-direction:column; }
+  .contact-hero-section { order:1; }
+  .contact-form-section { order:2; }
+  .methods-section { order:3; }
+  .faq-section { order:4; }
+  .trust-section { order:5; }
+  .social-section { order:6; }
+  .cta-banner-section { order:7; }
+  .contact-section { padding:0 1rem; margin-bottom:2.5rem; width:100%; box-sizing:border-box; }
+}

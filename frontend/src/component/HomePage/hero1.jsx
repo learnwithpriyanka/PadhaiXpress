@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowRight, ShoppingBag, Recycle, FileText, Sparkles, Star, Zap } from 'lucide-react';
+import { ArrowRight, ShoppingBag, NotebookPen, FileText, Sparkles, Zap } from 'lucide-react';
 import './Hero1.css';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const Hero1 = () => {
   const navigate = useNavigate();
@@ -37,18 +37,18 @@ const Hero1 = () => {
 
             <div className="hero-text">
               <h1 className="hero-title">
-                Buy, Print & 
-                <span className="hero-title-accent">Recycle</span>
-                Educational Materials
+                Workbooks, Print &amp; 
+                <span className="hero-title-accent">Capstone Diary</span>
+                — Sab Ek Jagah
               </h1>
               <p className="hero-description">
-                Your one-stop marketplace for workbooks, print-ready PDFs, and eco-friendly book recycling. Quality education materials at affordable prices.
+                Semester lab workbooks, project PDF printing aur capstone diary print & binding — KL University students ke liye, affordable prices par.
               </p>
             </div>
 
             {/* Quick Action Cards */}
             <div className="hero-actions">
-              <div className="action-card" onClick={() => navigate('/workbook')}>
+              <Link to="/workbook" className="action-card">
                 <div className="action-icon-wrapper action-icon-blue">
                   <ShoppingBag size={20} />
                 </div>
@@ -56,9 +56,9 @@ const Hero1 = () => {
                   <div className="action-title">Buy Workbooks</div>
                   <div className="action-sub">Explore Catalog</div>
                 </div>
-              </div>
+              </Link>
 
-              <div className="action-card" onClick={() => navigate('/project')}>
+              <Link to="/project" className="action-card">
                 <div className="action-icon-wrapper action-icon-green">
                   <FileText size={20} />
                 </div>
@@ -66,17 +66,17 @@ const Hero1 = () => {
                   <div className="action-title">Print PDFs</div>
                   <div className="action-sub">Fast Print Ready</div>
                 </div>
-              </div>
+              </Link>
 
-              <div className="action-card" onClick={() => navigate('/recycle')}>
+              <Link to="/capstone-diary" className="action-card">
                 <div className="action-icon-wrapper action-icon-orange">
-                  <Recycle size={20} />
+                  <NotebookPen size={20} />
                 </div>
                 <div className="action-text-group">
-                  <div className="action-title">Recycle Books</div>
-                  <div className="action-sub">Eco Rewards</div>
+                  <div className="action-title">Capstone Diary</div>
+                  <div className="action-sub">Print &amp; Binding</div>
                 </div>
-              </div>
+              </Link>
             </div>
 
             {/* CTA & Trust Bar */}
@@ -87,14 +87,7 @@ const Hero1 = () => {
               </button>
               
               <div className="hero-trust-rating">
-                <div className="rating-stars">
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                  <Star size={14} fill="#f59e0b" color="#f59e0b" />
-                </div>
-                <span className="rating-text">4.9/5 from 1,000+ Students</span>
+                <span className="rating-text">KL University students ke liye — workbooks, print aur capstone diary</span>
               </div>
             </div>
           </div>
@@ -104,15 +97,20 @@ const Hero1 = () => {
             <div className="hero-image-glow"></div>
             <img
               src="/hero_education_banner.jpg"
-              alt="Educational Workbooks, Print PDFs and Eco Recycling"
+              alt="PadhaiXpress workbooks, project printing and capstone diary"
               className="hero-image"
+              width="1200"
+              height="896"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
             />
 
             {/* Floating Stat Badges */}
             <div className="floating-stat floating-stat-left">
               <div className="stat-icon-box">📚</div>
               <div>
-                <div className="stat-number">500+</div>
+                <div className="stat-number">Semester</div>
                 <div className="stat-label">Workbooks</div>
               </div>
             </div>
@@ -120,8 +118,8 @@ const Hero1 = () => {
             <div className="floating-stat floating-stat-right">
               <div className="stat-icon-box">⚡</div>
               <div>
-                <div className="stat-number">100%</div>
-                <div className="stat-label">Eco Friendly</div>
+                <div className="stat-number">Capstone</div>
+                <div className="stat-label">Print &amp; Binding</div>
               </div>
             </div>
 
