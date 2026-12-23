@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "test": "node --test tests/payment.test.js tests/printPricing.test.js",
+    "test": "node --test tests/payment.test.js tests/printPricing.test.js tests/announcement.test.js",
     "start": "node server.js",
     "postinstall": "npm --prefix ../frontend install --include=dev && npm --prefix ../frontend run build -- --outDir ../Backend/public --emptyOutDir",
     "dev": "nodemon server.js"

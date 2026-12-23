@@ -53,6 +53,8 @@ import PrintedOrders from './printer/PrintedOrders';
 import PrivacyPolicy from './component/PrivacyPolicy/PrivacyPolicy.jsx';
 import ProductManager from './admin/ProductManager.jsx';
 import LabPricingSettings from './admin/LabPricingSettings.jsx';
+import AnnouncementSettings from './admin/AnnouncementSettings.jsx';
+import AnnouncementBar from './components/AnnouncementBar.jsx';
 import CouponManager from './admin/CouponManager.jsx';
 import CustomWorkbookOrders from './admin/CustomWorkbookOrders.jsx';
 import DeliveredOrders from './admin/DeliveredOrders.jsx';
@@ -80,6 +82,7 @@ createRoot(document.getElementById('root')).render(
           <ScrollToTop />
           <InstallPrompt />
           <SEOWrapper>
+            <AnnouncementBar />
             <Navbar />
             <RealTimeNotifications />
             
@@ -113,6 +116,11 @@ createRoot(document.getElementById('root')).render(
             <Route path='/admin-dashboard/lab-pricing' element={
               <PrivateRoute allowedRoles={['admin']}>
                 <LabPricingSettings />
+              </PrivateRoute>
+            } />
+            <Route path='/admin-dashboard/announcement' element={
+              <PrivateRoute allowedRoles={['admin']}>
+                <AnnouncementSettings />
               </PrivateRoute>
             } />
             <Route path='/admin-dashboard/coupons' element={

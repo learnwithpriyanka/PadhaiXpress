@@ -1,0 +1,13 @@
+/* Announcement marquee — dark strip, brand orange stars, site font. */
+.ann-bar{background:#0f172a;color:#fff;height:34px;overflow:hidden;display:flex;align-items:center;
+  font:inherit;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.ann-track{display:flex;flex-shrink:0;min-width:100%;animation:ann-scroll linear infinite;will-change:transform}
+.ann-bar:hover .ann-track{animation-play-state:paused}
+.ann-half{display:flex;flex-shrink:0;align-items:center}
+.ann-item{display:inline-flex;align-items:center;white-space:nowrap;padding:0 14px}
+.ann-star{color:#f97316;margin-left:28px;font-size:.7rem}
+@keyframes ann-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){
+  .ann-track{animation:none;justify-content:center}
+  .ann-half[aria-hidden="true"]{display:none}
+}

@@ -7,6 +7,7 @@ const links = [
   { to: '/admin-dashboard', label: 'Dashboard' },
   { to: '/admin-dashboard/product-manager', label: 'Products' },
   { to: '/admin-dashboard/lab-pricing', label: 'Lab Workbook Pricing' },
+  { to: '/admin-dashboard/announcement', label: 'Announcement Bar' },
   { to: '/admin-dashboard/coupons', label: 'Coupons' },
   { to: '/admin-dashboard/custom-workbooks', label: 'Custom Workbooks' },
   { to: '/admin-dashboard/capstone-diary', label: 'Capstone Diary' },

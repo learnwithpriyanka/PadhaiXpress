@@ -1,0 +1,18 @@
+/* Announcement Bar admin editor — brand palette, mobile-first. */
+.ann-toggle{display:flex;align-items:center;gap:10px;font-weight:700;color:#334155;
+  min-height:44px;cursor:pointer;margin-bottom:14px}
+.ann-toggle input{width:22px;height:22px;accent-color:#ea580c}
+.ann-preview-label{font-size:.82rem;font-weight:700;color:#64748b;margin-bottom:6px}
+.ann-rows{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.ann-row{display:flex;align-items:center;gap:8px}
+.ann-row input[type="checkbox"]{width:22px;height:22px;flex-shrink:0;accent-color:#ea580c}
+.ann-row input[type="text"]{flex:1;min-width:0;min-height:50px;padding:11px 13px;
+  border:1.5px solid #fed7aa;border-radius:12px;font:inherit;font-size:16px;font-weight:600;
+  background:#fff7ed;color:#0f172a;text-transform:uppercase}
+.ann-row input[type="text"]:focus{outline:2px solid #fdba74;border-color:#ea580c;background:#fff}
+.ann-row button{min-width:44px;min-height:44px;border:1.5px solid #fed7aa;border-radius:12px;
+  background:#fff;color:#9a3412;font:inherit;font-weight:800;cursor:pointer;flex-shrink:0}
+.ann-row button:disabled{opacity:.35;cursor:default}
+.ann-row button.ann-del{color:#b91c1c;border-color:#fecaca}
+.ann-add{min-height:50px;width:100%;border:1.5px dashed #fdba74;border-radius:12px;
+  background:#fff7ed;color:#9a3412;font:inherit;font-weight:800;cursor:pointer}
