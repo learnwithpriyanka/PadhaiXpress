@@ -15,7 +15,6 @@ const CUSTOMER_FIELDS = [
   ['free_delivery_threshold', 'Free delivery above (₹)', 'Isse upar ke order par delivery free. Abhi ₹700 hai.'],
   ['processing_charge', 'Processing charge (₹)', 'Abhi ₹8 hai.'],
   ['tax_rate_percent', 'Tax / GST (%)', 'Abhi 4% hai.'],
-  ['discount_percent', 'Sab books par discount (%)', 'Har book par ye discount lagega, asli price kaat kar dikhega. Kisi book ka alag discount Product Manager me book edit karke set karo. 0 = discount band.'],
 ];
 const PRINTER_FIELDS = [
   ['printer_double_rate', 'Printer double-sided rate (₹/page)', 'Printer ko per page. Abhi ₹0.43 hai.'],
@@ -61,7 +60,7 @@ export default function LabPricingSettings() {
       if (!res.ok) throw new Error(data.error || 'Save failed');
       clearLabSettingsCache();
       setForm({ ...DEFAULT_LAB_SETTINGS, ...data.settings });
-      setMessage('✅ Pricing save ho gayi. Book list, cart, checkout aur payment — har jagah naya rate lagega.');
+      setMessage(`✅ Pricing save ho gayi. Book list, cart, checkout aur payment — har jagah naya rate lagega.${data.note ? ' ⚠️ ' + data.note : ''}`);
     } catch (e) { setMessage(`❌ ${e.message}`); }
     setSaving(false);
   };
@@ -91,6 +90,36 @@ export default function LabPricingSettings() {
         {loading ? <p>Loading…</p> : (<>
           <h2 className="ps-section-title">Customer Rates</h2>
           <div className="ps-grid">{CUSTOMER_FIELDS.map(field)}</div>
+          <div className="ps-discount">
+            <div className="ps-discount-head">
+              <div>
+                <h2 className="ps-section-title">🏷️ Discount {form.discount_enabled === false ? 'OFF' : 'ON'}</h2>
+                <p className="ps-hint">
+                  {form.discount_enabled === false
+                    ? 'Discount band hai — customer ko pura price dikhega, koi kaata price nahi.'
+                    : 'Discount chalu hai — asli price kaat kar discount wala price dikhega.'}
+                  {' '}Kisi book ka alag discount Product Manager me book edit karke set karo; OFF karne par woh bhi band ho jayega.
+                </p>
+              </div>
+              <button type="button" role="switch" aria-checked={form.discount_enabled !== false}
+                aria-label="Discount ON/OFF"
+                className={`ps-switch${form.discount_enabled === false ? '' : ' on'}`}
+                onClick={() => setForm({ ...form, discount_enabled: form.discount_enabled === false })}>
+                <span className="ps-switch-knob" />
+                <span className="ps-switch-text">{form.discount_enabled === false ? 'OFF' : 'ON'}</span>
+              </button>
+            </div>
+            <label className="ps-field">
+              Sab books par discount (%)
+              <input type="number" inputMode="decimal" step="any" min="0" max="100"
+                value={form.discount_percent} disabled={form.discount_enabled === false}
+                onChange={(e) => setForm({ ...form, discount_percent: e.target.value })} />
+              <span className="ps-hint">Har book par ye discount lagega. Badal kar Save dabao, customer side turant badal jayega.</span>
+            </label>
+            <button onClick={save} disabled={saving} className="ps-save">
+              {saving ? 'Saving…' : 'Save Discount Setting'}
+            </button>
+          </div>
           <p className="ps-example">
             Example: per-page ₹2, 100 pages wali book — Double-sided <b>₹{example(form.double_multiplier)}</b>,
             Single-sided <b>₹{example(form.single_multiplier)}</b>

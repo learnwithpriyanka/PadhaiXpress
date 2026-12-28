@@ -37,7 +37,10 @@ router.put('/settings', authenticate, async (req, res) => {
   if ((await getRole(supabase, req.user.id)) !== 'admin')
     return res.status(403).json({ error: 'Admin access required' });
   const patch = { id: 1, updated_at: new Date().toISOString() };
+  if (req.body?.discount_enabled !== undefined)
+    patch.discount_enabled = req.body.discount_enabled === true || req.body.discount_enabled === 'true';
   for (const k of Object.keys(DEFAULT_LAB_SETTINGS)) {
+    if (k === 'discount_enabled') continue;
     if (req.body?.[k] !== undefined) {
       const v = Number(req.body[k]);
       if (!Number.isFinite(v) || v < 0 || (k === 'discount_percent' && v > 100))
@@ -45,13 +48,21 @@ router.put('/settings', authenticate, async (req, res) => {
       patch[k] = v;
     }
   }
-  const { data, error } = await supabase.from('lab_pricing_settings').upsert(patch).select().single();
+  let { data, error } = await supabase.from('lab_pricing_settings').upsert(patch).select().single();
+  let note = '';
+  // discount columns may not exist yet (migrations 010/011 not run):
+  // save the rest instead of failing, and tell admin what is pending.
+  if (error && /discount_(percent|enabled)/.test(error.message || '')) {
+    const { discount_percent, discount_enabled, ...rest } = patch;
+    ({ data, error } = await supabase.from('lab_pricing_settings').upsert(rest).select().single());
+    if (!error) note = 'Discount ON/OFF save karne ke liye Supabase me migration 010 + 011 ka SQL chalao.';
+  }
   if (error)
     return res.status(502).json({
       error: 'Lab pricing setup incomplete: run Backend/supabase/migrations/006_lab_workbook_pricing.sql in Supabase SQL Editor.',
     });
   clearLabSettingsCache();
-  res.json({ settings: { ...DEFAULT_LAB_SETTINGS, ...data }, configured: true });
+  res.json({ settings: { ...DEFAULT_LAB_SETTINGS, ...data }, configured: true, note });
 });
 
 module.exports = router;

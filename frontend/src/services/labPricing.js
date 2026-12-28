@@ -16,6 +16,9 @@ export const DEFAULT_LAB_SETTINGS = {
   // Global Lab Workbook discount %. Code default 0 so nothing changes
   // until migration 010 runs (it sets 10) or admin edits it.
   discount_percent: 0,
+  // Master ON/OFF switch (migration 011). Default true so the %
+  // above behaves as before until admin turns discount OFF.
+  discount_enabled: true,
   printer_single_rate: 0.85,
   printer_double_rate: 0.43,
   printer_book_charge: 53,
@@ -58,6 +61,8 @@ export function useLabPricing() {
 // wins when set; empty/null means the global Lab Pricing discount.
 // 0 = no discount. Clamped 0-100.
 export function labDiscountPercent(product, settings = DEFAULT_LAB_SETTINGS) {
+  // Master switch OFF = no discount anywhere (global or per-book).
+  if (settings.discount_enabled === false) return 0;
   const raw = product?.discount_percent;
   const v = raw === null || raw === undefined || raw === ''
     ? Number(settings.discount_percent) || 0

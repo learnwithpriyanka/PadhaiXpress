@@ -24,3 +24,10 @@ test('coupon applies on top of discounted subtotal', () => {
   assert.strictEqual(p.subtotal, 328.5);
   assert.strictEqual(p.discount, 33);
 });
+
+test('master switch OFF = no discount anywhere, even per-book override', () => {
+  const off = { ...settings, discount_enabled: false };
+  assert.strictEqual(calculateItemBasePrice(book, 'double', off), 182.5);
+  assert.strictEqual(calculateItemBasePrice({ ...book, discount_percent: 15 }, 'double', off), 182.5);
+  assert.strictEqual(calculateItemBasePrice({ ...book, discount_percent: 15 }, 'double', settings), 155.13);
+});

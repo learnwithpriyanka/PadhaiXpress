@@ -27,6 +27,7 @@ const DEFAULT_LAB_SETTINGS = {
   processing_charge: 8,
   tax_rate_percent: 4,
   discount_percent: 0, // migration 010 sets 10; 0 until then
+  discount_enabled: true, // migration 011; master ON/OFF switch
   printer_single_rate: 0.85,
   printer_double_rate: 0.43,
   printer_book_charge: 53,
@@ -61,6 +62,7 @@ function round2(n) {
 // costs 25% less, plus a flat Rs 70 binding charge — exactly as the
 // frontend computes it. Rounded to 2 decimals per unit, as there.
 function labDiscountPercent(product, settings = DEFAULT_LAB_SETTINGS) {
+  if (settings.discount_enabled === false) return 0;
   const raw = product?.discount_percent;
   const v = raw === null || raw === undefined || raw === ''
     ? Number(settings.discount_percent) || 0
