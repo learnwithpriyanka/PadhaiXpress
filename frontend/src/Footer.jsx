@@ -173,8 +173,8 @@ function Footer() {
               </div>
               <div className="footer-contact-item">
                 <Phone className="contact-icon" />
-                <a href="tel:+918294291858" className="contact-link">
-                  +91 82942 91858
+                <a href="tel:+918863035205" className="contact-link">
+                  +91 88630 35205
                 </a>
               </div>
               <div className="footer-contact-item">

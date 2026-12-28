@@ -97,8 +97,8 @@ const ContactMe = () => {
       icon: <Phone size={22} />,
       title: 'Order Support',
       description: 'Queries regarding workbook orders & delivery',
-      info: '+91 8294291858',
-      action: () => window.open('tel:+918294291858'),
+      info: '+91 8863035205',
+      action: () => window.open('tel:+918863035205'),
       badge: 'Order Line'
     },
     {

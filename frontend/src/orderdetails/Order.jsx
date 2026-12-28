@@ -377,7 +377,7 @@ const Order = () => {
             <div className="stat-card glass-panel phone-card">
               <div className="stat-icon-box phone-bg"><Phone size={18} /></div>
               <div>
-                <div className="stat-value font-sm">+91 8294291858</div>
+                <div className="stat-value font-sm">+91 8863035205</div>
                 <div className="stat-label">Fast Resolution Line</div>
               </div>
             </div>

@@ -371,9 +371,9 @@ const ViewOrderDetailsPage = () => {
               </div>
 
               <div className="support-contact-list">
-                <a href="tel:+918294291858" className="support-contact-item">
+                <a href="tel:+918863035205" className="support-contact-item">
                   <Phone size={14} />
-                  <span>+91 8294291858</span>
+                  <span>+91 8863035205</span>
                 </a>
                 <a href="mailto:support@padhaixpress.in" className="support-contact-item">
                   <Mail size={14} />

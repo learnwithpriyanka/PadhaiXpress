@@ -279,9 +279,9 @@ const OrderSuccess = () => {
                   <Mail size={15} />
                   <span>support@padhaixpress.in</span>
                 </a>
-                <a href="tel:+918294291858" className="support-channel-link">
+                <a href="tel:+918863035205" className="support-channel-link">
                   <Phone size={15} />
-                  <span>+91 8294291858</span>
+                  <span>+91 8863035205</span>
                 </a>
                 <a href="https://t.me/padhaiexpress" target="_blank" rel="noopener noreferrer" className="support-channel-link">
                   <Send size={15} />
