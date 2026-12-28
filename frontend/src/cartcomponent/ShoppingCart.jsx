@@ -3,7 +3,7 @@ import { useCart } from './CartContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { checkOrderStatus } from '../utils/orderControl';
 import { supabase } from '../supabaseClient';
-import { useLabPricing, labBookPrice, labDeliveryCharge } from '../services/labPricing';
+import { useLabPricing, labBookPrice, labBookOriginalPrice, labDiscountPercent, labDeliveryCharge } from '../services/labPricing';
 import { 
   ShoppingBag, 
   ShoppingCart as CartIcon, 
@@ -253,7 +253,7 @@ const ShoppingCart = () => {
 
                         <div className="cart-item-bottom">
                           <div className="item-price">
-                            <div className="item-price-amount">₹{calculateItemBasePrice(item).toFixed(2)}</div>
+                            <div className="item-price-amount">₹{calculateItemBasePrice(item).toFixed(2)}{labDiscountPercent(item.product, labSettings) > 0 && <> <s style={{ color: '#94a3b8', fontSize: '0.85em' }}>₹{labBookOriginalPrice(item.product, item.page_type, labSettings).toFixed(2)}</s> <span style={{ color: '#16a34a', fontSize: '0.8em', fontWeight: 800 }}>{labDiscountPercent(item.product, labSettings)}% OFF</span></>}</div>
                             <div className="item-price-label">Per workbook</div>
                             {item.quantity > 1 && (
                               <div className="item-line-total">₹{(calculateItemBasePrice(item) * item.quantity).toFixed(2)} for {item.quantity}</div>

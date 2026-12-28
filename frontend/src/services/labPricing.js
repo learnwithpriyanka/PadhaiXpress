@@ -13,6 +13,9 @@ export const DEFAULT_LAB_SETTINGS = {
   free_delivery_threshold: 700,
   processing_charge: 8,
   tax_rate_percent: 4,
+  // Global Lab Workbook discount %. Code default 0 so nothing changes
+  // until migration 010 runs (it sets 10) or admin edits it.
+  discount_percent: 0,
   printer_single_rate: 0.85,
   printer_double_rate: 0.43,
   printer_book_charge: 53,
@@ -51,13 +54,33 @@ export function useLabPricing() {
   return settings;
 }
 
-// Base price of one workbook. `product` has per_page_price + pages.
-export function labBookPrice(product, pageType, settings = DEFAULT_LAB_SETTINGS) {
+// Discount % for one book: per-book override (products.discount_percent)
+// wins when set; empty/null means the global Lab Pricing discount.
+// 0 = no discount. Clamped 0-100.
+export function labDiscountPercent(product, settings = DEFAULT_LAB_SETTINGS) {
+  const raw = product?.discount_percent;
+  const v = raw === null || raw === undefined || raw === ''
+    ? Number(settings.discount_percent) || 0
+    : Number(raw) || 0;
+  return Math.min(100, Math.max(0, v));
+}
+
+// Price before discount (shown struck through). `product` has
+// per_page_price + pages.
+export function labBookOriginalPrice(product, pageType, settings = DEFAULT_LAB_SETTINGS) {
   const base = (Number(product?.per_page_price) || 0) * (Number(product?.pages) || 0);
   const price = pageType === 'single'
     ? base * Number(settings.single_multiplier) + Number(settings.binding_charge)
     : base * Number(settings.double_multiplier) + Number(settings.binding_charge);
   return Number(price.toFixed(2));
+}
+
+// Price the customer actually pays — discount applied. Book list, cart,
+// checkout and backend payment all use this, so shown = charged.
+export function labBookPrice(product, pageType, settings = DEFAULT_LAB_SETTINGS) {
+  const original = labBookOriginalPrice(product, pageType, settings);
+  const pct = labDiscountPercent(product, settings);
+  return Number((original * (1 - pct / 100)).toFixed(2));
 }
 
 export function labDeliveryCharge(subtotal, settings = DEFAULT_LAB_SETTINGS) {

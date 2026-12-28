@@ -5,7 +5,7 @@ import Klimage from '../assets/klimage.png';
 import './OrderdetailPage.css';
 import { supabase } from '../supabaseClient';
 import { createPaymentOrder, verifyPayment, createCodOrder } from '../services/api';
-import { useLabPricing, labBookPrice, labDeliveryCharge } from '../services/labPricing';
+import { useLabPricing, labBookPrice, labBookOriginalPrice, labDiscountPercent, labDeliveryCharge } from '../services/labPricing';
 import { useToast } from '../components/ToastContext';
 import { 
   Lock, 
@@ -842,7 +842,7 @@ const OrderdetailPage = () => {
                         <div className="order-item-price-stack">
                           <span className="qty-lbl">Qty: {item.quantity}</span>
                           <div className="price-display-inline">
-                            <span className="unit-price-text">₹{calculateItemBasePrice(item).toFixed(2)}</span>
+                            <span className="unit-price-text">₹{calculateItemBasePrice(item).toFixed(2)}{labDiscountPercent(item.product, labSettings) > 0 && <> <s style={{ color: '#94a3b8' }}>₹{labBookOriginalPrice(item.product, item.page_type, labSettings).toFixed(2)}</s> <span style={{ color: '#16a34a', fontWeight: 800 }}>{labDiscountPercent(item.product, labSettings)}% OFF</span></>}</span>
                           </div>
                         </div>
                         <span className="item-subtotal-val">₹{(calculateItemBasePrice(item) * item.quantity).toFixed(2)}</span>

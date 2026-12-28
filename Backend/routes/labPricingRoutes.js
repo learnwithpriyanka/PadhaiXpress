@@ -40,7 +40,7 @@ router.put('/settings', authenticate, async (req, res) => {
   for (const k of Object.keys(DEFAULT_LAB_SETTINGS)) {
     if (req.body?.[k] !== undefined) {
       const v = Number(req.body[k]);
-      if (!Number.isFinite(v) || v < 0)
+      if (!Number.isFinite(v) || v < 0 || (k === 'discount_percent' && v > 100))
         return res.status(400).json({ error: `${k} must be a non-negative number` });
       patch[k] = v;
     }

@@ -24,7 +24,7 @@ import './ProductManager.css';
 import AdminSidebar from './AdminSidebar';
 import { PDFDocument } from 'pdf-lib';
 import Klimage from '../assets/klimage.png';
-import { useLabPricing, labBookPrice } from '../services/labPricing';
+import { useLabPricing, labBookPrice, labDiscountPercent } from '../services/labPricing';
 
 const DEFAULT_BOOK_IMAGE = Klimage;
 // Per-page rate is not asked in the form; it comes from the admin
@@ -41,6 +41,7 @@ const initialForm = {
   pagetype: 'single',
   year: '',
   sem: '',
+  discount_percent: '',
 };
 
 function ProductManager() {
@@ -146,22 +147,27 @@ function ProductManager() {
       // products.price keeps the calculated double-side price so no
       // screen ever shows the old pages+50 figure.
       per_page_price: perPagePrice,
-      price: labBookPrice({ per_page_price: perPagePrice, pages: pagesCount }, 'double', labSettings),
+      // Per-book discount override; empty = global Lab Pricing discount.
+      discount_percent: form.discount_percent === '' || form.discount_percent === null || form.discount_percent === undefined
+        ? null
+        : Math.min(100, Math.max(0, Number(form.discount_percent) || 0)),
+      price: labBookPrice({ per_page_price: perPagePrice, pages: pagesCount, discount_percent: form.discount_percent === '' ? null : form.discount_percent }, 'double', labSettings),
       pages: pagesCount,
       image: pdfUrl,
       pagetype: 'single',
       year: form.year,
       sem: form.sem,
     };
-    if (editingId) {
-      // Update
-      const { error } = await supabase.from('products').update(productData).eq('id', editingId);
-      if (error) setError(error.message);
-    } else {
-      // Create
-      const { error } = await supabase.from('products').insert([{ ...productData, id: crypto.randomUUID() }]);
-      if (error) setError(error.message);
-    }
+    const save = async (data) => editingId
+      ? supabase.from('products').update(data).eq('id', editingId)
+      : supabase.from('products').insert([{ ...data, id: crypto.randomUUID() }]);
+    let { error } = await save(productData);
+    if (error && /discount_percent/.test(error.message || '')) {
+      // Migration 010 not run yet: save without the column.
+      const { discount_percent, ...rest } = productData;
+      ({ error } = await save(rest));
+      if (!error) setError('Book save ho gayi, lekin per-book discount ke liye pehle SQL 010 run karo.');
+    } else if (error) setError(error.message);
     setForm(initialForm);
     setPdfFile(null);
     setEditingId(null);
@@ -171,7 +177,7 @@ function ProductManager() {
 
   // Edit product
   function handleEdit(product) {
-    setForm({ ...initialForm, ...product, pagetype: 'single', pages: product.pages ?? '' });
+    setForm({ ...initialForm, ...product, pagetype: 'single', pages: product.pages ?? '', discount_percent: product.discount_percent ?? '' });
     setEditingId(product.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -353,6 +359,19 @@ function ProductManager() {
                   className="pm-input"
                 />
               </div>
+
+              {editingId && (
+                <div className="pm-form-field">
+                  <label className="pm-label" htmlFor="pm-discount">Is book par discount (%)</label>
+                  <input
+                    id="pm-discount" name="discount_percent" type="number" min="0" max="100" step="any"
+                    placeholder={`Khaali chhodo = sab books wala ${labSettings.discount_percent || 0}% lagega`}
+                    value={form.discount_percent}
+                    onChange={handleChange}
+                    className="pm-input"
+                  />
+                </div>
+              )}
 
               {/* Enhanced File Dropzone Box */}
               <div className="pm-form-field full-width">
@@ -544,6 +563,7 @@ function ProductManager() {
                       <td>
                         <span className="pm-price-text">Double ₹{labBookPrice(product, 'double', labSettings).toFixed(2)}</span>
                         <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Single ₹{labBookPrice(product, 'single', labSettings).toFixed(2)}</div>
+                        {labDiscountPercent(product, labSettings) > 0 && <div style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700 }}>{labDiscountPercent(product, labSettings)}% OFF{product.discount_percent !== null && product.discount_percent !== undefined ? ' (is book ka)' : ''}</div>}
                       </td>
                       <td>
                         <span className="pm-badge-chip pages">

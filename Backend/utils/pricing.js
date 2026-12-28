@@ -26,6 +26,7 @@ const DEFAULT_LAB_SETTINGS = {
   free_delivery_threshold: 700,
   processing_charge: 8,
   tax_rate_percent: 4,
+  discount_percent: 0, // migration 010 sets 10; 0 until then
   printer_single_rate: 0.85,
   printer_double_rate: 0.43,
   printer_book_charge: 53,
@@ -59,6 +60,14 @@ function round2(n) {
 // Single side costs 30% more than the double-side base, double side
 // costs 25% less, plus a flat Rs 70 binding charge — exactly as the
 // frontend computes it. Rounded to 2 decimals per unit, as there.
+function labDiscountPercent(product, settings = DEFAULT_LAB_SETTINGS) {
+  const raw = product?.discount_percent;
+  const v = raw === null || raw === undefined || raw === ''
+    ? Number(settings.discount_percent) || 0
+    : Number(raw) || 0;
+  return Math.min(100, Math.max(0, v));
+}
+
 function calculateItemBasePrice(product, pageType, settings = DEFAULT_LAB_SETTINGS) {
   const perPagePrice = Number(product?.per_page_price) || 0;
   const pages = Number(product?.pages) || 0;
@@ -67,7 +76,8 @@ function calculateItemBasePrice(product, pageType, settings = DEFAULT_LAB_SETTIN
     pageType === 'single'
       ? doublePrice * Number(settings.single_multiplier) + Number(settings.binding_charge)
       : doublePrice * Number(settings.double_multiplier) + Number(settings.binding_charge);
-  return round2(basePrice);
+  const pct = labDiscountPercent(product, settings);
+  return round2(round2(basePrice) * (1 - pct / 100));
 }
 
 // Discount in rupees for a coupon row applied to a subtotal (rupees).
@@ -108,6 +118,7 @@ module.exports = {
   loadLabSettings,
   clearLabSettingsCache,
   calculateItemBasePrice,
+  labDiscountPercent,
   calculateCouponDiscount,
   priceOrder,
   FREE_DELIVERY_ABOVE,

@@ -4,7 +4,7 @@ import { supabase } from '../../supabaseClient';
 import "./WorkBook.css";
 import { useCart } from '../../cartcomponent/CartContext';
 import { checkOrderStatus } from '../../utils/orderControl';
-import { useLabPricing, labBookPrice } from '../../services/labPricing';
+import { useLabPricing, labBookPrice, labBookOriginalPrice, labDiscountPercent } from '../../services/labPricing';
 import { useToast } from '../../components/ToastContext';
 import Klimage from '../../assets/klimage.png';
 import CustomPdfViewer from '../../components/CustomPdfViewer';
@@ -263,6 +263,8 @@ const Year = ({
               displayedData.map((wb, index) => {
                 const cartItem = cart.find((cartItem) => cartItem.product_id === wb.id);
                 const originalPrice = getOriginalPrice(wb).toFixed(2);
+                const mrpPrice = labBookOriginalPrice(wb, 'double', labSettings).toFixed(2);
+                const discountPct = labDiscountPercent(wb, labSettings);
 
                 return (
                   <div 
@@ -307,6 +309,8 @@ const Year = ({
                         <Tag size={13} />
                         <span className="card-price-text">
                           <span>₹{originalPrice}</span>
+                          {discountPct > 0 && <s style={{ color: '#94a3b8', fontWeight: 600 }}>₹{mrpPrice}</s>}
+                          {discountPct > 0 && <small style={{ color: '#16a34a', fontWeight: 800 }}>{discountPct}% OFF</small>}
                           <small className="card-price-side">Double Side</small>
                         </span>
                       </span>

@@ -112,10 +112,18 @@ function normalizeItems(items) {
 // { pricedItems, subtotal } or { error }.
 async function priceItemsFromSupabase(supabase, items) {
   const productIds = [...new Set(items.map((i) => i.productId))];
-  const { data: products, error } = await supabase
+  let { data: products, error } = await supabase
     .from('products')
-    .select('id, per_page_price, pages')
+    .select('id, per_page_price, pages, discount_percent')
     .in('id', productIds);
+  if (error) {
+    // discount_percent column may not exist yet (migration 010 not run):
+    // fall back so ordering keeps working with the global discount only.
+    ({ data: products, error } = await supabase
+      .from('products')
+      .select('id, per_page_price, pages')
+      .in('id', productIds));
+  }
   if (error) {
     console.error('Product lookup error:', error.message);
     return { error: 'Could not load product prices. Please try again.', status: 502 };

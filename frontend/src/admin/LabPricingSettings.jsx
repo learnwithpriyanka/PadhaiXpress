@@ -15,6 +15,7 @@ const CUSTOMER_FIELDS = [
   ['free_delivery_threshold', 'Free delivery above (₹)', 'Isse upar ke order par delivery free. Abhi ₹700 hai.'],
   ['processing_charge', 'Processing charge (₹)', 'Abhi ₹8 hai.'],
   ['tax_rate_percent', 'Tax / GST (%)', 'Abhi 4% hai.'],
+  ['discount_percent', 'Sab books par discount (%)', 'Har book par ye discount lagega, asli price kaat kar dikhega. Kisi book ka alag discount Product Manager me book edit karke set karo. 0 = discount band.'],
 ];
 const PRINTER_FIELDS = [
   ['printer_double_rate', 'Printer double-sided rate (₹/page)', 'Printer ko per page. Abhi ₹0.43 hai.'],
