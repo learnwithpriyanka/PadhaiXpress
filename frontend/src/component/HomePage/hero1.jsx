@@ -29,12 +29,6 @@ const Hero1 = () => {
               <span>Educational Hub for Students & Learners</span>
             </div>
 
-            {/* Discount Banner */}
-            <div className="hero-discount-banner">
-              <span className="discount-badge">🎉 SPECIAL OFFER</span>
-              <span className="discount-text"><strong>New prices</strong> on workbooks!</span>
-            </div>
-
             <div className="hero-text">
               <h1 className="hero-title">
                 Workbooks, Print &amp; 

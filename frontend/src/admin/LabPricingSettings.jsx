@@ -120,6 +120,46 @@ export default function LabPricingSettings() {
               {saving ? 'Saving…' : 'Save Discount Setting'}
             </button>
           </div>
+          <div className="ps-discount">
+            <div className="ps-discount-head">
+              <div>
+                <h2 className="ps-section-title">🎉 Home Page Special Offer Banner {form.offer_banner_enabled === false ? 'OFF' : 'ON'}</h2>
+                <p className="ps-hint">
+                  {form.offer_banner_enabled === false
+                    ? 'Banner band hai — home page par nahi dikhega.'
+                    : 'Banner home page par bade me dikh raha hai. Discount % upar wali discount setting se apne aap aata hai — discount OFF ho to % nahi dikhega.'}
+                </p>
+              </div>
+              <button type="button" role="switch" aria-checked={form.offer_banner_enabled !== false}
+                aria-label="Offer banner ON/OFF"
+                className={`ps-switch${form.offer_banner_enabled === false ? '' : ' on'}`}
+                onClick={() => setForm({ ...form, offer_banner_enabled: form.offer_banner_enabled === false })}>
+                <span className="ps-switch-knob" />
+                <span className="ps-switch-text">{form.offer_banner_enabled === false ? 'OFF' : 'ON'}</span>
+              </button>
+            </div>
+            <div className="ps-grid">
+              <label className="ps-field">
+                Offer title (festival text)
+                <input type="text" maxLength="80" value={form.offer_title || ''}
+                  placeholder="e.g. New Year Special Offer"
+                  disabled={form.offer_banner_enabled === false}
+                  onChange={(e) => setForm({ ...form, offer_title: e.target.value })} />
+                <span className="ps-hint">Festival ke hisaab se badlo — New Year, Diwali, admission season.</span>
+              </label>
+              <label className="ps-field">
+                Coupon code (banner me dikhana ho to)
+                <input type="text" maxLength="30" value={form.offer_coupon_code || ''}
+                  placeholder="e.g. NEWYEAR10 — khaali chhodo to nahi dikhega"
+                  disabled={form.offer_banner_enabled === false}
+                  onChange={(e) => setForm({ ...form, offer_coupon_code: e.target.value.toUpperCase() })} />
+                <span className="ps-hint">Customer tap karke copy kar sakega. Coupon pehle Coupon Manager me bana hona chahiye.</span>
+              </label>
+            </div>
+            <button onClick={save} disabled={saving} className="ps-save">
+              {saving ? 'Saving…' : 'Save Offer Banner'}
+            </button>
+          </div>
           <p className="ps-example">
             Example: per-page ₹2, 100 pages wali book — Double-sided <b>₹{example(form.double_multiplier)}</b>,
             Single-sided <b>₹{example(form.single_multiplier)}</b>

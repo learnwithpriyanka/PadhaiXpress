@@ -19,6 +19,10 @@ export const DEFAULT_LAB_SETTINGS = {
   // Master ON/OFF switch (migration 011). Default true so the %
   // above behaves as before until admin turns discount OFF.
   discount_enabled: true,
+  // Home Special Offer banner (migration 012), admin-controlled.
+  offer_banner_enabled: true,
+  offer_title: 'New Year Special Offer',
+  offer_coupon_code: '',
   printer_single_rate: 0.85,
   printer_double_rate: 0.43,
   printer_book_charge: 53,

@@ -28,6 +28,9 @@ const DEFAULT_LAB_SETTINGS = {
   tax_rate_percent: 4,
   discount_percent: 0, // migration 010 sets 10; 0 until then
   discount_enabled: true, // migration 011; master ON/OFF switch
+  offer_banner_enabled: true, // migration 012; home Special Offer banner
+  offer_title: 'New Year Special Offer',
+  offer_coupon_code: '', // khaali = banner me coupon nahi dikhega
   printer_single_rate: 0.85,
   printer_double_rate: 0.43,
   printer_book_charge: 53,
@@ -115,7 +118,13 @@ function priceOrder(items, coupon, settings = DEFAULT_LAB_SETTINGS) {
   return { subtotal, discount, delivery, processing, tax, total };
 }
 
+// Home Special Offer banner text (migration 012). Plain text only.
+function sanitizeOfferText(value, max) {
+  return String(value ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
 module.exports = {
+  sanitizeOfferText,
   DEFAULT_LAB_SETTINGS,
   loadLabSettings,
   clearLabSettingsCache,

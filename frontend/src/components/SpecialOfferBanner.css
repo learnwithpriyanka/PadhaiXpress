@@ -1,0 +1,106 @@
+/* Home Special Offer banner — existing orange brand (#ea580c / cream). */
+.offer-banner-wrap {
+  width: 95%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 0;
+  box-sizing: border-box;
+}
+.offer-banner {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  background: linear-gradient(120deg, #7c2d12 0%, #ea580c 55%, #f97316 100%);
+  border-radius: 24px;
+  padding: 2rem 2.25rem;
+  color: #fff7ed;
+  box-shadow: 0 18px 40px rgba(234, 88, 12, 0.35);
+}
+.offer-banner-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(255, 237, 213, 0.35), transparent 45%),
+    radial-gradient(circle at 8% 90%, rgba(124, 45, 18, 0.45), transparent 50%);
+  pointer-events: none;
+}
+.offer-banner-text { position: relative; flex: 1 1 320px; min-width: 0; }
+.offer-banner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  background: rgba(255, 247, 237, 0.18);
+  border: 1px solid rgba(255, 237, 213, 0.55);
+  color: #ffedd5;
+  font-weight: 800;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+}
+.offer-banner-title {
+  margin: 0.7rem 0 0;
+  font-size: clamp(1.9rem, 5vw, 3rem);
+  line-height: 1.08;
+  font-weight: 900;
+  color: #ffffff;
+}
+.offer-banner-sub {
+  margin: 0.6rem 0 0;
+  font-size: clamp(1rem, 2.6vw, 1.2rem);
+  color: #ffedd5;
+}
+.offer-banner-sub strong { color: #ffffff; }
+.offer-coupon {
+  margin-top: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  background: #fff7ed;
+  color: #7c2d12;
+  border: 2px dashed #ea580c;
+  border-radius: 14px;
+  padding: 0.65rem 1rem;
+  font-size: 1rem;
+  cursor: pointer;
+  min-height: 48px;
+}
+.offer-coupon-code { font-weight: 900; letter-spacing: 0.06em; font-size: 1.1rem; }
+.offer-coupon-hint { font-size: 0.82rem; color: #9a3412; font-weight: 700; }
+.offer-banner-pct {
+  position: relative;
+  text-align: center;
+  background: rgba(255, 247, 237, 0.16);
+  border: 2px solid rgba(255, 237, 213, 0.6);
+  border-radius: 20px;
+  padding: 0.9rem 1.4rem;
+  line-height: 1;
+}
+.offer-pct-num { display: block; font-size: clamp(2.4rem, 6vw, 3.6rem); font-weight: 900; color: #ffffff; }
+.offer-pct-off { display: block; margin-top: 0.25rem; font-weight: 900; letter-spacing: 0.35em; color: #ffedd5; }
+.offer-banner-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #ffffff;
+  color: #ea580c;
+  font-weight: 900;
+  font-size: 1.05rem;
+  text-decoration: none;
+  padding: 0.95rem 1.6rem;
+  border-radius: 999px;
+  min-height: 52px;
+  box-shadow: 0 10px 24px rgba(124, 45, 18, 0.35);
+}
+@media (max-width: 640px) {
+  .offer-banner-wrap { padding: 1rem 0.75rem 0; }
+  .offer-banner { padding: 1.5rem 1.25rem; gap: 1rem; text-align: left; }
+  .offer-banner-pct { order: -1; padding: 0.6rem 1rem; }
+  .offer-banner-cta { width: 100%; justify-content: center; }
+  .offer-coupon { width: 100%; justify-content: center; }
+}

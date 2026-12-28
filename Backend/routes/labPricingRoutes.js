@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authenticate = require('../middlewares/authenticate');
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
-const { DEFAULT_LAB_SETTINGS, loadLabSettings, clearLabSettingsCache } = require('../utils/pricing');
+const { DEFAULT_LAB_SETTINGS, loadLabSettings, clearLabSettingsCache, sanitizeOfferText } = require('../utils/pricing');
 
 // Lab Workbook pricing settings. Customer fields are public (the book
 // list/cart/checkout all read them so the price is identical everywhere);
@@ -39,8 +39,14 @@ router.put('/settings', authenticate, async (req, res) => {
   const patch = { id: 1, updated_at: new Date().toISOString() };
   if (req.body?.discount_enabled !== undefined)
     patch.discount_enabled = req.body.discount_enabled === true || req.body.discount_enabled === 'true';
+  if (req.body?.offer_banner_enabled !== undefined)
+    patch.offer_banner_enabled = req.body.offer_banner_enabled === true || req.body.offer_banner_enabled === 'true';
+  if (req.body?.offer_title !== undefined)
+    patch.offer_title = sanitizeOfferText(req.body.offer_title, 80);
+  if (req.body?.offer_coupon_code !== undefined)
+    patch.offer_coupon_code = sanitizeOfferText(req.body.offer_coupon_code, 30).toUpperCase();
   for (const k of Object.keys(DEFAULT_LAB_SETTINGS)) {
-    if (k === 'discount_enabled') continue;
+    if (['discount_enabled', 'offer_banner_enabled', 'offer_title', 'offer_coupon_code'].includes(k)) continue;
     if (req.body?.[k] !== undefined) {
       const v = Number(req.body[k]);
       if (!Number.isFinite(v) || v < 0 || (k === 'discount_percent' && v > 100))
@@ -52,10 +58,10 @@ router.put('/settings', authenticate, async (req, res) => {
   let note = '';
   // discount columns may not exist yet (migrations 010/011 not run):
   // save the rest instead of failing, and tell admin what is pending.
-  if (error && /discount_(percent|enabled)/.test(error.message || '')) {
-    const { discount_percent, discount_enabled, ...rest } = patch;
+  if (error && /(discount_(percent|enabled)|offer_)/.test(error.message || '')) {
+    const { discount_percent, discount_enabled, offer_banner_enabled, offer_title, offer_coupon_code, ...rest } = patch;
     ({ data, error } = await supabase.from('lab_pricing_settings').upsert(rest).select().single());
-    if (!error) note = 'Discount ON/OFF save karne ke liye Supabase me migration 010 + 011 ka SQL chalao.';
+    if (!error) note = 'Discount/Offer banner save karne ke liye Supabase me migration 010 + 011 + 012 ka SQL chalao.';
   }
   if (error)
     return res.status(502).json({
