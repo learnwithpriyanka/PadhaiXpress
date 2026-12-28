@@ -324,7 +324,7 @@ const OrderdetailPage = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    if (fieldError === name) setFieldError('');
+    if (fieldError === name) { setFieldError(''); setError(''); }
     setFormData(prev => ({
       ...prev,
       [name]: value
