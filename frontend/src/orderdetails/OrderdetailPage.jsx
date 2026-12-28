@@ -156,6 +156,14 @@ function clearCheckoutDraftStorage() {
   }
 }
 
+// Accept +91 / 91 / 0 prefixes and spaces, normalize to 10 digits.
+function normalizePhone(value) {
+  let phone = String(value || '').replace(/\D/g, '');
+  if (phone.length === 12 && phone.startsWith('91')) phone = phone.slice(2);
+  if (phone.length === 11 && phone.startsWith('0')) phone = phone.slice(1);
+  return phone;
+}
+
 const OrderdetailPage = () => {
   const { cart, clearCart } = useCart();
   const navigate = useNavigate();
@@ -169,6 +177,7 @@ const OrderdetailPage = () => {
   const [formData, setFormData] = useState(initialDraft?.formData || EMPTY_FORM);
   const [paymentMethod, setPaymentMethod] = useState(initialDraft?.paymentMethod || 'online'); // 'online' or 'cod'
   const [error, setError] = useState('');
+  const [fieldError, setFieldError] = useState('');
   // Busy guard: prevents double-submit (double tap / COD + Razorpay).
   // Ref blocks re-entry synchronously; state drives the button UI.
   const [isPlacing, setIsPlacing] = useState(false);
@@ -311,6 +320,7 @@ const OrderdetailPage = () => {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (fieldError === name) setFieldError('');
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -468,28 +478,46 @@ const OrderdetailPage = () => {
     showToast('Coupon removed');
   }
 
+  // Show the error and take the user straight to the field with the
+  // problem: scroll it into view, highlight it and focus it.
+  const failAtField = (field, message) => {
+    setError(message);
+    setFieldError(field);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(field);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+      }
+    });
+  };
+
   const handlePlaceOrder = async () => {
     if (placingRef.current) return;
     if (!addressType) {
-      setError('Please select a delivery address option.');
+      failAtField('addressType-klu', 'Please select a delivery address option.');
       return;
     }
 
     const requiredFields = ['fullName', 'phoneNumber', 'streetAddress', 'city', 'state', 'pinCode'];
-    const emptyFields = requiredFields.filter(field => !formData[field]);
-    
+    const emptyFields = requiredFields.filter(field => !String(formData[field] || '').trim());
+
     if (emptyFields.length > 0) {
-      setError('Please fill in all required address fields.');
+      failAtField(emptyFields[0], 'Please fill in all required address fields.');
       return;
     }
 
-    if (!/^\d{10}$/.test(formData.phoneNumber)) {
-      setError('Please enter a valid 10-digit phone number.');
+    const normalizedPhone = normalizePhone(formData.phoneNumber);
+    if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+      failAtField('phoneNumber', 'Please enter a valid 10-digit phone number.');
       return;
     }
+    if (normalizedPhone !== formData.phoneNumber) {
+      setFormData(prev => ({ ...prev, phoneNumber: normalizedPhone }));
+    }
 
-    if (!/^\d{6}$/.test(formData.pinCode)) {
-      setError('Please enter a valid 6-digit PIN code.');
+    if (!/^\d{6}$/.test(String(formData.pinCode).trim())) {
+      failAtField('pinCode', 'Please enter a valid 6-digit PIN code.');
       return;
     }
 
@@ -502,7 +530,7 @@ const OrderdetailPage = () => {
     setIsPlacing(true);
     setError('');
     try {
-      const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
+      const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${normalizedPhone}`;
 
       if (paymentMethod === 'cod') {
         // Server-authoritative COD: send only ids, quantities, page
@@ -518,7 +546,7 @@ const OrderdetailPage = () => {
           })),
           address: {
             fullName: formData.fullName,
-            phoneNumber: formData.phoneNumber,
+            phoneNumber: normalizedPhone,
             streetAddress: formData.streetAddress,
             city: formData.city,
             state: formData.state,
@@ -538,7 +566,10 @@ const OrderdetailPage = () => {
       console.error('Order placement error:', error);
       // Show the server's honest reason (e.g. coupon expired, invalid
       // phone) instead of a generic failure.
-      setError(error?.message || 'Failed to place order. Please try again.');
+      const msg = error?.message || 'Failed to place order. Please try again.';
+      if (/phone|mobile/i.test(msg)) failAtField('phoneNumber', msg);
+      else if (/pin/i.test(msg)) failAtField('pinCode', msg);
+      else setError(msg);
       endPlacing();
     }
   };
@@ -613,6 +644,7 @@ const OrderdetailPage = () => {
                     type="radio"
                     className="address-card-radio"
                     name="addressType"
+                    id="addressType-klu"
                     value="klu"
                     checked={addressType === 'klu'}
                     onChange={() => handleAddressTypeSelect('klu')}
@@ -659,7 +691,8 @@ const OrderdetailPage = () => {
                         type="text"
                         name="fullName"
                         id="fullName"
-                        className="form-input"
+                        className={`form-input${fieldError === 'fullName' ? ' input-error' : ''}`}
+                        aria-invalid={fieldError === 'fullName'}
                         value={formData.fullName}
                         onChange={handleChange}
                         autoComplete="name"
@@ -672,7 +705,8 @@ const OrderdetailPage = () => {
                         type="tel"
                         name="phoneNumber"
                         id="phoneNumber"
-                        className="form-input"
+                        className={`form-input${fieldError === 'phoneNumber' ? ' input-error' : ''}`}
+                        aria-invalid={fieldError === 'phoneNumber'}
                         value={formData.phoneNumber}
                         onChange={handleChange}
                         autoComplete="tel"
@@ -688,7 +722,8 @@ const OrderdetailPage = () => {
                           <textarea
                             name="streetAddress"
                             id="streetAddress"
-                            className="form-textarea"
+                            className={`form-textarea${fieldError === 'streetAddress' ? ' input-error' : ''}`}
+                            aria-invalid={fieldError === 'streetAddress'}
                             value={formData.streetAddress}
                             onChange={handleChange}
                             autoComplete="street-address"
@@ -702,7 +737,8 @@ const OrderdetailPage = () => {
                             type="text"
                             name="city"
                             id="city"
-                            className="form-input"
+                            className={`form-input${fieldError === 'city' ? ' input-error' : ''}`}
+                            aria-invalid={fieldError === 'city'}
                             value={formData.city}
                             onChange={handleChange}
                             autoComplete="address-level2"
@@ -715,7 +751,8 @@ const OrderdetailPage = () => {
                             type="text"
                             name="state"
                             id="state"
-                            className="form-input"
+                            className={`form-input${fieldError === 'state' ? ' input-error' : ''}`}
+                            aria-invalid={fieldError === 'state'}
                             value={formData.state}
                             onChange={handleChange}
                             autoComplete="address-level1"
@@ -728,7 +765,8 @@ const OrderdetailPage = () => {
                             type="text"
                             name="pinCode"
                             id="pinCode"
-                            className="form-input"
+                            className={`form-input${fieldError === 'pinCode' ? ' input-error' : ''}`}
+                            aria-invalid={fieldError === 'pinCode'}
                             value={formData.pinCode}
                             onChange={handleChange}
                             autoComplete="postal-code"
