@@ -27,12 +27,15 @@ import Klimage from '../assets/klimage.png';
 import { useLabPricing, labBookPrice } from '../services/labPricing';
 
 const DEFAULT_BOOK_IMAGE = Klimage;
+// Per-page rate is not asked in the form; it comes from the admin
+// Lab Pricing setup (default ₹1/page, same base the customer
+// calculation uses with the double/single multipliers + binding).
+const DEFAULT_PER_PAGE_PRICE = 1;
 
 const initialForm = {
   id: '',
   code: '',
   name: '',
-  per_page_price: '1',
   pages: '',
   image: '',
   pagetype: 'single',
@@ -133,7 +136,7 @@ function ProductManager() {
         return;
       }
     }
-    const perPagePrice = parseFloat(form.per_page_price) || 1;
+    const perPagePrice = DEFAULT_PER_PAGE_PRICE;
     const pagesCount = form.pages ? parseInt(form.pages) : null;
     const productData = {
       code: form.code,
@@ -146,7 +149,7 @@ function ProductManager() {
       price: labBookPrice({ per_page_price: perPagePrice, pages: pagesCount }, 'double', labSettings),
       pages: pagesCount,
       image: pdfUrl,
-      pagetype: form.pagetype,
+      pagetype: 'single',
       year: form.year,
       sem: form.sem,
     };
@@ -168,7 +171,7 @@ function ProductManager() {
 
   // Edit product
   function handleEdit(product) {
-    setForm({ ...initialForm, ...product, per_page_price: product.per_page_price ?? '1', pages: product.pages ?? '' });
+    setForm({ ...initialForm, ...product, pagetype: 'single', pages: product.pages ?? '' });
     setEditingId(product.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -207,7 +210,7 @@ function ProductManager() {
     return matchesSearch && matchesYear && matchesSem;
   });
 
-  const previewProduct = { per_page_price: parseFloat(form.per_page_price) || 1, pages: parseInt(form.pages) || 0 };
+  const previewProduct = { per_page_price: DEFAULT_PER_PAGE_PRICE, pages: parseInt(form.pages) || 0 };
   const previewDouble = labBookPrice(previewProduct, 'double', labSettings);
   const previewSingle = labBookPrice(previewProduct, 'single', labSettings);
   const totalPagesSum = products.reduce((sum, p) => sum + (p.pages || 0), 0);
@@ -309,19 +312,6 @@ function ProductManager() {
                 />
               </div>
 
-              <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-per-page-price">Per Page Price (₹)</label>
-                <input
-                  id="pm-per-page-price" name="per_page_price"
-                  placeholder="e.g. 1"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.per_page_price}
-                  onChange={handleChange}
-                  className="pm-input"
-                />
-              </div>
 
               <div className="pm-form-field">
                 <label className="pm-label">Customer Price (auto)</label>
@@ -331,10 +321,10 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-pages">Pages</label>
+                <label className="pm-label" htmlFor="pm-pages">Pages (auto from PDF)</label>
                 <input
                   id="pm-pages" name="pages"
-                  placeholder="e.g. 72 (auto-extracted on PDF upload)"
+                  placeholder="PDF upload karte hi auto aa jayega"
                   type="number"
                   value={form.pages}
                   onChange={handleChange}
@@ -346,10 +336,10 @@ function ProductManager() {
                 <label className="pm-label" htmlFor="pm-pagetype">Page Type</label>
                 <input
                   id="pm-pagetype" name="pagetype"
-                  placeholder="single or double"
-                  value={form.pagetype}
-                  onChange={handleChange}
+                  value="single"
+                  readOnly
                   className="pm-input"
+                  style={{ background: '#f8fafc', color: '#64748b' }}
                 />
               </div>
 
