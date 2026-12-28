@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { lazy, Suspense } from 'react'
 import './index.css'
 import './component/HomePage/HomePage.css'
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Navbar from './Navbar.jsx'
 import RealTimeNotifications from './component/RealTimeNotifications.jsx'
@@ -96,6 +96,9 @@ createRoot(document.getElementById('root')).render(
             <Route path="signin" element={<SignInPage />}></Route>
             <Route path="signup" element={<SignupPage />}></Route>
             <Route path='cart' element={<ShoppingCart />}></Route>
+            {/* Legacy workbook URLs from old links/bookmarks */}
+            <Route path="/year" element={<Navigate to="/workbook" replace />}></Route>
+            <Route path="/years" element={<Navigate to="/workbook" replace />}></Route>
             <Route path="*" element={<NotFound />}></Route>
             <Route path="/profile" element={<ProfilePage />}></Route>
             <Route path='/orders' element={<Order />}></Route>

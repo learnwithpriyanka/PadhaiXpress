@@ -247,8 +247,12 @@ const OrderdetailPage = () => {
         }
         
         if (!cart || cart.length === 0) {
+          // Order just placed: cart was cleared on purpose and the
+          // success navigation owns the redirect — never bounce the
+          // customer to the workbook (or a dead route) from here.
+          if (orderPlacedRef.current || placingRef.current) return;
           showToast('Your cart is empty!');
-          navigate('/year', { replace: true });
+          navigate('/workbook', { replace: true });
           return;
         }
         
@@ -556,8 +560,8 @@ const OrderdetailPage = () => {
           couponCode: appliedCoupon?.code || undefined,
           idempotencyKey: codIdempotencyKey(),
         });
-        await clearCart(user.id);
         clearCheckoutDraft();
+        await clearCart(user.id);
         navigate('/order-success', { state: { address: order.address || fullAddress, order } });
       } else {
         createRazorpayOrder();
