@@ -210,9 +210,6 @@ function ProductManager() {
     return matchesSearch && matchesYear && matchesSem;
   });
 
-  const previewProduct = { per_page_price: DEFAULT_PER_PAGE_PRICE, pages: parseInt(form.pages) || 0 };
-  const previewDouble = labBookPrice(previewProduct, 'double', labSettings);
-  const previewSingle = labBookPrice(previewProduct, 'single', labSettings);
   const totalPagesSum = products.reduce((sum, p) => sum + (p.pages || 0), 0);
   const pdfAttachedCount = products.filter(p => p.image).length;
 
@@ -310,14 +307,6 @@ function ProductManager() {
                   required
                   className="pm-input"
                 />
-              </div>
-
-
-              <div className="pm-form-field">
-                <label className="pm-label">Customer Price (auto)</label>
-                <div className="pm-input" style={{ display: 'flex', alignItems: 'center', background: '#fff7ed', fontWeight: 700, color: '#9a3412' }}>
-                  Double Side ₹{previewDouble.toFixed(2)} · Single Side ₹{previewSingle.toFixed(2)}
-                </div>
               </div>
 
               <div className="pm-form-field">
