@@ -416,6 +416,24 @@ const Year = ({
                     <span>Reset Search Filter</span>
                   </button>
                 )}
+                <p style={{ marginTop: '16px' }}>
+                  Aapki book yahan nahi mili? Order support par contact karo, hum arrange kar denge: <strong>+91 88630 35205</strong>
+                </p>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '12px' }}>
+                  <a
+                    href={`https://wa.me/918863035205?text=${encodeURIComponent(`Namaste, mujhe ek lab workbook chahiye jo website par nahi mil rahi. Book ka naam/code: ${search || ''} Semester: `)}`}
+                    target="_blank" rel="noopener noreferrer"
+                    style={{ background: '#25d366', color: '#fff', padding: '10px 20px', borderRadius: '999px', fontWeight: 600, textDecoration: 'none' }}
+                  >
+                    WhatsApp par poochho
+                  </a>
+                  <a
+                    href="tel:+918863035205"
+                    style={{ background: '#ea580c', color: '#fff', padding: '10px 20px', borderRadius: '999px', fontWeight: 600, textDecoration: 'none' }}
+                  >
+                    Call karo
+                  </a>
+                </div>
               </div>
             )}
           </div>
