@@ -24,6 +24,7 @@ import './ProductManager.css';
 import AdminSidebar from './AdminSidebar';
 import { PDFDocument } from 'pdf-lib';
 import Klimage from '../assets/klimage.png';
+import { useLabPricing, labBookPrice } from '../services/labPricing';
 
 const DEFAULT_BOOK_IMAGE = Klimage;
 
@@ -31,7 +32,7 @@ const initialForm = {
   id: '',
   code: '',
   name: '',
-  price: '',
+  per_page_price: '1',
   pages: '',
   image: '',
   pagetype: 'single',
@@ -49,6 +50,9 @@ function ProductManager() {
   const [searchTerm, setSearchTerm] = useState('');
   const [yearFilter, setYearFilter] = useState('');
   const [semFilter, setSemFilter] = useState('');
+  // Same admin Lab Pricing settings the customer side uses, so the
+  // upload preview and list price always match the customer price.
+  const labSettings = useLabPricing();
 
   // Fetch products
   useEffect(() => {
@@ -129,11 +133,22 @@ function ProductManager() {
         return;
       }
     }
+    const perPagePrice = parseFloat(form.per_page_price) || 1;
+    const pagesCount = form.pages ? parseInt(form.pages) : null;
     const productData = {
-      ...form,
-      price: parseFloat(form.pages) + 50,
-      pages: form.pages ? parseInt(form.pages) : null,
+      code: form.code,
+      name: form.name,
+      // One price system: customer price is calculated from
+      // per_page_price x pages with the admin Lab Pricing rates.
+      // products.price keeps the calculated double-side price so no
+      // screen ever shows the old pages+50 figure.
+      per_page_price: perPagePrice,
+      price: labBookPrice({ per_page_price: perPagePrice, pages: pagesCount }, 'double', labSettings),
+      pages: pagesCount,
       image: pdfUrl,
+      pagetype: form.pagetype,
+      year: form.year,
+      sem: form.sem,
     };
     if (editingId) {
       // Update
@@ -153,7 +168,7 @@ function ProductManager() {
 
   // Edit product
   function handleEdit(product) {
-    setForm({ ...product });
+    setForm({ ...initialForm, ...product, per_page_price: product.per_page_price ?? '1', pages: product.pages ?? '' });
     setEditingId(product.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -192,6 +207,9 @@ function ProductManager() {
     return matchesSearch && matchesYear && matchesSem;
   });
 
+  const previewProduct = { per_page_price: parseFloat(form.per_page_price) || 1, pages: parseInt(form.pages) || 0 };
+  const previewDouble = labBookPrice(previewProduct, 'double', labSettings);
+  const previewSingle = labBookPrice(previewProduct, 'single', labSettings);
   const totalPagesSum = products.reduce((sum, p) => sum + (p.pages || 0), 0);
   const pdfAttachedCount = products.filter(p => p.image).length;
 
@@ -292,16 +310,24 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-price">Price (₹)</label>
+                <label className="pm-label" htmlFor="pm-per-page-price">Per Page Price (₹)</label>
                 <input
-                  id="pm-price" name="price"
-                  placeholder="Auto-calculated or enter custom price"
+                  id="pm-per-page-price" name="per_page_price"
+                  placeholder="e.g. 1"
                   type="number"
                   step="0.01"
-                  value={form.price}
+                  min="0"
+                  value={form.per_page_price}
                   onChange={handleChange}
                   className="pm-input"
                 />
+              </div>
+
+              <div className="pm-form-field">
+                <label className="pm-label">Customer Price (auto)</label>
+                <div className="pm-input" style={{ display: 'flex', alignItems: 'center', background: '#fff7ed', fontWeight: 700, color: '#9a3412' }}>
+                  Double Side ₹{previewDouble.toFixed(2)} · Single Side ₹{previewSingle.toFixed(2)}
+                </div>
               </div>
 
               <div className="pm-form-field">
@@ -537,7 +563,8 @@ function ProductManager() {
                         </div>
                       </td>
                       <td>
-                        <span className="pm-price-text">₹{product.price ? Number(product.price).toFixed(2) : '0.00'}</span>
+                        <span className="pm-price-text">Double ₹{labBookPrice(product, 'double', labSettings).toFixed(2)}</span>
+                        <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Single ₹{labBookPrice(product, 'single', labSettings).toFixed(2)}</div>
                       </td>
                       <td>
                         <span className="pm-badge-chip pages">
@@ -611,7 +638,7 @@ function ProductManager() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
-                  <span className="pm-price-text">₹{product.price ? Number(product.price).toFixed(2) : '0.00'}</span>
+                  <span className="pm-price-text">Double ₹{labBookPrice(product, 'double', labSettings).toFixed(2)} · Single ₹{labBookPrice(product, 'single', labSettings).toFixed(2)}</span>
                   <span className="pm-badge-chip pages">{product.pages || 0} Pages</span>
                   <span className="pm-badge-chip year">{product.year} Year</span>
                   <span className="pm-badge-chip sem">{product.sem} Sem</span>
