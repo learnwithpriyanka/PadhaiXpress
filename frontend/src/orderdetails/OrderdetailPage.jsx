@@ -857,7 +857,7 @@ const OrderdetailPage = () => {
                 <span>Add More Books</span>
               </Link>
               <p className="add-more-books-hint">
-                Ek aur book yaad aayi? Add karke wapas aao — bhara hua address saved rahega.
+                Need another book? Add it and come back — your filled address will stay saved.
               </p>
             </div>
           </div>

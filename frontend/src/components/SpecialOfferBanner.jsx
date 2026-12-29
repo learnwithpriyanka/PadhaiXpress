@@ -40,8 +40,7 @@ export default function SpecialOfferBanner() {
           {title && <h2 className="offer-banner-title">{title}</h2>}
           {pct > 0 && (
             <p className="offer-banner-sub">
-              Sab Lab Workbooks par <strong>{Number.isInteger(pct) ? pct : pct.toFixed(1)}% OFF</strong>
-              {' '}— discounted price applied directly in your cart.
+              <strong>{Number.isInteger(pct) ? pct : pct.toFixed(1)}% OFF</strong> on all Lab Workbooks — discounted price applied directly in your cart.
             </p>
           )}
           {coupon && (
@@ -50,7 +49,7 @@ export default function SpecialOfferBanner() {
               <span className="offer-coupon-label">Coupon Code:</span>
               <span className="offer-coupon-code">{coupon}</span>
               {copied ? <Check size={16} /> : <Copy size={16} />}
-              <span className="offer-coupon-hint">{copied ? 'Copied!' : 'Tap karke copy'}</span>
+              <span className="offer-coupon-hint">{copied ? 'Copied!' : 'Tap to copy'}</span>
             </button>
           )}
         </div>

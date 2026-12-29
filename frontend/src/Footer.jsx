@@ -44,7 +44,7 @@ function Footer() {
             rel="noopener noreferrer"
           >
             <Send size={16} />
-            <span>Telegram Join Karo</span>
+            <span>Join Telegram</span>
           </a>
         </div>
 

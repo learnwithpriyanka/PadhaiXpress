@@ -33,10 +33,10 @@ const Hero1 = () => {
               <h1 className="hero-title">
                 Workbooks, Print &amp; 
                 <span className="hero-title-accent">Capstone Diary</span>
-                {' — Sab Ek Jagah'}
+                {' — All in One Place'}
               </h1>
               <p className="hero-description">
-                Semester lab workbooks, project PDF printing aur capstone diary print & binding — KL University students ke liye, affordable prices par.
+                Semester lab workbooks, project PDF printing and capstone diary print & binding — for KL University students, at affordable prices.
               </p>
             </div>
 
