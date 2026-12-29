@@ -142,7 +142,7 @@ function Year1() {
                             ))}
                         </div>
                         {year === 'all' && (
-                            <p className="portal-note">All Workbooks selected — semester choose karne ki zaroorat nahi, seedha Next dabao.</p>
+                            <p className="portal-note">All Workbooks selected — no need to choose a semester, just tap Next.</p>
                         )}
                     </div>
 

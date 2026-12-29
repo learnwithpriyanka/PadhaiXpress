@@ -26,7 +26,7 @@ const MapComponent = () => {
   const showMyLocation = () => {
     setLocationError('');
     if (!navigator.geolocation) {
-      setLocationError('Is browser me location support nahi hai.');
+      setLocationError('Location is not supported in this browser.');
       return;
     }
     setLocating(true);
@@ -43,8 +43,8 @@ const MapComponent = () => {
         setLocating(false);
         setLocationError(
           err.code === err.PERMISSION_DENIED
-            ? 'Location permission band hai. Browser settings me is site ke liye location Allow karo, phir dobara try karo.'
-            : 'Location mil nahi payi. Thodi der baad dobara try karo.'
+            ? 'Location permission is off. Allow location for this site in your browser settings, then try again.'
+            : 'Could not get your location. Please try again in a little while.'
         );
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
@@ -80,7 +80,7 @@ const MapComponent = () => {
               radius={9}
               pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}
             >
-              <Popup>Aap yahan hain</Popup>
+              <Popup>You are here</Popup>
             </CircleMarker>
           )}
         </MapContainer>
@@ -98,7 +98,7 @@ const MapComponent = () => {
           }}
         >
           <LocateFixed size={16} />
-          {locating ? 'Location dhundh raha hai…' : 'Meri Location'}
+          {locating ? 'Finding your location…' : 'My Location'}
         </button>
       </div>
       {locationError && (

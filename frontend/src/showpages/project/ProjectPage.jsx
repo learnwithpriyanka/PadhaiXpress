@@ -46,14 +46,14 @@ export default function ProjectPage({ variant = 'project' }) {
     for (const file of [...fileList]) {
       const id = ++seq;
       if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        setMessage(`"${file.name}" PDF nahi hai — sirf PDF upload karo.`); continue;
+        setMessage(`"${file.name}" is not a PDF — please upload a PDF only.`); continue;
       }
-      if (file.size > 50 * 1024 * 1024) { setMessage(`"${file.name}" 50MB se bada hai.`); continue; }
+      if (file.size > 50 * 1024 * 1024) { setMessage(`"${file.name}" is larger than 50MB.`); continue; }
       try {
         const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
         setBooks(b => [...b, { id, file, name: file.name, size: file.size, pages: doc.getPageCount(),
           bindingType: 'spiral', colourMode: 'bw', sideType: 'double', copies: 1 }]);
-      } catch { setMessage(`"${file.name}" padh nahi paye — file kharab ya password-protected ho sakti hai.`); }
+      } catch { setMessage(`"${file.name}" could not be read — the file may be damaged or password-protected.`); }
     }
   };
   const update = (id, patch) => setBooks(b => b.map(x => x.id === id ? { ...x, ...patch } : x));
@@ -70,7 +70,7 @@ export default function ProjectPage({ variant = 'project' }) {
   }, [preview]);
   const goReview = () => {
     if (!address.fullName||!address.phone||!address.address||!address.city||!address.state||!address.pincode)
-      return setMessage('Star (*) wale saare fields bharo.');
+      return setMessage('Please fill in all fields marked with a star (*).');
     setMessage(''); setStep(3);
   };
   const remove = (id) => setBooks(b => b.filter(x => x.id !== id));
@@ -112,17 +112,17 @@ export default function ProjectPage({ variant = 'project' }) {
       }
       const res = await createPrintOrder({ items, address, paymentMethod, orderKind: capstone ? 'capstone_diary' : 'custom_print' });
       if (paymentMethod === 'cod') { setPlaced(res.order); setStep(4); return; }
-      if (!(await loadRazorpay())) throw new Error('Payment window load nahi hua. COD choose karo ya dobara try karo.');
+      if (!(await loadRazorpay())) throw new Error('The payment window could not be loaded. Please choose COD or try again.');
       const rzp = new window.Razorpay({
         key: res.razorpay.key_id, amount: res.razorpay.amount, currency: 'INR',
         order_id: res.razorpay.order_id, name: 'PadhaiXpress', description: `${capstone ? 'Capstone Diary' : 'Print'} order ${res.order.order_code}`,
         prefill: { name: address.fullName, contact: address.phone },
         handler: async (resp) => {
           try { const v = await verifyPrintPayment(res.order.id, resp); setPlaced(v.order); setStep(4); }
-          catch (e) { setMessage('Payment verify nahi hua: ' + e.message); }
+          catch (e) { setMessage('Payment could not be verified: ' + e.message); }
           setBusy(false);
         },
-        modal: { ondismiss: () => { setBusy(false); setMessage('Payment cancel hua. Order save hai — Orders page se status dekho, ya COD se dobara order karo.'); } },
+        modal: { ondismiss: () => { setBusy(false); setMessage('Payment was cancelled. Your order is saved — check its status on the Orders page, or order again with COD.'); } },
       });
       rzp.open();
     } catch (e) { setMessage(e.message); setBusy(false); }
@@ -133,9 +133,9 @@ export default function ProjectPage({ variant = 'project' }) {
       <CheckCircle2 size={52} color="#059669" />
       <h1>Order placed!</h1>
       <p>Order ID: <b>{placed.order_code || placed.id}</b> · Total: <b>{inr(placed.total_amount)}</b>
-        {placed.payment_method === 'cod' ? ' (delivery par pay karna hai)' : ' (paid)'}</p>
+        {placed.payment_method === 'cod' ? ' (pay on delivery)' : ' (paid)'}</p>
       <p>Printing shuru hote hi status Orders page par update hota rahega.</p>
-      <button className="pp-btn" onClick={() => navigate('/orders')}>Mere Orders dekho</button>
+      <button className="pp-btn" onClick={() => navigate('/orders')}>View My Orders</button>
     </div></main>
   );
 
@@ -147,8 +147,8 @@ export default function ProjectPage({ variant = 'project' }) {
           <span className="pp-hero-badge">{capstone ? 'KL University · Capstone' : 'Custom Printing'}</span>
           <h1>{capstone ? 'Capstone Diary' : 'Print Your Project'}</h1>
           <p>{capstone
-            ? 'Apni capstone diary ki PDF upload karo, binding select karo — price turant calculate hoga. Phir address bharo aur payment karo, hum print + bind karke deliver karenge.'
-            : 'Apni PDF upload karo — project, notes, assignment ya book. Binding + printing choose karo, hum print karke deliver karenge.'}</p>
+            ? 'Upload your capstone diary PDF and select the binding — the price is calculated instantly. Then fill in your address and pay, and we will print, bind and deliver it.'
+            : 'Upload your PDF — project, notes, assignment or book. Choose binding and printing, and we will print and deliver it.'}</p>
           <div className="pp-hero-points">
             <span><ShieldCheck size={15} /> Private PDF</span>
             <span><Truck size={15} /> Home delivery</span>
@@ -166,12 +166,12 @@ export default function ProjectPage({ variant = 'project' }) {
 
       {step === 1 && <>
         <div className="pp-card pp-drop" role="button" tabIndex={0}
-          aria-label={capstone ? 'Capstone diary ki PDF upload karo' : 'PDF upload karo'}
+          aria-label={capstone ? 'Upload your capstone diary PDF' : 'Upload PDF'}
           onClick={() => fileRef.current?.click()}
           onKeyDown={e=>{ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileRef.current?.click(); } }}
           onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault(); addFiles(e.dataTransfer.files);}}>
           <Upload size={34} color="#ea580c" />
-          <b>{capstone ? 'Capstone diary ki PDF upload karo' : 'PDF upload karo'}</b><span>Click karo ya file yahan drag karo · multiple PDFs chalenge · max 50MB each</span>
+          <b>{capstone ? 'Upload your capstone diary PDF' : 'Upload PDF'}</b><span>Click or drag your files here · multiple PDFs allowed · max 50MB each</span>
           <input ref={fileRef} type="file" accept="application/pdf" multiple hidden onChange={e=>{addFiles(e.target.files); e.target.value='';}} />
         </div>
         {priced.lines.map(b => (
@@ -219,11 +219,11 @@ export default function ProjectPage({ variant = 'project' }) {
               <div className="pp-opt-group">
                 <span className="pp-opt-label">Copies</span>
                 <div className="pp-stepper">
-                  <button type="button" aria-label="Copies kam karo"
+                  <button type="button" aria-label="Decrease copies"
                     onClick={()=>update(b.id,{copies:Math.max(1,b.copies-1)})}><Minus size={16}/></button>
                   <input type="number" inputMode="numeric" min="1" max="100" value={b.copies} aria-label="Copies"
                     onChange={e=>update(b.id,{copies:Math.max(1,Math.min(100,Number(e.target.value)||1))})} />
-                  <button type="button" aria-label="Copies badhao"
+                  <button type="button" aria-label="Increase copies"
                     onClick={()=>update(b.id,{copies:Math.min(100,b.copies+1)})}><Plus size={16}/></button>
                 </div>
               </div>
@@ -262,17 +262,17 @@ export default function ProjectPage({ variant = 'project' }) {
         <div className="pp-pay">
           <label className={`pp-pay-card${paymentMethod==='cod'?' selected':''}`}>
             <input type="radio" checked={paymentMethod==='cod'} onChange={()=>setPaymentMethod('cod')} />
-            <span><b>Cash on Delivery</b><small>Delivery par cash / UPI se pay karo</small></span>
+            <span><b>Cash on Delivery</b><small>Pay by cash or UPI on delivery</small></span>
           </label>
           <label className={`pp-pay-card${paymentMethod==='online'?' selected':''}`}>
             <input type="radio" checked={paymentMethod==='online'} onChange={()=>setPaymentMethod('online')} />
-            <span><b>Pay Online (Razorpay)</b><small>UPI, card ya netbanking se abhi pay karo</small></span>
+            <span><b>Pay Online (Razorpay)</b><small>Pay now by UPI, card or netbanking</small></span>
           </label>
         </div>
         <div className="pp-row">
           <button className="pp-btn ghost" onClick={()=>setStep(2)}>Back</button>
           <button className="pp-btn" disabled={busy} onClick={placeOrder}>
-            {busy ? 'Order ho raha hai…' : paymentMethod==='cod' ? `Order Karo · ${inr(priced.total)}` : `Pay ${inr(priced.total)}`}</button>
+            {busy ? 'Placing your order…' : paymentMethod==='cod' ? `Place Order · ${inr(priced.total)}` : `Pay ${inr(priced.total)}`}</button>
         </div>
       </section>}
 
@@ -284,7 +284,7 @@ export default function ProjectPage({ variant = 'project' }) {
             : step === 2
               ? <button className="pp-btn pp-sticky-btn" onClick={goReview}>Next — Review</button>
               : <button className="pp-btn pp-sticky-btn" disabled={busy} onClick={placeOrder}>
-                  {busy ? 'Order ho raha hai…' : paymentMethod==='cod' ? 'Order Karo' : `Pay ${inr(priced.total)}`}</button>}
+                  {busy ? 'Placing your order…' : paymentMethod==='cod' ? 'Place Order' : `Pay ${inr(priced.total)}`}</button>}
         </div>
       )}
 

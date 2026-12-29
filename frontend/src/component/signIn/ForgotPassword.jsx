@@ -17,15 +17,15 @@ function ForgotPassword() {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) {
-        setStatus({ type: 'error', text: error.message || 'Reset link bhejne me dikkat aayi. Dobara try karo.' });
+        setStatus({ type: 'error', text: error.message || 'There was a problem sending the reset link. Please try again.' });
       } else {
         setStatus({
           type: 'success',
-          text: 'Agar is email par account hai, to password reset link bhej diya gaya hai. Apna inbox (aur spam folder) check karo.',
+          text: 'If an account exists for this email, a password reset link has been sent. Please check your inbox (and spam folder).',
         });
       }
     } catch (err) {
-      setStatus({ type: 'error', text: 'Network dikkat lag rahi hai. Connection check karke dobara try karo.' });
+      setStatus({ type: 'error', text: 'This looks like a network problem. Please check your connection and try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -36,7 +36,7 @@ function ForgotPassword() {
       <form onSubmit={handleSubmit} className="forgot-password-form">
         <span className="forgot-logo-badge" aria-hidden="true">PX</span>
         <h2>Forgot Password</h2>
-        <p>Apna registered email daalo — hum password reset link bhejenge.</p>
+        <p>Enter your registered email — we will send you a password reset link.</p>
         <label htmlFor="forgot-email" className="forgot-label">Email Address</label>
         <input
           type="email"
@@ -50,7 +50,7 @@ function ForgotPassword() {
           required
         />
         <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Bhej raha hai…' : 'Send Reset Link'}
+          {isSubmitting ? 'Sending…' : 'Send Reset Link'}
         </button>
         {status && (
           <p

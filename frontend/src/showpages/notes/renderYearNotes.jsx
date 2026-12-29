@@ -15,7 +15,7 @@ export function renderYearNotes({ heading, subheading, sections, loading = false
       ) : error ? (
         <p className="notes-state notes-state-error" role="alert">{error}</p>
       ) : !sections || sections.length === 0 ? (
-        <p className="notes-state" role="status">Is year ke notes abhi add nahi hue hain. Jald hi milenge — tab tak dusre year ke notes dekho ya Contact par poochho.</p>
+        <p className="notes-state" role="status">Notes for this year have not been added yet. They will be available soon — meanwhile, check the notes for other years or ask us on the Contact page.</p>
       ) : (
         <Accordion sections={sections} />
       )}

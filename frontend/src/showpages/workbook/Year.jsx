@@ -393,8 +393,8 @@ const Year = ({
                 <div className="wb-empty-icon-box">
                   <AlertTriangle size={36} />
                 </div>
-                <h3>Workbooks load nahi hue</h3>
-                <p>Connection check karke dobara try karo.</p>
+                <h3>Workbooks could not be loaded</h3>
+                <p>Please check your connection and try again.</p>
                 <button className="wb-reset-search-btn" onClick={() => setRetryKey(k => k + 1)}>
                   <RotateCcw size={16} />
                   <span>Retry</span>
@@ -417,21 +417,21 @@ const Year = ({
                   </button>
                 )}
                 <p style={{ marginTop: '16px' }}>
-                  Aapki book yahan nahi mili? Order support par contact karo, hum arrange kar denge: <strong>+91 88630 35205</strong>
+                  Could not find your book here? Contact order support and we will arrange it for you: <strong>+91 88630 35205</strong>
                 </p>
                 <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '12px' }}>
                   <a
-                    href={`https://wa.me/918863035205?text=${encodeURIComponent(`Namaste, mujhe ek lab workbook chahiye jo website par nahi mil rahi. Book ka naam/code: ${search || ''} Semester: `)}`}
+                    href={`https://wa.me/918863035205?text=${encodeURIComponent(`Hello, I need a lab workbook that is not available on the website. Book name/code: ${search || ''} Semester: `)}`}
                     target="_blank" rel="noopener noreferrer"
                     style={{ background: '#25d366', color: '#fff', padding: '10px 20px', borderRadius: '999px', fontWeight: 600, textDecoration: 'none' }}
                   >
-                    WhatsApp par poochho
+                    Ask on WhatsApp
                   </a>
                   <a
                     href="tel:+918863035205"
                     style={{ background: '#ea580c', color: '#fff', padding: '10px 20px', borderRadius: '999px', fontWeight: 600, textDecoration: 'none' }}
                   >
-                    Call karo
+                    Call Now
                   </a>
                 </div>
               </div>

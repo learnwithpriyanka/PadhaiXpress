@@ -39,10 +39,10 @@ function NotFound() {
       <div style={styles.card}>
         <span style={styles.badge} aria-hidden="true">PX</span>
         <p style={styles.code}>404</p>
-        <h1 style={styles.title}>Ye page nahi mila</h1>
+        <h1 style={styles.title}>Page Not Found</h1>
         <p style={styles.text}>
-          Jo page tum dhoondh rahe ho wo yahan nahi hai — link purana ho sakta hai.
-          Neeche se sahi jagah par jao.
+          The page you are looking for is not here — the link may be old.
+          Use the links below to go to the right place.
         </p>
         <div style={styles.links}>
           <Link to="/" style={styles.primary}>Home</Link>

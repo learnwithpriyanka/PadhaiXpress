@@ -22,7 +22,7 @@ const WhyChoose = () => {
     {
       icon: NotebookPen,
       title: 'Capstone Diary Printing',
-      description: 'Capstone diary print aur binding, ready-to-submit format me'
+      description: 'Capstone diary printing and binding, in a ready-to-submit format'
     }
   ];
 

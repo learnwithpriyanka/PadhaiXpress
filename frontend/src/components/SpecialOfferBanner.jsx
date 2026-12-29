@@ -41,16 +41,16 @@ export default function SpecialOfferBanner() {
           {pct > 0 && (
             <p className="offer-banner-sub">
               Sab Lab Workbooks par <strong>{Number.isInteger(pct) ? pct : pct.toFixed(1)}% OFF</strong>
-              {' '}— asli price kaat kar discount wala price, seedha cart me.
+              {' '}— discounted price applied directly in your cart.
             </p>
           )}
           {coupon && (
             <button type="button" className="offer-coupon" onClick={copyCoupon}
-              aria-label={`Coupon code ${coupon} copy karo`}>
+              aria-label={`Coupon code ${coupon} copy`}>
               <span className="offer-coupon-label">Coupon Code:</span>
               <span className="offer-coupon-code">{coupon}</span>
               {copied ? <Check size={16} /> : <Copy size={16} />}
-              <span className="offer-coupon-hint">{copied ? 'Copy ho gaya!' : 'Tap karke copy karo'}</span>
+              <span className="offer-coupon-hint">{copied ? 'Copied!' : 'Tap karke copy'}</span>
             </button>
           )}
         </div>
@@ -61,7 +61,7 @@ export default function SpecialOfferBanner() {
           </div>
         )}
         <Link to="/workbook" className="offer-banner-cta">
-          Abhi Order Karo <ArrowRight size={18} />
+          Order Now <ArrowRight size={18} />
         </Link>
       </div>
     </section>

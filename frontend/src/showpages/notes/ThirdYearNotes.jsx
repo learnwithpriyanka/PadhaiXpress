@@ -20,7 +20,7 @@ export default function ThirdYearNotes() {
                 .select('*')
                 .eq('year', year);
             if (fetchError) {
-                setError('Notes load nahi ho paye. Internet check karke page refresh karo.');
+                setError('Notes could not be loaded. Please check your internet and refresh the page.');
                 setContents([]);
             } else {
                 setContents(data || []);

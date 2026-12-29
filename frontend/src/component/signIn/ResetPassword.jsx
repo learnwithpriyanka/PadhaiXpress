@@ -72,11 +72,11 @@ function ResetPassword() {
     e.preventDefault();
     setStatus(null);
     if (password.length < 8) {
-      setStatus({ type: 'error', text: 'Password kam se kam 8 characters ka rakho.' });
+      setStatus({ type: 'error', text: 'Password must be at least 8 characters.' });
       return;
     }
     if (password !== confirm) {
-      setStatus({ type: 'error', text: 'Dono passwords match nahi kar rahe. Dobara check karo.' });
+      setStatus({ type: 'error', text: 'The two passwords do not match. Please check again.' });
       return;
     }
     setIsSubmitting(true);
@@ -88,8 +88,8 @@ function ResetPassword() {
         setStatus({
           type: 'error',
           text: expired
-            ? 'Ye reset link expire ho gaya hai. Naya link mangao.'
-            : (error.message || 'Password change nahi hua. Dobara try karo.'),
+            ? 'This reset link has expired. Please request a new link.'
+            : (error.message || 'The password could not be changed. Please try again.'),
         });
         return;
       }
@@ -99,7 +99,7 @@ function ResetPassword() {
       await supabase.auth.signOut().catch(() => {});
       setTimeout(() => navigate('/signin'), 1800);
     } catch {
-      setStatus({ type: 'error', text: 'Network dikkat lag rahi hai. Connection check karke dobara try karo.' });
+      setStatus({ type: 'error', text: 'This looks like a network problem. Please check your connection and try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -111,13 +111,13 @@ function ResetPassword() {
         <span className="forgot-logo-badge" aria-hidden="true">PX</span>
         <h2>Reset Password</h2>
 
-        {phase === 'checking' && <p role="status">Reset link check ho raha hai…</p>}
+        {phase === 'checking' && <p role="status">Checking your reset link…</p>}
 
         {phase === 'invalid' && (
           <>
             <p className="forgot-status forgot-status-error" role="alert">
-              Ye reset link expire ho gaya hai ya pehle use ho chuka hai.
-              Naya link mangakar dobara try karo.
+              This reset link has expired or has already been used.
+              Please request a new link and try again.
             </p>
             <Link className="reset-primary-link" to="/forgot-password">Naya Reset Link Mangao</Link>
             <p className="forgot-back-link">
@@ -128,14 +128,14 @@ function ResetPassword() {
 
         {phase === 'success' && (
           <p className="forgot-status forgot-status-success" role="status">
-            Password change ho gaya! Ab naye password se sign in karo —
+            Password changed! Now sign in with your new password —
             tumhe Sign In page par le ja rahe hain…
           </p>
         )}
 
         {phase === 'ready' && (
           <form onSubmit={handleSubmit} noValidate={false}>
-            <p>Apna naya password set karo (kam se kam 8 characters).</p>
+            <p>Set your new password (at least 8 characters).</p>
             <label htmlFor="reset-password" className="forgot-label">New Password</label>
             <input
               type={show ? 'text' : 'password'}
@@ -154,7 +154,7 @@ function ResetPassword() {
               id="reset-confirm"
               name="confirmPassword"
               autoComplete="new-password"
-              placeholder="password dobara likho"
+              placeholder="Re-enter password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               minLength={8}
@@ -169,7 +169,7 @@ function ResetPassword() {
               {show ? 'Password chhupao' : 'Password dikhao'}
             </button>
             <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Change ho raha hai…' : 'Password Change Karo'}
+              {isSubmitting ? 'Changing…' : 'Change Password'}
             </button>
             {status && (
               <p

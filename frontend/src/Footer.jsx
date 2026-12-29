@@ -33,7 +33,7 @@ function Footer() {
             </span>
             <h3 className="newsletter-title">Telegram par updates pao</h3>
             <p className="newsletter-subtitle">
-              New workbooks, notes aur print updates ke liye hamara Telegram channel join karo — koi spam nahi, sirf kaam ki updates.
+              Join our Telegram channel for new workbook, notes and print updates — no spam, only useful updates.
             </p>
           </div>
 

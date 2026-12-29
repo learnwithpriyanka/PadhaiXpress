@@ -10,7 +10,7 @@ export default function CustomWorkbookOrderDetails() {
   const [order, setOrder] = useState(null); const [error, setError] = useState('');
   useEffect(() => {
     supabase.from('custom_workbook_orders').select('*').eq('id', orderid).maybeSingle()
-      .then(({ data, error }) => error || !data ? setError('Order nahi mila.') : setOrder(data));
+      .then(({ data, error }) => error || !data ? setError('Order not found.') : setOrder(data));
   }, [orderid]);
   if (error) return <main className="cwod-state" role="alert"><p>{error}</p><Link className="cwod-back" to="/orders">← Mere Orders</Link></main>;
   if (!order) return <main className="cwod-state" role="status">Loading…</main>;

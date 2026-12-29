@@ -69,11 +69,11 @@ export default function InstallPrompt() {
         display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900
       }}>PX</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.95rem' }}>PadhaiXpress app install karo</div>
+        <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.95rem' }}>Install the PadhaiXpress App</div>
         <div style={{ color: '#64748b', fontSize: '0.82rem', lineHeight: 1.4 }}>
           {deferredPrompt
-            ? 'Home screen se ek tap me khulega, har baar website kholne ki zaroorat nahi.'
-            : <>Safari me <Share size={13} style={{ verticalAlign: '-2px' }} /> Share dabao, phir <b>Add to Home Screen</b> chuno.</>}
+            ? 'Opens in one tap from your home screen — no need to open the website every time.'
+            : <>In Safari, tap <Share size={13} style={{ verticalAlign: '-2px' }} /> Share, then choose <b>Add to Home Screen</b> .</>}
         </div>
       </div>
       {deferredPrompt && (
@@ -85,7 +85,7 @@ export default function InstallPrompt() {
           <Download size={16} /> Install
         </button>
       )}
-      <button type="button" onClick={dismiss} aria-label="Band karo" style={{
+      <button type="button" onClick={dismiss} aria-label="Close" style={{
         flex: 'none', background: 'transparent', border: 'none', color: '#94a3b8',
         cursor: 'pointer', padding: '6px'
       }}>

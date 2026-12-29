@@ -58,14 +58,14 @@ const ContactMe = () => {
     setSubmitStatus(null);
     try {
       await sendContactMessage(formData);
-      setSubmitStatus({ type: 'success', text: 'Message mil gaya! Working hours (Mon–Sat, 9 AM–7 PM IST) me hum reply karenge.' });
+      setSubmitStatus({ type: 'success', text: 'Message received! We will reply during working hours (Mon–Sat, 9 AM–7 PM IST).' });
       setFormData({ name: '', email: '', phone: '', subject: '', message: '', website: '' });
     } catch (err) {
       // Honest fallback: nothing was stored. Offer the email app with
       // the same details pre-filled instead of claiming success.
       setSubmitStatus({
         type: 'error',
-        text: 'Message yahan se nahi gaya. Neeche button se apne email app se support@padhaixpress.in ko bhej do — details ready bhare milenge.',
+        text: 'The message could not be sent from here. Use the button below to send it from your email app to support@padhaixpress.in — your details will be pre-filled.',
         mailtoHref: mailtoHref(),
       });
     } finally {
@@ -146,7 +146,7 @@ const ContactMe = () => {
   const faqs = [
     {
       q: 'How long does support usually take to respond?',
-      a: 'Hum working hours (Mon–Sat, 9:00 AM - 7:00 PM IST) me reply karte hain. Uske baad bheje gaye messages ka reply agle working day milega.'
+      a: 'We reply during working hours (Mon–Sat, 9:00 AM - 7:00 PM IST). Messages sent after that will be answered on the next working day.'
     },
     {
       q: 'How can I track my printed workbook or project order?',
@@ -271,7 +271,7 @@ const ContactMe = () => {
           <div className="form-container-card glass-panel">
             <div className="form-card-header">
               <h3 className="form-title">Send Us a Message</h3>
-              <p className="form-subtitle">Details bharo aur message bhejo — hum working hours me reply karenge.</p>
+              <p className="form-subtitle">Fill in the details and send your message — we will reply during working hours.</p>
             </div>
 
             <form onSubmit={handleSubmit} className="modern-contact-form">
@@ -347,7 +347,7 @@ const ContactMe = () => {
                   name="message"
                   value={formData.message}
                   onChange={handleInputChange}
-                  placeholder="Describe your inquiry in detail... (kam se kam 10 characters)"
+                  placeholder="Describe your inquiry in detail... (at least 10 characters)"
                   rows={4}
                   minLength={10}
                   maxLength={5000}
@@ -371,7 +371,7 @@ const ContactMe = () => {
               </div>
 
               <button type="submit" className="form-submit-btn" disabled={isSubmitting}>
-                <span>{isSubmitting ? 'Bhej raha hai…' : 'Message Bhejo'}</span>
+                <span>{isSubmitting ? 'Sending…' : 'Send Message'}</span>
                 <Send size={16} />
               </button>
 
@@ -385,7 +385,7 @@ const ContactMe = () => {
                     {submitStatus.text}
                     {submitStatus.mailtoHref && (
                       <a className="contact-mailto-fallback" href={submitStatus.mailtoHref}>
-                        Email app se bhejo
+                        Send from Email App
                       </a>
                     )}
                   </span>

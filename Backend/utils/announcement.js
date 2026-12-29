@@ -2,7 +2,7 @@
 // Defaults shown until the table exists; once configured, stored items
 // (even an empty list) win so admin can hide the bar by clearing items.
 const DEFAULT_ANNOUNCEMENT_ITEMS = [
-  'HOSTEL DELIVERY',
+  'MAIN GATE DELIVERY',
   'LAB WORKBOOKS',
   'PRINT YOUR PROJECT',
   'CAPSTONE DIARY',

@@ -433,7 +433,7 @@ const Order = () => {
         ) : ordersError && orderHistory.length === 0 ? (
           <div className="empty-orders-card glass-panel" role="alert">
             <div className="empty-icon-box"><Package size={40} /></div>
-            <h3>Orders load nahi hue</h3>
+            <h3>Orders could not be loaded</h3>
             <p>{ordersError}</p>
             <div className="empty-actions-row">
               <button className="btn-primary-gradient" onClick={() => setReloadKey(k => k + 1)}>

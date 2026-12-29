@@ -84,7 +84,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
       {loading && <p role="status" aria-live="polite">Loading orders…</p>}
       {actionError && <p className="cpop-error" role="alert">{actionError}</p>}
       {error && <p className="cpop-error" role="alert">{error}</p>}
-      {!loading && !error && visible.length === 0 && <p className="cpop-empty">{kindFilter === 'capstone_diary' ? 'Abhi koi Capstone Diary order nahi aaya.' : 'No custom print orders yet.'}</p>}
+      {!loading && !error && visible.length === 0 && <p className="cpop-empty">{kindFilter === 'capstone_diary' ? 'No Capstone Diary orders yet.' : 'No custom print orders yet.'}</p>}
       {visible.map(o => (
         <article key={o.id} className="cpop-card">
           <div className="cpop-card-head">
