@@ -163,8 +163,60 @@ const frontendDist = fs.existsSync(path.join(__dirname, "public", "index.html"))
   : path.join(__dirname, "..", "frontend", "dist");
 const frontendIndex = path.join(frontendDist, "index.html");
 const hasFrontend = fs.existsSync(frontendIndex);
+
+// Per-page canonical injection (Search Console "Google chose different
+// canonical" fix, 2026-12-31): the built index.html carries ONE static
+// canonical pointing at the homepage, so every SPA route initially told
+// Google "my canonical is the homepage". The SEOHead script rewrites it
+// after load, but Google does not always use the rewritten value. So the
+// server now stamps each known public route's own canonical (and og:url)
+// into the initial HTML. Host matches sitemap.xml/robots.txt exactly:
+// https://www.padhaixpress.in. Homepage canonical only for "/"; other
+// (private/unknown) routes get no canonical/og:url rather than a wrong one.
+const CANONICAL_ORIGIN = "https://www.padhaixpress.in";
+const PUBLIC_CANONICAL_PATHS = new Set([
+  "/",
+  "/workbook",
+  "/notes",
+  "/capstone-diary",
+  "/project",
+  "/about",
+  "/contact",
+  "/terms",
+  "/privacy",
+  "/shipping",
+  "/cancellation",
+]);
+let cachedIndexHtml = null;
+function renderIndexHtml(requestPath) {
+  if (cachedIndexHtml === null) {
+    cachedIndexHtml = fs.readFileSync(frontendIndex, "utf8");
+  }
+  const normalized =
+    requestPath.length > 1 ? requestPath.replace(/\/+$/, "") : requestPath;
+  let html = cachedIndexHtml;
+  if (PUBLIC_CANONICAL_PATHS.has(normalized)) {
+    const url = CANONICAL_ORIGIN + (normalized === "/" ? "/" : normalized);
+    html = html
+      .replace(
+        /<link\s+rel="canonical"[^>]*>/i,
+        `<link rel="canonical" href="${url}">`
+      )
+      .replace(
+        /<meta\s+property="og:url"[^>]*>/i,
+        `<meta property="og:url" content="${url}">`
+      );
+  } else {
+    html = html
+      .replace(/<link\s+rel="canonical"[^>]*>\s*/i, "")
+      .replace(/<meta\s+property="og:url"[^>]*>\s*/i, "");
+  }
+  return html;
+}
 if (hasFrontend) {
-  app.use(express.static(frontendDist));
+  // index:false so "/" also goes through the SPA fallback below and gets
+  // its canonical stamped the same way as every other route.
+  app.use(express.static(frontendDist, { index: false }));
 } else {
   app.get("/", (req, res) => {
     res.send("server is working well!");
@@ -191,7 +243,9 @@ app.use("/api/contact", require("./routes/contactRoutes"));
 // routing works on refresh/deep links. API misses stay JSON 404s.
 if (hasFrontend) {
   app.get(/^(?!\/api\/).*/, (req, res) => {
-    res.sendFile(frontendIndex);
+    // req.path is only compared against the fixed whitelist above; it is
+    // never reflected into the HTML (no XSS/header injection surface).
+    res.type("html").send(renderIndexHtml(req.path));
   });
 }
 
