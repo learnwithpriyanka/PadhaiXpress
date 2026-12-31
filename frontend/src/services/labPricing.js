@@ -19,6 +19,9 @@ export const DEFAULT_LAB_SETTINGS = {
   // Master ON/OFF switch (migration 011). Default true so the %
   // above behaves as before until admin turns discount OFF.
   discount_enabled: true,
+  // Max discount across all books, computed server-side for the home
+  // banner. null = not loaded yet, banner falls back to global %.
+  max_discount_percent: null,
   // Home Special Offer banner (migration 012), admin-controlled.
   offer_banner_enabled: true,
   offer_title: 'New Year Special Offer',

@@ -31,3 +31,25 @@ test('master switch OFF = no discount anywhere, even per-book override', () => {
   assert.strictEqual(calculateItemBasePrice({ ...book, discount_percent: 15 }, 'double', off), 182.5);
   assert.strictEqual(calculateItemBasePrice({ ...book, discount_percent: 15 }, 'double', settings), 155.13);
 });
+
+const { maxDiscountPercent } = require('../utils/pricing');
+
+test('banner max discount: highest per-book override wins over global', () => {
+  const books = [{ discount_percent: null }, { discount_percent: 25 }, { discount_percent: 5 }];
+  assert.strictEqual(maxDiscountPercent({ ...settings, discount_percent: 20 }, books), 25);
+});
+
+test('banner max discount: global shows when it is the highest effective', () => {
+  const books = [{ discount_percent: null }, { discount_percent: 5 }];
+  assert.strictEqual(maxDiscountPercent({ ...settings, discount_percent: 20 }, books), 20);
+});
+
+test('banner max discount: never higher than a real book (all overridden lower)', () => {
+  const books = [{ discount_percent: 5 }, { discount_percent: 0 }];
+  assert.strictEqual(maxDiscountPercent({ ...settings, discount_percent: 20 }, books), 5);
+});
+
+test('banner max discount: OFF switch = 0, no books = global', () => {
+  assert.strictEqual(maxDiscountPercent({ ...settings, discount_enabled: false }, [{ discount_percent: 50 }]), 0);
+  assert.strictEqual(maxDiscountPercent({ ...settings, discount_percent: 20 }, []), 20);
+});

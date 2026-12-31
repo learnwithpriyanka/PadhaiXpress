@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const authenticate = require('../middlewares/authenticate');
 const { getSupabaseAdmin } = require('../utils/supabaseAdmin');
-const { DEFAULT_LAB_SETTINGS, loadLabSettings, clearLabSettingsCache, sanitizeOfferText } = require('../utils/pricing');
+const { DEFAULT_LAB_SETTINGS, loadLabSettings, clearLabSettingsCache, sanitizeOfferText, maxDiscountPercent } = require('../utils/pricing');
 
 // Lab Workbook pricing settings. Customer fields are public (the book
 // list/cart/checkout all read them so the price is identical everywhere);
@@ -16,10 +16,28 @@ async function getRole(supabase, userId) {
   return data?.role || 'customer';
 }
 
+// Max discount across all books for the home banner, computed
+// server-side from products.discount_percent (cached 30s). If the
+// column/table is unavailable, fall back to the global discount.
+let maxDiscountCache = { value: null, at: 0, key: '' };
+async function loadMaxDiscountPercent(supabase, settings) {
+  const key = `${settings.discount_enabled}|${settings.discount_percent}`;
+  if (maxDiscountCache.value !== null && maxDiscountCache.key === key && Date.now() - maxDiscountCache.at < 30000)
+    return maxDiscountCache.value;
+  let value;
+  try {
+    const { data, error } = await supabase.from('products').select('discount_percent');
+    value = error ? maxDiscountPercent(settings, []) : maxDiscountPercent(settings, data || []);
+  } catch { value = maxDiscountPercent(settings, []); }
+  maxDiscountCache = { value, at: Date.now(), key };
+  return value;
+}
+
 router.get('/settings', async (req, res) => {
   const supabase = getSupabaseAdmin();
-  if (!supabase) return res.json({ settings: stripPrinterRates(DEFAULT_LAB_SETTINGS), configured: false });
+  if (!supabase) return res.json({ settings: { ...stripPrinterRates(DEFAULT_LAB_SETTINGS), max_discount_percent: maxDiscountPercent(DEFAULT_LAB_SETTINGS, []) }, configured: false });
   const { settings, configured } = await loadLabSettings(supabase);
+  const withMax = { ...settings, max_discount_percent: await loadMaxDiscountPercent(supabase, settings) };
   let staff = false;
   const token = req.headers.authorization?.split(' ')[1];
   if (token) {
@@ -28,7 +46,7 @@ router.get('/settings', async (req, res) => {
       if (data?.user) staff = ['admin', 'printer'].includes(await getRole(supabase, data.user.id));
     } catch { /* public settings still served */ }
   }
-  res.json({ settings: staff ? settings : stripPrinterRates(settings), configured });
+  res.json({ settings: staff ? withMax : stripPrinterRates(withMax), configured });
 });
 
 router.put('/settings', authenticate, async (req, res) => {

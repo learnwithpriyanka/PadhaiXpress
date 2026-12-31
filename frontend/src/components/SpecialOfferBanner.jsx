@@ -6,9 +6,10 @@ import './SpecialOfferBanner.css';
 
 // Bada Special Offer banner home page par (hero ke neeche). Sab kuch
 // Admin → Lab Workbook Pricing se control hota hai: ON/OFF, title,
-// coupon code. Discount % wahi dikhta hai jo admin discount setting
-// me hai — discount OFF/0 ho to % wala hissa nahi dikhta, galat
-// offer kabhi nahi dikhega.
+// coupon code. Banner par sabse zyada (maximum) discount dikhta hai
+// "Up to X% OFF" — server har book ka effective discount dekh kar
+// max_discount_percent bhejta hai. Discount OFF/0 ho to % wala hissa
+// nahi dikhta, galat offer kabhi nahi dikhega.
 export default function SpecialOfferBanner() {
   const settings = useLabPricing();
   const [copied, setCopied] = useState(false);
@@ -18,7 +19,7 @@ export default function SpecialOfferBanner() {
   const coupon = String(settings.offer_coupon_code || '').trim();
   const pct = settings.discount_enabled === false
     ? 0
-    : Math.min(100, Math.max(0, Number(settings.discount_percent) || 0));
+    : Math.min(100, Math.max(0, Number(settings.max_discount_percent ?? settings.discount_percent) || 0));
   if (!title && !coupon && !pct) return null;
 
   const copyCoupon = async () => {
@@ -40,7 +41,7 @@ export default function SpecialOfferBanner() {
           {title && <h2 className="offer-banner-title">{title}</h2>}
           {pct > 0 && (
             <p className="offer-banner-sub">
-              <strong>{Number.isInteger(pct) ? pct : pct.toFixed(1)}% OFF</strong> on all Lab Workbooks — discounted price applied directly in your cart.
+              <strong>Up to {Number.isInteger(pct) ? pct : pct.toFixed(1)}% OFF</strong> on Lab Workbooks — discounted price applied directly in your cart.
             </p>
           )}
           {coupon && (

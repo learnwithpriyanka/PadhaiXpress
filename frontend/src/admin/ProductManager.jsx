@@ -57,6 +57,11 @@ function ProductManager() {
   // Same admin Lab Pricing settings the customer side uses, so the
   // upload preview and list price always match the customer price.
   const labSettings = useLabPricing();
+  // Per-book discount boxes in the list below: draft value per book id,
+  // saved row by row. Blank = global discount, 0 = no discount.
+  const [discountDrafts, setDiscountDrafts] = useState({});
+  const [discountSavingId, setDiscountSavingId] = useState(null);
+  const [discountSavedId, setDiscountSavedId] = useState(null);
 
   // Fetch products
   useEffect(() => {
@@ -197,6 +202,64 @@ function ProductManager() {
     setForm(initialForm);
     setPdfFile(null);
     setEditingId(null);
+  }
+
+  // Save one book's discount from its list-row box. Same column the
+  // edit form uses (products.discount_percent), so both stay in sync.
+  async function handleSaveDiscount(product) {
+    const raw = discountDrafts[product.id] ?? (product.discount_percent ?? '');
+    const value = raw === '' || raw === null || raw === undefined
+      ? null
+      : Math.min(100, Math.max(0, Number(raw)));
+    if (value !== null && !Number.isFinite(value)) { setError('Discount % sahi number me likho (0-100).'); return; }
+    setDiscountSavingId(product.id);
+    setDiscountSavedId(null);
+    setError('');
+    const updated = { ...product, discount_percent: value };
+    const { error } = await supabase.from('products')
+      .update({ discount_percent: value, price: labBookPrice(updated, 'double', labSettings) })
+      .eq('id', product.id);
+    setDiscountSavingId(null);
+    if (error) {
+      setError(/discount_percent/.test(error.message || '')
+        ? 'Per-book discount ke liye pehle SQL 010 run karo.'
+        : error.message);
+      return;
+    }
+    setProducts((list) => list.map((b) => (b.id === product.id ? updated : b)));
+    setDiscountDrafts((d) => ({ ...d, [product.id]: value ?? '' }));
+    setDiscountSavedId(product.id);
+    setTimeout(() => setDiscountSavedId(null), 2500);
+  }
+
+  // Discount % box + Save button for one book row/card.
+  function renderDiscountBox(product) {
+    const draft = discountDrafts[product.id] ?? (product.discount_percent ?? '');
+    const dirty = String(draft) !== String(product.discount_percent ?? '');
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <input
+          type="number" min="0" max="100" step="any" inputMode="decimal"
+          aria-label={`Discount percent for ${product.name || 'book'}`}
+          placeholder={`${labSettings.discount_percent || 0}`}
+          value={draft}
+          onChange={(e) => setDiscountDrafts((d) => ({ ...d, [product.id]: e.target.value }))}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSaveDiscount(product); } }}
+          className="pm-input"
+          style={{ width: '76px', minHeight: '40px', padding: '6px 8px' }}
+        />
+        <span style={{ fontWeight: 700, color: '#64748b' }}>%</span>
+        <button
+          type="button"
+          onClick={() => handleSaveDiscount(product)}
+          disabled={discountSavingId === product.id || !dirty}
+          className="pm-btn-secondary"
+          style={{ minHeight: '40px', padding: '6px 12px', opacity: dirty ? 1 : 0.55 }}
+        >
+          {discountSavingId === product.id ? 'Saving...' : discountSavedId === product.id ? 'Saved ✓' : 'Save'}
+        </button>
+      </div>
+    );
   }
 
   const handleResetFilters = () => {
@@ -510,6 +573,12 @@ function ProductManager() {
           </div>
         </div>
 
+        <p style={{ margin: '0 0 10px', fontSize: '0.88rem', color: '#475569', fontWeight: 600 }}>
+          Har book ka discount alag dena hai to us book ke saamne % likh kar Save dabao.
+          Khaali chhoda = sab books wala global {labSettings.discount_percent || 0}% lagega, 0 likha = is book par koi discount nahi.
+          Home page banner par sabse zyada wala discount "Up to % OFF" dikhega.
+        </p>
+
         {/* Products Table Card Desktop */}
         <div className="pm-table-card">
           <div className="pm-table-container">
@@ -535,6 +604,7 @@ function ProductManager() {
                   <tr>
                     <th>Product & Code</th>
                     <th>Price</th>
+                    <th>Discount % (is book ka)</th>
                     <th>Pages</th>
                     <th>Type</th>
                     <th>Year</th>
@@ -565,6 +635,7 @@ function ProductManager() {
                         <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 600 }}>Single ₹{labBookPrice(product, 'single', labSettings).toFixed(2)}</div>
                         {labDiscountPercent(product, labSettings) > 0 && <div style={{ fontSize: '0.8rem', color: '#16a34a', fontWeight: 700 }}>{labDiscountPercent(product, labSettings)}% OFF{product.discount_percent !== null && product.discount_percent !== undefined ? ' (is book ka)' : ''}</div>}
                       </td>
+                      <td>{renderDiscountBox(product)}</td>
                       <td>
                         <span className="pm-badge-chip pages">
                           <FileText size={12} />
@@ -641,6 +712,11 @@ function ProductManager() {
                   <span className="pm-badge-chip pages">{product.pages || 0} Pages</span>
                   <span className="pm-badge-chip year">{product.year} Year</span>
                   <span className="pm-badge-chip sem">{product.sem} Sem</span>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569' }}>Discount (is book ka):</span>
+                  {renderDiscountBox(product)}
                 </div>
 
                 <div className="pm-mobile-card-actions">

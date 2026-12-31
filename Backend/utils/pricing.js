@@ -73,6 +73,18 @@ function labDiscountPercent(product, settings = DEFAULT_LAB_SETTINGS) {
   return Math.min(100, Math.max(0, v));
 }
 
+// Maximum discount actually available on any Lab Workbook, for the
+// home Special Offer banner ("Up to X% OFF"). Computed from each
+// book's effective discount (per-book override wins, blank = global),
+// so the banner percent is never higher than a real book's discount.
+// No products yet = the global discount. Master switch OFF = 0.
+function maxDiscountPercent(settings = DEFAULT_LAB_SETTINGS, products = []) {
+  if (settings.discount_enabled === false) return 0;
+  const global = Math.min(100, Math.max(0, Number(settings.discount_percent) || 0));
+  if (!Array.isArray(products) || products.length === 0) return global;
+  return products.reduce((max, product) => Math.max(max, labDiscountPercent(product, settings)), 0);
+}
+
 function calculateItemBasePrice(product, pageType, settings = DEFAULT_LAB_SETTINGS) {
   const perPagePrice = Number(product?.per_page_price) || 0;
   const pages = Number(product?.pages) || 0;
@@ -130,6 +142,7 @@ module.exports = {
   clearLabSettingsCache,
   calculateItemBasePrice,
   labDiscountPercent,
+  maxDiscountPercent,
   calculateCouponDiscount,
   priceOrder,
   FREE_DELIVERY_ABOVE,
