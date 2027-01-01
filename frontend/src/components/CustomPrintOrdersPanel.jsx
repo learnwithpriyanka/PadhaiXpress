@@ -4,26 +4,42 @@ import './CustomPrintOrdersPanel.css';
 
 // Shared Custom Workbook orders panel for Admin / Printer / Delivery.
 // mode: 'admin' | 'printer' | 'delivery' — backend scopes rows + transitions.
-export const PRINT_STATUS_LABELS = {
-  placed: 'Order Received', uploaded: 'Order Received',
-  accepted_by_printer: 'Accepted by Printer', printing: 'Printing in Progress', in_print: 'Printing in Progress',
-  printed: 'Printing Completed', ready_for_dispatch: 'Ready for Dispatch',
-  assigned_to_delivery: 'Assigned to Delivery Partner', picked_up: 'Picked Up',
-  out_for_delivery: 'Out for Delivery', delivered: 'Delivered',
-  delivery_failed: 'Delivery Failed', cancelled: 'Cancelled',
+// Custom Workbook + Capstone Diary use the same 4 statuses as Lab
+// Workbook (Navnit, 2027-01-01): Placed → Printed → Out for Delivery →
+// Delivered. Internal/legacy raw statuses are preserved in the database
+// (assign-printer flow, existing orders) and mapped to those 4 stages
+// for display, filtering and status updates everywhere.
+export const PRINT_STATUS_STAGES = {
+  placed: 'placed', uploaded: 'placed', accepted_by_printer: 'placed',
+  printing: 'printed', in_print: 'printed', printed: 'printed', ready_for_dispatch: 'printed',
+  assigned_to_delivery: 'out_for_delivery', picked_up: 'out_for_delivery',
+  out_for_delivery: 'out_for_delivery', delivery_failed: 'out_for_delivery',
+  delivered: 'delivered', cancelled: 'cancelled', canceled: 'cancelled',
 };
+export const printStatusStage = (status) =>
+  PRINT_STATUS_STAGES[String(status || '').toLowerCase()] || 'placed';
+export const PRINT_STATUS_LABELS = {
+  placed: 'Placed', uploaded: 'Placed', accepted_by_printer: 'Placed',
+  printing: 'Printed', in_print: 'Printed', printed: 'Printed', ready_for_dispatch: 'Printed',
+  assigned_to_delivery: 'Out for Delivery', picked_up: 'Out for Delivery',
+  out_for_delivery: 'Out for Delivery', delivery_failed: 'Out for Delivery',
+  delivered: 'Delivered', cancelled: 'Cancelled', canceled: 'Cancelled',
+};
+const STAGE_OPTIONS = ['placed', 'printed', 'out_for_delivery', 'delivered'];
 const NEXT = {
-  admin: Object.keys(PRINT_STATUS_LABELS).filter(s => !['uploaded','in_print'].includes(s)),
-  printer: ['accepted_by_printer','printing','printed','ready_for_dispatch'],
-  delivery: ['assigned_to_delivery','picked_up','out_for_delivery','delivered','delivery_failed'],
+  admin: [...STAGE_OPTIONS, 'cancelled'],
+  printer: ['printed'],
+  delivery: ['out_for_delivery', 'delivered'],
 };
 const inr = (n) => `₹${(Number(n)||0).toFixed(2)}`;
-const statusClass = (status) =>
-  ['delivered'].includes(status) ? 'done'
-  : ['delivery_failed','cancelled'].includes(status) ? 'bad'
-  : ['printed','ready_for_dispatch'].includes(status) ? 'ready'
-  : ['accepted_by_printer','printing','in_print','assigned_to_delivery','picked_up','out_for_delivery'].includes(status) ? 'working'
-  : 'new';
+const statusClass = (status) => {
+  const stage = printStatusStage(status);
+  return stage === 'delivered' ? 'done'
+    : stage === 'cancelled' ? 'bad'
+    : stage === 'printed' ? 'ready'
+    : stage === 'out_for_delivery' ? 'working'
+    : 'new';
+};
 export const ORDER_KIND_LABELS = { capstone_diary: 'Capstone Diary', custom_print: 'Custom Print' };
 export const orderKindLabel = (o) => ORDER_KIND_LABELS[o?.order_kind] || 'Custom Print';
 
@@ -58,7 +74,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
     // Admin > Cancelled Orders (Navnit, 2027-01-01).
     !(mode === 'admin' && ['cancelled', 'canceled'].includes(String(o.status || '').toLowerCase())) &&
     (kindFilter === 'all' || (o.order_kind || 'custom_print') === kindFilter) &&
-    (filter === 'all' || o.status === filter) &&
+    (filter === 'all' || printStatusStage(o.status) === filter) &&
     (!search || JSON.stringify(o).toLowerCase().includes(search.toLowerCase())));
 
   return (
@@ -68,7 +84,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
         <input type="search" aria-label="Search print orders by name, phone or order ID" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…" />
         <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Status filter">
           <option value="all">All statuses</option>
-          {NEXT.admin.filter(s => !(mode === 'admin' && s === 'cancelled')).map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
+          {STAGE_OPTIONS.map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
         </select>
         <select value={kindFilter} onChange={e => setKindFilter(e.target.value)} aria-label="Order type filter">
           <option value="all">All order types</option>
@@ -85,7 +101,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
           </div>
           <div className="cpop-payout-card ready">
             <div className="cpop-payout-label">PRINTED / READY PAYOUT</div>
-            <div className="cpop-payout-amount">{inr(visible.filter(o => ['printed','ready_for_dispatch'].includes(o.status)).reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
+            <div className="cpop-payout-amount">{inr(visible.filter(o => printStatusStage(o.status) === 'printed').reduce((sum, o) => sum + (Number(o.printerPayout) || 0), 0))}</div>
           </div>
         </div>
       )}

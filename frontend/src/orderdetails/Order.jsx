@@ -54,10 +54,14 @@ const canCancelOrder = (order) =>
   );
 
 function normalizeStatus(raw) {
-  const v = (raw || '').toString().toLowerCase();
-  if (v === 'placed') return 'Placed';
-  if (v === 'printed' || v === 'in print' || v === 'print' || v === 'printing') return 'Printed';
-  if (v === 'out for delivery' || v === 'out_for_delivery' || v === 'outfordelivery' || v === 'shipped') return 'Out for Delivery';
+  // Same 4 stages for Lab, Custom and Capstone orders:
+  // Placed -> Printed -> Out for Delivery -> Delivered.
+  // Internal custom statuses map onto them (accepted_by_printer is
+  // still Placed; printing/ready_for_dispatch is Printed;
+  // assigned/picked_up is Out for Delivery).
+  const v = (raw || '').toString().toLowerCase().replace(/[\s-]+/g, '_');
+  if (['printed', 'in_print', 'print', 'printing', 'ready_for_dispatch'].includes(v)) return 'Printed';
+  if (['out_for_delivery', 'outfordelivery', 'shipped', 'assigned_to_delivery', 'picked_up', 'delivery_failed'].includes(v)) return 'Out for Delivery';
   if (v === 'delivered') return 'Delivered';
   if (v === 'cancelled' || v === 'canceled') return 'Cancelled';
   return 'Placed';

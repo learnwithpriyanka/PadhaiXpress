@@ -12,9 +12,13 @@ const { DEFAULT_PRINT_SETTINGS, normalizePrintItems, pricePrintOrder, computePri
 // after an owner/role check. COD works without Razorpay; online payment
 // fails honestly (503) until Razorpay keys are configured.
 const BUCKET = 'custom-prints';
+// Same 4 stages as Lab Workbook: placed -> printed -> out_for_delivery
+// -> delivered. Legacy internal statuses stay accepted so existing
+// orders and the assign-printer flow keep working; the UI only offers
+// the 4 stages and maps legacy values onto them for display.
 const STATUSES = ['placed','accepted_by_printer','printing','printed','ready_for_dispatch','assigned_to_delivery','picked_up','out_for_delivery','delivered','delivery_failed','cancelled'];
-const PRINTER_STATUSES = ['accepted_by_printer','printing','printed','ready_for_dispatch'];
-const DELIVERY_STATUSES = ['assigned_to_delivery','picked_up','out_for_delivery','delivered','delivery_failed'];
+const PRINTER_STATUSES = ['printed','accepted_by_printer','printing','ready_for_dispatch'];
+const DELIVERY_STATUSES = ['out_for_delivery','delivered','assigned_to_delivery','picked_up','delivery_failed'];
 
 let razorpayClient = null;
 function getRazorpay() {
@@ -179,7 +183,7 @@ router.get('/orders', authenticate, async (req, res) => {
   let q = supabase.from('custom_workbook_orders').select('*').order('placed_at', { ascending: false }).limit(300);
   if (role === 'printer') q = q.in('status', ['placed','accepted_by_printer','printing','printed','ready_for_dispatch'])
     .or(`assigned_printer_id.is.null,assigned_printer_id.eq.${req.user.id}`);
-  else if (role === 'delivery') q = q.in('status', ['ready_for_dispatch','assigned_to_delivery','picked_up','out_for_delivery','delivery_failed'])
+  else if (role === 'delivery') q = q.in('status', ['printed','ready_for_dispatch','assigned_to_delivery','picked_up','out_for_delivery','delivery_failed'])
     .or(`assigned_delivery_id.is.null,assigned_delivery_id.eq.${req.user.id}`);
   else if (role !== 'admin') q = q.eq('user_id', req.user.id);
   const { data, error } = await q;
