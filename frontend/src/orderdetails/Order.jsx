@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../supabaseClient';
-import { createRetryPaymentOrder, verifyPayment } from '../services/api';
+import { createRetryPaymentOrder, verifyPayment, cancelOrder } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import { 
   Package, 
@@ -38,7 +38,20 @@ const STATUS_COLORS = {
   Printed: '#d97706', // Amber (brand-warm)
   'Out for Delivery': '#2563eb', // Blue
   Delivered: '#16a34a', // Green
+  Cancelled: '#dc2626', // Red
 };
+
+// Cancellation rule: only while still in the initial Placed stage.
+// Raw pre-print statuses differ per order type (see backend
+// authController.cancelOrder, which enforces the same rule).
+const CANCELLABLE_RAW = {
+  regular: ['placed', 'pending', 'paid', 'confirmed'],
+  custom: ['placed', 'accepted_by_printer'],
+};
+const canCancelOrder = (order) =>
+  (CANCELLABLE_RAW[order.orderType] || []).includes(
+    String(order.status || '').toLowerCase()
+  );
 
 function normalizeStatus(raw) {
   const v = (raw || '').toString().toLowerCase();
@@ -46,6 +59,7 @@ function normalizeStatus(raw) {
   if (v === 'printed' || v === 'in print' || v === 'print' || v === 'printing') return 'Printed';
   if (v === 'out for delivery' || v === 'out_for_delivery' || v === 'outfordelivery' || v === 'shipped') return 'Out for Delivery';
   if (v === 'delivered') return 'Delivered';
+  if (v === 'cancelled' || v === 'canceled') return 'Cancelled';
   return 'Placed';
 }
 
@@ -276,21 +290,23 @@ const Order = () => {
     }
   };
 
-  const handleCancelCustomOrder = async (order) => {
-    if (!order || order.orderType !== 'custom') return;
-    if (normalizeStatus(order.normalizedStatus || order.status) !== 'Placed') return;
+  const handleCancelOrder = async (order) => {
+    if (!order || !canCancelOrder(order)) return;
     if (!window.confirm('Cancel this order? This action cannot be undone.')) return;
     try {
       setCancelLoading((p) => ({ ...p, [order.id]: true }));
-      const { error } = await supabase
-        .from('custom_workbook_orders')
-        .delete()
-        .eq('id', order.id);
-      if (error) throw error;
-      setOrderHistory((list) => list.filter((o) => !(o.orderType === 'custom' && o.id === order.id)));
-      alert('Order canceled.');
+      // Server enforces Placed-only; a 409 means printing already
+      // started, so refresh the card to its real status.
+      await cancelOrder(order.id, order.orderType);
+      setOrderHistory((list) => list.map((o) => (
+        o.orderType === order.orderType && o.id === order.id
+          ? { ...o, status: 'cancelled', normalizedStatus: 'Cancelled' }
+          : o
+      )));
+      alert('Order cancelled.');
     } catch (err) {
-      alert('Failed to cancel the order. Please try again.');
+      alert(err?.message || 'Failed to cancel the order. Please try again.');
+      setReloadKey((k) => k + 1);
     } finally {
       setCancelLoading((p) => ({ ...p, [order.id]: false }));
     }
@@ -411,6 +427,7 @@ const Order = () => {
                 <option value="Printed">Printed</option>
                 <option value="Out for Delivery">Out for Delivery</option>
                 <option value="Delivered">Delivered</option>
+                <option value="Cancelled">Cancelled</option>
               </select>
             </div>
 
@@ -566,12 +583,16 @@ const Order = () => {
                           </button>
                         )}
 
-                        {/* Cancel Button for Placed Custom Orders */}
-                        {order.orderType === 'custom' && status === 'Placed' && (
+                        {/* Cancel: enabled only while Placed; disabled once
+                            printing has started (Printed or beyond) */}
+                        {status !== 'Cancelled' && (
                           <button
                             className="btn-cancel-order"
-                            onClick={() => handleCancelCustomOrder(order)}
-                            disabled={cancelLoading[order.id]}
+                            onClick={() => handleCancelOrder(order)}
+                            disabled={!canCancelOrder(order) || cancelLoading[order.id]}
+                            title={canCancelOrder(order)
+                              ? 'Cancel this order'
+                              : 'Orders cannot be cancelled after printing has started'}
                           >
                             <Trash2 size={15} />
                             <span>{cancelLoading[order.id] ? 'Cancelling…' : 'Cancel Order'}</span>

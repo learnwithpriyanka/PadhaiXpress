@@ -97,3 +97,12 @@ export const getPrintFileUrl = (orderId, index) => api(`/api/print/orders/${orde
 export function sendContactMessage(payload) {
   return api('/api/contact', { method: 'POST', body: payload });
 }
+
+// Cancel own order. The server enforces the Placed-only rule and
+// refuses (409) once printing has started. type: 'regular' | 'custom'.
+export function cancelOrder(orderId, type) {
+  return api(`/api/auth/orders/${orderId}/cancel`, {
+    method: 'POST',
+    body: { type },
+  });
+}

@@ -181,6 +181,65 @@ module.exports.getOrderHistory = async (req, res) => {
   }
 };
 
+// Order cancellation rule (Navnit, 2027-01-01): a customer may cancel
+// only while the order is still in its initial "Placed" stage. Once
+// printing has started (Printed or beyond) cancellation is refused
+// server-side, whatever the frontend shows. Raw pre-print statuses:
+// regular orders are created as 'placed' (COD) or 'paid' (online) and
+// may sit at 'pending'/'confirmed'; custom print orders start at
+// 'placed' and may be 'accepted_by_printer' before printing begins.
+// 'printing' counts as the Printed stage — no longer cancellable.
+const CANCELLABLE_STATUSES = {
+  regular: ['placed', 'pending', 'paid', 'confirmed'],
+  custom: ['placed', 'accepted_by_printer'],
+};
+const CANCEL_TABLES = { regular: 'orders', custom: 'custom_workbook_orders' };
+
+module.exports.cancelOrder = async (req, res) => {
+  try {
+    const type = req.body?.type;
+    if (!CANCEL_TABLES[type]) {
+      return res.status(400).json({ error: 'Order type must be regular or custom.' });
+    }
+    const supabase = requireSupabase(res);
+    if (!supabase) return;
+    const table = CANCEL_TABLES[type];
+    // Atomic guard: the status condition is part of the UPDATE, so an
+    // order that moves to Printed between page load and this request
+    // (or a double-click) cannot slip through.
+    const { data: updated, error } = await supabase
+      .from(table)
+      .update({ status: 'cancelled' })
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .in('status', CANCELLABLE_STATUSES[type])
+      .select();
+    if (error) throw error;
+    if (updated && updated.length > 0) {
+      return res.json({ message: 'Order cancelled.', order: updated[0] });
+    }
+    // Nothing updated: either not this user's order, or it has already
+    // moved past Placed. Distinguish without leaking other users' orders.
+    const { data: existing, error: fetchError } = await supabase
+      .from(table)
+      .select('id, status')
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .maybeSingle();
+    if (fetchError) throw fetchError;
+    if (!existing) return res.status(404).json({ error: 'Order not found.' });
+    if (String(existing.status).toLowerCase() === 'cancelled') {
+      return res.status(409).json({ error: 'This order is already cancelled.' });
+    }
+    return res.status(409).json({
+      error: 'This order can no longer be cancelled because printing has started.',
+    });
+  } catch (error) {
+    console.error('Error cancelling order:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 module.exports.placeOrder = async (req, res) => {
   try {
     const userId = req.user.id; // Supabase UUID string

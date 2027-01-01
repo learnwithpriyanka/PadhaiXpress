@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "test": "node --test tests/payment.test.js tests/printPricing.test.js tests/announcement.test.js tests/contact.test.js tests/codOrder.test.js tests/labDiscount.test.js tests/offerBanner.test.js",
+    "test": "node --test tests/payment.test.js tests/printPricing.test.js tests/announcement.test.js tests/contact.test.js tests/codOrder.test.js tests/labDiscount.test.js tests/offerBanner.test.js tests/cancelOrder.test.js",
     "start": "node server.js",
     "postinstall": "node scripts/build-frontend.js",
     "dev": "nodemon server.js"

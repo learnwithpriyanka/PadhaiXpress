@@ -541,9 +541,15 @@
   transition: all 0.2s ease;
 }
 
-.btn-cancel-order:hover {
+.btn-cancel-order:hover:not(:disabled) {
   background: #dc2626;
   color: #ffffff;
+}
+.btn-cancel-order:disabled {
+  background: #f3f4f6;
+  color: #9ca3af;
+  border-color: rgba(156, 163, 175, 0.35);
+  cursor: not-allowed;
 }
 
 .btn-verify-books {
