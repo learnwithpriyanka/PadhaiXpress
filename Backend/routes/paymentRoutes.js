@@ -249,6 +249,24 @@ async function insertPayment(supabase, data) {
 // browser inserted orders/order_items after verify; any failure there
 // (RLS, network, tab close) left money captured, no order, and the
 // customer was asked to pay again.
+// True when PostgREST/Postgres says a column does not exist yet
+// (migration not run). Finalize must still create the order without
+// that column — captured money can never wait on a migration.
+function isMissingColumn(error, column) {
+  const msg = `${error?.code || ''} ${error?.message || ''}`;
+  return /PGRST204|42703|column/i.test(msg) && (!column || msg.includes(column));
+}
+
+async function linkPaymentToOrder(supabase, paymentId, orderId) {
+  try {
+    await updatePayment(supabase, paymentId, { supabase_order_id: orderId });
+  } catch (err) {
+    // Link column type/missing must not un-confirm a created order;
+    // replay finds the order via razorpay_payment_id / this retry.
+    console.error('Payment-order link error:', err.code || '', err.message);
+  }
+}
+
 async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackAddress) {
   // Retry payment for an existing order: mark it paid/confirmed.
   if (payment.supabaseOrderId) {
@@ -256,11 +274,17 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
       .select('*').eq('id', payment.supabaseOrderId).maybeSingle();
     if (existing) {
       if (existing.payment_method !== 'online' || !existing.razorpay_payment_id) {
-        await supabase.from('orders').update({
+        let { error: updError } = await supabase.from('orders').update({
           payment_method: 'online', status: 'confirmed',
           razorpay_payment_id: razorpayPaymentId,
           razorpay_order_id: payment.razorpay_order_id,
         }).eq('id', existing.id);
+        if (updError && isMissingColumn(updError)) {
+          ({ error: updError } = await supabase.from('orders').update({
+            payment_method: 'online', status: 'confirmed',
+          }).eq('id', existing.id));
+        }
+        if (updError) console.error('Mark order paid error:', updError.code || '', updError.message);
         existing.payment_method = 'online'; existing.status = 'confirmed';
         existing.razorpay_payment_id = razorpayPaymentId;
       }
@@ -271,19 +295,30 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
   const { data: byPayment } = await supabase.from('orders')
     .select('*').eq('razorpay_payment_id', razorpayPaymentId).maybeSingle();
   if (byPayment) {
-    await updatePayment(supabase, payment.id, { supabase_order_id: byPayment.id });
+    await linkPaymentToOrder(supabase, payment.id, byPayment.id);
     return byPayment;
   }
   // Money is captured: the order must exist even if address capture
   // was missed (old cached frontend). Admin confirms address by phone.
   const address = payment.address || fallbackAddress ||
     'ADDRESS TO BE CONFIRMED - paid online, contact customer';
-  const { data: order, error: orderError } = await supabase.from('orders').insert({
+  const baseRow = {
     user_id: payment.userId, address, total: round2(payment.amount / 100),
     status: 'placed', payment_method: 'online',
+  };
+  let { data: order, error: orderError } = await supabase.from('orders').insert({
+    ...baseRow,
     razorpay_payment_id: razorpayPaymentId,
     razorpay_order_id: payment.razorpay_order_id,
   }).select().single();
+  if (orderError && isMissingColumn(orderError)) {
+    // orders.razorpay_* columns not migrated yet (013 not run):
+    // create the order without them; payments row keeps the IDs.
+    console.error('orders razorpay columns missing, inserting without:', orderError.message);
+    ({ data: order, error: orderError } = await supabase.from('orders')
+      .insert(baseRow).select().single());
+    if (!orderError && order) order = { ...order, razorpay_payment_id: razorpayPaymentId };
+  }
   if (orderError) {
     // Unique index on razorpay_payment_id (013): concurrent finalize won.
     if (orderError.code === '23505') {
@@ -295,18 +330,25 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
   }
   const items = (payment.items || []).filter((it) => it && it.productId);
   if (items.length) {
-    const { error: itemsError } = await supabase.from('order_items').insert(
+    let { error: itemsError } = await supabase.from('order_items').insert(
       items.map((it) => ({
         order_id: order.id, product_id: it.productId,
         quantity: it.quantity, price: it.unitPrice ?? 0,
         page_type: it.pageType || 'double',
       })));
+    if (itemsError && isMissingColumn(itemsError, 'page_type')) {
+      ({ error: itemsError } = await supabase.from('order_items').insert(
+        items.map((it) => ({
+          order_id: order.id, product_id: it.productId,
+          quantity: it.quantity, price: it.unitPrice ?? 0,
+        }))));
+    }
     if (itemsError) {
       await supabase.from('orders').delete().eq('id', order.id);
       throw itemsError;
     }
   }
-  await updatePayment(supabase, payment.id, { supabase_order_id: order.id });
+  await linkPaymentToOrder(supabase, payment.id, order.id);
   try { await supabase.from('cart_items').delete().eq('user_id', payment.userId); } catch {}
   return order;
 }
@@ -854,7 +896,7 @@ router.post('/verify', authenticate, async (req, res) => {
             amount: payment.amount,
           });
         } catch (err) {
-          console.error('Finalize paid order error:', err.message);
+          console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
           return res.status(502).json({ verified: true, orderPending: true,
             payment_id: razorpay_payment_id,
             error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
@@ -895,7 +937,7 @@ router.post('/verify', authenticate, async (req, res) => {
       order = await finalizePaidOrder(supabase, payment, razorpay_payment_id,
         typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null);
     } catch (err) {
-      console.error('Finalize paid order error:', err.message);
+      console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
       return res.status(502).json({ verified: true, orderPending: true,
         payment_id: razorpay_payment_id,
         error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
