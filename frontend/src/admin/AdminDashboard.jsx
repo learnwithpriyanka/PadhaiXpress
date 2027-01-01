@@ -109,6 +109,11 @@ const AdminDashboard = () => {
     if (filters.paymentMethod) {
       updatedOrders = updatedOrders.filter(order => order.payment_method === filters.paymentMethod);
     }
+    // Cancelled orders live in Admin > Cancelled Orders (Navnit,
+    // 2027-01-01) — never in this main list, whatever the filters.
+    updatedOrders = updatedOrders.filter(
+      order => !['cancelled', 'canceled'].includes(String(order.status || '').toLowerCase())
+    );
     if (filters.status) {
       updatedOrders = updatedOrders.filter(order => order.status === filters.status);
     } else {
@@ -436,8 +441,9 @@ const AdminDashboard = () => {
                   <Sparkles size={20} />
                 </div>
                 <div>
-                  <div className={styles.statValue}>{orders.length}</div>
+                  <div className={styles.statValue}>{orders.filter(o => !['cancelled', 'canceled'].includes(String(o.status || '').toLowerCase())).length}</div>
                   <div className={styles.statLabel}>Total Catalog Orders</div>
+                  <div style={{ fontSize: '0.72rem', opacity: 0.8 }}>Cancelled orders are in the Cancelled Orders section</div>
                 </div>
               </div>
             </div>
@@ -478,7 +484,7 @@ const AdminDashboard = () => {
             <div className={styles.filterGroup}>
               <label htmlFor="ad-status">Status Filter</label>
               <select id="ad-status" name="status" value={filters.status} onChange={handleFilterChange} className={styles.filterSelect}>
-                <option value="">All Statuses (Excl. Delivered)</option>
+                <option value="">All Statuses (Excl. Delivered & Cancelled)</option>
                 {statusOptions.map(status => (
                   <option key={status} value={status}>{status.replace('-', ' ').toUpperCase()}</option>
                 ))}

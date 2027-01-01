@@ -60,6 +60,7 @@ import AnnouncementBar from './components/AnnouncementBar.jsx';
 const CouponManager = lazy(() => import('./admin/CouponManager.jsx'));
 const CustomWorkbookOrders = lazy(() => import('./admin/CustomWorkbookOrders.jsx'));
 const DeliveredOrders = lazy(() => import('./admin/DeliveredOrders.jsx'));
+const CancelledOrders = lazy(() => import('./admin/CancelledOrders.jsx'));
 const ShippingPolicy = lazy(() => import('./component/TermsOfService/ShippingPolicy.jsx'));
 
 import { ToastProvider } from './components/ToastContext';
@@ -150,6 +151,11 @@ createRoot(document.getElementById('root')).render(
               </PrivateRoute>
             } />
 
+            <Route path='/admin-dashboard/cancelled-orders' element={
+              <PrivateRoute allowedRoles={['admin']}>
+                <CancelledOrders />
+              </PrivateRoute>
+            } />
             <Route path='/admin-dashboard/notes-manager' element={
               <PrivateRoute allowedRoles={['admin']}>
                 <NotesManager />

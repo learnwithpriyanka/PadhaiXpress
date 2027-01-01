@@ -13,6 +13,7 @@ const links = [
   { to: '/admin-dashboard/capstone-diary', label: 'Capstone Diary' },
   { to: '/admin-dashboard/delivered-orders/odd', label: 'Delivered (Odd Sem)' },
   { to: '/admin-dashboard/delivered-orders/even', label: 'Delivered (Even Sem)' },
+  { to: '/admin-dashboard/cancelled-orders', label: 'Cancelled Orders' },
   { to: '/admin-dashboard/notes-manager', label: 'NotesManager' },
   { to: '/admin-dashboard/issues', label: 'Order Issues' },
 ];

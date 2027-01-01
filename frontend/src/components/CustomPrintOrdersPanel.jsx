@@ -54,6 +54,9 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
     catch (e) { setActionError(e.message); }
   };
   const visible = orders.filter(o =>
+    // Admin main lists never show cancelled orders — they live in
+    // Admin > Cancelled Orders (Navnit, 2027-01-01).
+    !(mode === 'admin' && ['cancelled', 'canceled'].includes(String(o.status || '').toLowerCase())) &&
     (kindFilter === 'all' || (o.order_kind || 'custom_print') === kindFilter) &&
     (filter === 'all' || o.status === filter) &&
     (!search || JSON.stringify(o).toLowerCase().includes(search.toLowerCase())));
@@ -65,7 +68,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
         <input type="search" aria-label="Search print orders by name, phone or order ID" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…" />
         <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Status filter">
           <option value="all">All statuses</option>
-          {NEXT.admin.map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
+          {NEXT.admin.filter(s => !(mode === 'admin' && s === 'cancelled')).map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
         </select>
         <select value={kindFilter} onChange={e => setKindFilter(e.target.value)} aria-label="Order type filter">
           <option value="all">All order types</option>
