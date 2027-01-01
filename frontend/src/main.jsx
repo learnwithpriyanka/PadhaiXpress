@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { lazy, Suspense } from 'react'
 import './index.css'
 import './component/HomePage/HomePage.css'
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Navbar from './Navbar.jsx'
 import RealTimeNotifications from './component/RealTimeNotifications.jsx'
@@ -78,6 +78,17 @@ const NotesManager = lazy(() => import('./admin/NotesManager.jsx'));
 const IssueManager = lazy(() => import('./admin/IssueManager.jsx'));
 
 
+// Customer chrome (announcement ticker + navbar) must never render on
+// admin/printer/delivery dashboards: their fixed sidebar starts at top:0,
+// so the sticky customer navbar overlapped sidebar items mid-page and left
+// a huge blank gap above the dashboard (live screenshot 2027-01-02).
+const DASHBOARD_PREFIXES = ['/admin-dashboard', '/printer-dashboard', '/printed-orders', '/delivery-dash'];
+function CustomerChrome() {
+  const { pathname } = useLocation();
+  if (DASHBOARD_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return null;
+  return (<><AnnouncementBar /><Navbar /><RealTimeNotifications /></>);
+}
+
 window.addEventListener('vite:preloadError', (e) => {
   const key = 'px-chunk-reload';
   if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); e.preventDefault(); window.location.reload(); }
@@ -92,9 +103,7 @@ createRoot(document.getElementById('root')).render(
           <ScrollToTop />
           <InstallPrompt />
           <SEOWrapper>
-            <AnnouncementBar />
-            <Navbar />
-            <RealTimeNotifications />
+            <CustomerChrome />
             
             <Suspense fallback={<div className="px-route-loading" role="status"><div className="loading-spinner" />Loading…</div>}>
             <Routes>

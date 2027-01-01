@@ -36,7 +36,7 @@
   background: #fff;
   border-right: 1px solid #e5e7eb;
   height: 100dvh;
-  padding: 7.5rem 1rem 1.5rem 1rem; /* announcement strip + sticky header ke neeche se shuru */
+  padding: 1.5rem 1rem; /* customer navbar/ticker admin routes par render hi nahi hote (main.jsx CustomerChrome) */
   position: fixed;
   top: 0;
   left: 0;
