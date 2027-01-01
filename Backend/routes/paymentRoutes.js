@@ -633,6 +633,13 @@ router.post('/create-order', authenticate, async (req, res) => {
       if (order.status === 'confirmed' || order.payment_method === 'online') {
         return res.status(409).json({ error: 'This order is already paid.' });
       }
+      const retryStatus = String(order.status || '').toLowerCase();
+      if (retryStatus === 'cancelled' || retryStatus === 'canceled') {
+        return res.status(409).json({ error: 'This order is cancelled and cannot be paid.' });
+      }
+      if (retryStatus === 'delivered') {
+        return res.status(409).json({ error: 'This order is already delivered.' });
+      }
       const { data: orderItems, error: itemsError } = await supabase
         .from('order_items')
         .select('product_id, quantity, page_type, price')

@@ -166,6 +166,8 @@ const Order = () => {
   };
 
   const handlePayNow = async (order) => {
+    const s = order.normalizedStatus || normalizeStatus(order.status);
+    if (s === 'Cancelled' || s === 'Delivered') return;
     setLoading(prev => ({ ...prev, [order.id]: true }));
     try {
       await loadRazorpayScript();
@@ -341,7 +343,12 @@ const Order = () => {
   // Statistics calculation
   const totalCount = orderHistory.length;
   const deliveredCount = orderHistory.filter(o => (o.normalizedStatus || normalizeStatus(o.status)) === 'Delivered').length;
-  const pendingCount = totalCount - deliveredCount;
+  // In Progress = still moving: exclude Delivered AND Cancelled
+  // (total - delivered wrongly counted cancelled orders).
+  const pendingCount = orderHistory.filter(o => {
+    const s = o.normalizedStatus || normalizeStatus(o.status);
+    return s !== 'Delivered' && s !== 'Cancelled';
+  }).length;
 
   // "Paid" only when the payment actually captured; an online order that
   // is still pending/failed must not claim Paid.
@@ -576,7 +583,7 @@ const Order = () => {
                         </button>
 
                         {/* Pay Now Button for COD Regular Orders */}
-                        {order.orderType === 'regular' && order.payment_method === 'cod' && status !== 'Delivered' && (
+                        {order.orderType === 'regular' && order.payment_method === 'cod' && status !== 'Delivered' && status !== 'Cancelled' && (
                           <button className="btn-pay-now" onClick={() => handlePayNow(order)} disabled={loading[order.id]}>
                             <CreditCard size={15} />
                             <span>{loading[order.id] ? 'Processing...' : 'Pay Now'}</span>
