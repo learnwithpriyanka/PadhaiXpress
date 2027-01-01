@@ -132,3 +132,11 @@
   }
 } 
 .admin-sidebar-toggle-btn:focus-visible,.admin-sidebar-link:focus-visible{outline:3px solid rgba(234,88,12,.55);outline-offset:2px}
+
+/* Mobile admin sidebar: menu must always show/scroll */
+.admin-sidebar nav{display:flex;flex-direction:column;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.admin-sidebar-link{flex-shrink:0}
+@media (max-width:900px){
+  .admin-sidebar{padding-top:1.25rem;height:100vh;height:100dvh;max-height:100dvh}
+  .admin-sidebar-header{flex-shrink:0;margin-bottom:1rem}
+}

@@ -726,3 +726,13 @@
   .navbar-links-modern.desktop-only { display: none; }
   .mobile-drawer-panel { max-width: 360px; }
 }
+
+/* Mobile drawer blank-menu fix (iOS Safari): flex column children must
+   not collapse the scroll area. Without min-height:0 + shrink guards,
+   Safari can size .drawer-menu-scroll to 0 and menu cards vanish while
+   header/profile/footer still show. */
+.mobile-drawer-panel{height:100vh;height:100dvh;max-height:100dvh;overflow:hidden}
+.drawer-top-bar,.drawer-profile-card,.drawer-bottom-support{flex-shrink:0}
+.drawer-menu-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.drawer-cards-stack{min-height:min-content}
+.drawer-menu-card{flex-shrink:0}

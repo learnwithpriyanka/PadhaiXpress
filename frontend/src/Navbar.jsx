@@ -365,7 +365,7 @@ function Navbar() {
         </div>
 
         {/* Menu Items Container (EXACT Navbar items ONLY) */}
-        <div className="drawer-menu-scroll">
+        <div className="drawer-menu-scroll" ref={(el) => { if (el && mobileMenuOpen) el.scrollTop = 0; }}>
           <div className="drawer-cards-stack">
             {/* 1. Home Card */}
             <Link to="/" aria-current={location.pathname === '/' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/' ? 'active' : ''}`} onClick={closeMobileMenu}>
