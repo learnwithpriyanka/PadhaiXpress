@@ -866,6 +866,18 @@
     box-shadow: 0 8px 20px rgba(234, 88, 12, 0.4);
 }
 
+.px-profile-btn-submit:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.px-profile-btn-submit:focus-visible {
+    outline: 3px solid rgba(234, 88, 12, 0.45);
+    outline-offset: 2px;
+}
+
 .px-profile-btn-cancel {
     display: inline-flex;
     align-items: center;

@@ -19,7 +19,8 @@ import {
     X,
     Home,
     Sparkles,
-    CheckCircle
+    CheckCircle,
+    KeyRound
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import './Hero.css';
@@ -44,6 +45,16 @@ function Hero() {
     const [success, setSuccess] = useState('');
     const [copiedField, setCopiedField] = useState(null);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [authEmail, setAuthEmail] = useState('');
+    const [resetStatus, setResetStatus] = useState(null); // { type: 'success' | 'error', text }
+    const [resetSending, setResetSending] = useState(false);
+    const [resetCooldown, setResetCooldown] = useState(0); // seconds until resend allowed
+
+    useEffect(() => {
+        if (resetCooldown <= 0) return undefined;
+        const id = setTimeout(() => setResetCooldown((c) => c - 1), 1000);
+        return () => clearTimeout(id);
+    }, [resetCooldown]);
 
     useEffect(() => {
         fetchProfile();
@@ -67,6 +78,7 @@ function Hero() {
                 setLoading(false);
                 return;
             }
+            setAuthEmail(user.email || '');
             try {
                 const { data, error } = await supabase
                     .from('users')
@@ -206,6 +218,40 @@ function Hero() {
     const confirmDelete = async () => {
         setShowDeleteModal(false);
         await handleDelete();
+    };
+
+    // Forgot / reset password from Profile: email a Supabase recovery
+    // link to the signed-in user's own email. The link lands on
+    // /reset-password (must be allowed in Supabase Authentication ->
+    // URL Configuration -> Redirect URLs for padhaixpress.in and www).
+    const handlePasswordReset = async () => {
+        if (resetSending || resetCooldown > 0) return;
+        setResetStatus(null);
+        setResetSending(true);
+        try {
+            const { data: { user } } = await supabase.auth.getUser();
+            const email = (user?.email || authEmail || profile.email || '').trim();
+            if (!email) {
+                setResetStatus({ type: 'error', text: 'We could not find your account email. Please sign in again and try.' });
+                return;
+            }
+            const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: `${window.location.origin}/reset-password`,
+            });
+            if (error) {
+                setResetStatus({ type: 'error', text: error.message || 'There was a problem sending the reset link. Please try again.' });
+            } else {
+                setResetCooldown(30);
+                setResetStatus({
+                    type: 'success',
+                    text: `Password reset link sent to ${email}. Please check your inbox (and spam folder), open the link, and set your new password.`,
+                });
+            }
+        } catch (err) {
+            setResetStatus({ type: 'error', text: 'This looks like a network problem. Please check your connection and try again.' });
+        } finally {
+            setResetSending(false);
+        }
     };
 
     const getInitials = (name) => {
@@ -719,6 +765,64 @@ function Hero() {
                                 <Plus size={18} />
                                 <span>Add Address</span>
                             </button>
+                        </div>
+                    )}
+                </motion.section>
+
+                {/* Account Security / Forgot Password Section */}
+                <motion.section
+                    className="px-profile-address-card"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, delay: 0.3 }}
+                    aria-labelledby="px-profile-security-title"
+                >
+                    <div className="px-profile-address-header">
+                        <div className="px-profile-address-title-group">
+                            <div className="px-profile-address-icon-box">
+                                <KeyRound size={22} />
+                            </div>
+                            <div>
+                                <div className="px-profile-address-title-row">
+                                    <h2 id="px-profile-security-title" className="px-profile-address-title">Forgot / Reset Password</h2>
+                                </div>
+                                <p className="px-profile-address-desc">
+                                    Forgot your password, or want to change it? We will email a secure
+                                    password reset link to {authEmail || profile.email || 'your account email'}.
+                                    Open the link and set your new password.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={handlePasswordReset}
+                        disabled={resetSending || resetCooldown > 0}
+                        className="px-profile-btn-submit"
+                        aria-describedby={resetStatus ? 'px-profile-reset-status' : undefined}
+                    >
+                        <KeyRound size={18} />
+                        <span>
+                            {resetSending
+                                ? 'Sending reset link…'
+                                : resetCooldown > 0
+                                    ? `Resend reset link in ${resetCooldown}s`
+                                    : 'Send Password Reset Link'}
+                        </span>
+                    </button>
+
+                    {resetStatus && (
+                        <div
+                            id="px-profile-reset-status"
+                            className={`px-profile-alert ${resetStatus.type === 'error' ? 'alert-error' : 'alert-success'}`}
+                            style={{ marginTop: 16 }}
+                            role={resetStatus.type === 'error' ? 'alert' : 'status'}
+                        >
+                            <div className="px-profile-alert-content">
+                                {resetStatus.type === 'error' ? <AlertCircle size={20} /> : <CheckCircle2 size={20} />}
+                                <span>{resetStatus.text}</span>
+                            </div>
                         </div>
                     )}
                 </motion.section>
