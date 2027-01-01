@@ -92,7 +92,7 @@
   position: absolute;
   top: -20px;
   opacity: 0.85;
-  animation: confettiFall 2.5s ease-out forwards;
+  animation: confettiFall 1.4s ease-out forwards;
 }
 
 @keyframes confettiFall {
@@ -138,7 +138,7 @@
   box-shadow: 0 10px 28px rgba(22, 163, 74, 0.35);
   position: relative;
   z-index: 2;
-  animation: checkPopIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  animation: checkPopIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
 
 @keyframes checkPopIn {
@@ -156,7 +156,7 @@
   position: absolute;
   border-radius: 50%;
   border: 2px solid rgba(34, 197, 94, 0.35);
-  animation: ringPulse 2.5s infinite;
+  animation: ringPulse 1.6s 2;
 }
 
 .ring-1 { width: 100px; height: 100px; animation-delay: 0s; }

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { 
   CheckCircle2, 
@@ -25,6 +25,7 @@ import './OrderSuccess.css';
 
 const OrderSuccess = () => {
   const location = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   const navigate = useNavigate();
   // Get real address and orderId from location.state
   const { address, order, orderKind } = location.state || {};
@@ -46,7 +47,7 @@ const OrderSuccess = () => {
 
   // Confetti particles contained cleanly inside the card area.
   // Memoised + deterministic so re-renders don't re-randomise them.
-  const confetti = useMemo(() => Array.from({ length: 14 }, (_, i) => {
+  const confetti = useMemo(() => Array.from({ length: 8 }, (_, i) => {
     const emojis = ['🎉', '✨', '🎊', '🥳', '🌟', '💫', '🎈', '⭐'];
     const colors = ['#f97316', '#16a34a', '#2563eb', '#f59e0b', '#ec4899', '#8b5cf6'];
     return (
@@ -57,7 +58,7 @@ const OrderSuccess = () => {
           fontSize: `${16 + ((i * 3) % 8)}px`, 
           left: `${(i * 7) + 2}%`, 
           color: colors[i % colors.length],
-          animationDelay: `${i * 0.1}s`
+          animationDelay: `${i * 0.04}s`
         }}
       >
         {emojis[i % emojis.length]}

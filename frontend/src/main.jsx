@@ -46,7 +46,7 @@ const Order = lazy(() => import('./orderdetails/Order.jsx'));
 import PrivateRoute from './PrivateRoute/PrivateRoute.jsx';
 import ProtectedRoute from './PrivateRoute/ProtectedRoute.jsx';
 const ViewOrderDetailsPage = lazy(() => import('./orderdetails/ViewOrderDetailsPage.jsx'));
-const OrderSuccess = lazy(() => import('./orderdetails/OrderSuccess.jsx'));
+import OrderSuccess from './orderdetails/OrderSuccess.jsx'; // eager: success screen must render instantly after payment, no lazy chunk wait
 const OrderVerification = lazy(() => import('./orderdetails/OrderVerification.jsx'));
 
 const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
