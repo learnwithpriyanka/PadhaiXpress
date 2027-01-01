@@ -81,7 +81,7 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
     <section className="cpop">
       <h2 className="cpop-title">{defaultKind === 'capstone_diary' ? '📓 Capstone Diary Orders' : '📚 Custom Workbook — Print Orders'}</h2>
       <div className="cpop-toolbar">
-        <input type="search" aria-label="Search print orders by name, phone or order ID" value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, phone, order ID…" />
+        <input type="search" aria-label={mode === 'printer' ? 'Search print orders by order ID' : 'Search print orders by name, phone or order ID'} value={search} onChange={e => setSearch(e.target.value)} placeholder={mode === 'printer' ? 'Search order ID…' : 'Search name, phone, order ID…'} />
         <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Status filter">
           <option value="all">All statuses</option>
           {STAGE_OPTIONS.map(s => <option key={s} value={s}>{PRINT_STATUS_LABELS[s]}</option>)}
@@ -117,11 +117,12 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
             <span className={`cpop-status ${statusClass(o.status)}`}>
               {PRINT_STATUS_LABELS[o.status] || o.status}</span>
           </div>
+          {/* Printer privacy: no customer name/address/phone for printer. */}
           <div className="cpop-meta">
-            <b>{o.delivery_name}</b> · {o.phone}<br />
+            {mode !== 'printer' && <><b>{o.delivery_name}</b> · {o.phone}<br />
             {o.address}{o.city ? `, ${o.city}` : ''}{o.state ? `, ${o.state}` : ''} {o.pincode}
-            {o.landmark ? ` (Landmark: ${o.landmark})` : ''}
-            {o.placed_at ? <><br />{new Date(o.placed_at).toLocaleString('en-IN')}</> : null}
+            {o.landmark ? ` (Landmark: ${o.landmark})` : ''}</>}
+            {o.placed_at ? <>{mode !== 'printer' && <br />}{new Date(o.placed_at).toLocaleString('en-IN')}</> : null}
           </div>
           <div className="cpop-money">
             {mode !== 'printer' && <span>Total <b>{inr(o.total_amount)}</b></span>}

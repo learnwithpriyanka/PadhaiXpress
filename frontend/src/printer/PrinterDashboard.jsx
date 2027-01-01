@@ -46,13 +46,13 @@ const PrinterDashboard = () => {
     try {
       const { data: placedOrders, error: placedError } = await supabase
         .from('orders')
-        .select('*, order_items(*, product:product_id(*))')
+        .select('id, status, created_at, order_items(id, product_id, quantity, page_type, binding_type, product:product_id(id, name, code, pages, image, sem))')
         .eq('status', 'placed');
       if (placedError) throw placedError;
 
       const { data: printed, error: printedError } = await supabase
         .from('orders')
-        .select('*, order_items(*, product:product_id(*))')
+        .select('id, status, created_at, order_items(id, product_id, quantity, page_type, binding_type, product:product_id(id, name, code, pages, image, sem))')
         .in('status', ['printed', 'out-for-delivery', 'out for delivery', 'delivered'])
         .order('created_at', { ascending: false });
       if (printedError) throw printedError;
@@ -72,7 +72,7 @@ const PrinterDashboard = () => {
         if (productIds.length > 0) {
           const { data: productsData } = await supabase
             .from('products')
-            .select('*')
+            .select('id, name, code, pages, image, sem')
             .in('id', productIds);
           if (productsData) {
             productsData.forEach(p => {

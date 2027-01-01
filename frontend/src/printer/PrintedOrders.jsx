@@ -37,10 +37,7 @@ const PrintedOrders = () => {
       try {
         const { data: rawOrders, error: regularError } = await supabase
           .from('orders')
-          .select(`*, 
-            order_items(*, product:product_id(*)),
-            delivered_by_user:delivered_by (name, email)
-          `)
+          .select('id, status, created_at, order_items(id, product_id, quantity, page_type, binding_type, product:product_id(id, name, code, pages, image, sem))')
           .neq('status', 'cancelled')
           .order('created_at', { ascending: false });
 
@@ -48,7 +45,7 @@ const PrintedOrders = () => {
 
         const { data: customOrders } = await supabase
           .from('custom_workbook_orders')
-          .select('*')
+          .select('id, order_code, status, placed_at, pages, items, order_kind')
           .neq('status', 'cancelled')
           .order('placed_at', { ascending: false });
 
@@ -66,7 +63,7 @@ const PrintedOrders = () => {
         if (productIds.length > 0) {
           const { data: productsData } = await supabase
             .from('products')
-            .select('*')
+            .select('id, name, code, pages, image, sem')
             .in('id', productIds);
           if (productsData) {
             productsData.forEach(p => {

@@ -43,6 +43,19 @@ const migrationHint = 'Print feature setup incomplete: admin must run Backend/su
 const stripPrinterRates = (settings) =>
   Object.fromEntries(Object.entries(settings).filter(([k]) => !k.startsWith('printer_')));
 
+
+// Printer privacy (Navnit, 2027-01-01): printer sees book/print specs,
+// order ID and own payout only — never customer name/address/phone/email,
+// user_id, or what the customer was charged. Admin sees everything.
+const PRINTER_HIDDEN = ['total_amount','price_breakdown','delivery_name','phone','address','city','state','pincode','landmark','user_id','payment_method','payment_status','razorpay_order_id','razorpay_payment_id','razorpay_signature','assigned_delivery_id'];
+function stripForPrinter(o, items) {
+  const rest = { ...o };
+  for (const k of PRINTER_HIDDEN) delete rest[k];
+  return { ...rest, items: Array.isArray(items)
+    ? items.map(({ printingCharge, bindingCharge, lineTotal, ratePerPage, ...item }) => item)
+    : items };
+}
+
 router.get('/settings', async (req, res) => {
   const supabase = getSupabaseAdmin();
   if (!supabase) return res.json({ settings: stripPrinterRates(DEFAULT_PRINT_SETTINGS), configured: false });
@@ -205,14 +218,7 @@ router.get('/orders', authenticate, async (req, res) => {
       }
       // Printer must never see what the customer was charged (margin is
       // private). Strip all customer pricing; keep only their own payout.
-      const { total_amount, price_breakdown, ...rest } = o;
-      return {
-        ...rest,
-        printerPayout: payout.total,
-        items: Array.isArray(items)
-          ? items.map(({ printingCharge, bindingCharge, lineTotal, ratePerPage, ...item }) => item)
-          : items,
-      };
+      return { ...stripForPrinter(o, items), printerPayout: payout.total };
     });
   }
   res.json({ orders, role });
@@ -239,10 +245,7 @@ router.patch('/orders/:id/status', authenticate, async (req, res) => {
   const { data, error } = await supabase.from('custom_workbook_orders').update(patch).eq('id', order.id).select().single();
   if (error) return res.status(502).json({ error: migrationHint });
   if (role === 'printer' && data) {
-    const { total_amount, price_breakdown, ...rest } = data;
-    return res.json({ order: { ...rest, items: Array.isArray(data.items)
-      ? data.items.map(({ printingCharge, bindingCharge, lineTotal, ratePerPage, ...item }) => item)
-      : data.items } });
+    return res.json({ order: stripForPrinter(data, data.items) });
   }
   res.json({ order: data });
 });

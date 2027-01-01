@@ -31,10 +31,7 @@ const PrinterPaymentManager = ({ semester }) => {
     // Fetch all processed/active orders to calculate total payout
     const { data: ordersData } = await supabase
       .from('orders')
-      .select(`*, 
-        order_items(*, product:product_id(*)),
-        delivered_by_user:delivered_by (name, email)
-      `)
+      .select('id, status, created_at, order_items(id, product_id, quantity, page_type, binding_type, product:product_id(id, name, code, pages, image, sem))')
       .neq('status', 'cancelled')
       .order('created_at', { ascending: false });
     
@@ -52,7 +49,7 @@ const PrinterPaymentManager = ({ semester }) => {
     if (productIds.length > 0) {
       const { data: productsData } = await supabase
         .from('products')
-        .select('*')
+        .select('id, name, code, pages, image, sem')
         .in('id', productIds);
       if (productsData) {
         productsData.forEach(p => {
