@@ -120,6 +120,15 @@ export default function ProjectPage({ variant = 'project' }) {
         key: res.razorpay.key_id, amount: res.razorpay.amount, currency: 'INR',
         order_id: res.razorpay.order_id, name: 'PadhaiXpress', description: `${capstone ? 'Capstone Diary' : 'Print'} order ${res.order.order_code}`,
         prefill: { name: address.fullName, contact: address.phone },
+      config: {
+        display: {
+          blocks: {
+            upi: { name: 'Pay by UPI', instruments: [{ method: 'upi' }] },
+          },
+          sequence: ['block.upi'],
+          preferences: { show_default_blocks: true },
+        },
+      },
         handler: async (resp) => {
           try { const v = await verifyPrintPayment(res.order.id, resp); goConfirmed(v.order || res.order); }
           catch (e) { setMessage('Your payment was received but confirmation is pending. Please do not pay again. Check My Orders after a few minutes or contact support on +91 88630 35205 with order ' + (res.order.order_code || res.order.id) + '.'); }

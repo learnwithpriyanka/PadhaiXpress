@@ -207,7 +207,16 @@ const Order = () => {
         description: `Payment for Order #${order.id}`,
         order_id: serverOrder.order_id,
         theme: { color: '#ea580c' },
-        modal: {
+      config: {
+          display: {
+            blocks: {
+              upi: { name: 'Pay by UPI', instruments: [{ method: 'upi' }] },
+            },
+            sequence: ['block.upi'],
+            preferences: { show_default_blocks: true },
+          },
+        },
+          modal: {
           ondismiss: function () {
             supabase
               .from('orders')

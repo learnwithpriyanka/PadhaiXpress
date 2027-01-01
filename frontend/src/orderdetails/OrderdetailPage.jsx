@@ -339,6 +339,15 @@ const OrderdetailPage = () => {
         contact: formData.phoneNumber,
       },
       theme: { color: '#ea580c' },
+      config: {
+        display: {
+          blocks: {
+            upi: { name: 'Pay by UPI', instruments: [{ method: 'upi' }] },
+          },
+          sequence: ['block.upi'],
+          preferences: { show_default_blocks: true },
+        },
+      },
       modal: { ondismiss: () => endPlacing() },
       handler: async function (response) {
         // Payment captured by Razorpay. From here NEVER ask to pay
