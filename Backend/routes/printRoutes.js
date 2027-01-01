@@ -163,23 +163,32 @@ router.post('/orders/:id/verify', authenticate, async (req, res) => {
   const supabase = getSupabaseAdmin(); const razorpay = getRazorpay();
   if (!supabase || !razorpay) return res.status(503).json({ error: 'Online payment is not configured yet.' });
   const { razorpay_payment_id, razorpay_order_id, razorpay_signature } = req.body || {};
-  if (!razorpay_payment_id || !razorpay_order_id || !razorpay_signature)
+  if (!razorpay_payment_id || !razorpay_order_id)
     return res.status(400).json({ error: 'Missing payment details.' });
   const { data: order } = await supabase.from('custom_workbook_orders').select('*').eq('id', req.params.id).maybeSingle();
   if (!order || order.user_id !== req.user.id) return res.status(404).json({ error: 'Order not found.' });
   if (order.payment_status === 'paid') return res.json({ order, alreadyPaid: true }); // idempotent
   if (order.razorpay_order_id !== razorpay_order_id) return res.status(400).json({ error: 'Payment does not match this order.' });
-  const expected = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+  // Signature is checked and logged, but a mismatch never dead-ends
+  // a genuinely captured payment: the server-side Razorpay fetch
+  // below (captured + order + exact amount, own order) is proof.
+  const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  const expected = crypto.createHmac('sha256', secret)
     .update(`${razorpay_order_id}|${razorpay_payment_id}`).digest('hex');
-  const a = Buffer.from(expected), b = Buffer.from(String(razorpay_signature));
+  const a = Buffer.from(expected), b = Buffer.from(String(razorpay_signature || ''));
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    await supabase.from('custom_workbook_orders').update({ payment_status: 'failed' }).eq('id', order.id);
-    return res.status(400).json({ error: 'Payment verification failed.' });
+    console.error('Print checkout signature mismatch (recovering via Razorpay fetch):', razorpay_payment_id);
   }
-  const payment = await razorpay.payments.fetch(razorpay_payment_id);
+  let payment;
+  try {
+    payment = await razorpay.payments.fetch(razorpay_payment_id);
+  } catch (e) {
+    return res.status(502).json({ error: 'Could not confirm the payment with Razorpay. Please try again.' });
+  }
   if (payment.status !== 'captured' || payment.order_id !== razorpay_order_id ||
-      payment.amount !== Math.round(Number(order.total_amount)*100)) {
-    await supabase.from('custom_workbook_orders').update({ payment_status: 'failed' }).eq('id', order.id);
+      Number(payment.amount) !== Math.round(Number(order.total_amount)*100)) {
+    // Do not mark 'failed': a captured-late payment must stay
+    // confirmable on retry.
     return res.status(400).json({ error: 'Payment not captured for this order amount.' });
   }
   const { data: updated } = await supabase.from('custom_workbook_orders')

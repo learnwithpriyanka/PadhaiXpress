@@ -455,7 +455,7 @@ test('verify accepts a valid HMAC signature and a captured payment', async () =>
   assert.ok(record.verified_at);
 });
 
-test('verify rejects a tampered signature', async () => {
+test('verify recovers a stale/tampered signature when Razorpay confirms capture', async () => {
   resetState();
   const created = await createTestOrder();
   const paymentId = stageCapturedPayment(created.order_id, created.amount);
@@ -467,11 +467,61 @@ test('verify rejects a tampered signature', async () => {
     razorpay_payment_id: paymentId,
     razorpay_signature: tampered,
   });
-  assert.equal(status, 400);
-  assert.match(data.error, /Invalid payment signature/);
-
+  // Signature mismatch must not strand captured money: the
+  // server-side Razorpay fetch (captured + order + amount + own
+  // row) is authoritative, so this finalizes.
+  assert.equal(status, 200);
+  assert.equal(data.verified, true);
   const record = findPayment(created.order_id);
-  assert.equal(record.status, 'created');
+  assert.equal(record.status, 'paid');
+});
+
+test('verify with a bad signature still rejects not-captured and wrong-amount payments', async () => {
+  resetState();
+  const created = await createTestOrder();
+  stagedPayments.set('pay_badsig_auth', {
+    id: 'pay_badsig_auth', order_id: created.order_id,
+    amount: created.amount, status: 'authorized',
+  });
+  const authRes = await postJson('/api/payment/verify', {
+    razorpay_order_id: created.order_id,
+    razorpay_payment_id: 'pay_badsig_auth',
+    razorpay_signature: 'deadbeef',
+  });
+  assert.equal(authRes.status, 402);
+  assert.equal(authRes.data.diagnostic_code, 'razorpay_check:not_captured');
+
+  stagedPayments.set('pay_badsig_amount', {
+    id: 'pay_badsig_amount', order_id: created.order_id,
+    amount: 100, status: 'captured',
+  });
+  const amountRes = await postJson('/api/payment/verify', {
+    razorpay_order_id: created.order_id,
+    razorpay_payment_id: 'pay_badsig_amount',
+    razorpay_signature: 'deadbeef',
+  });
+  assert.equal(amountRes.status, 402);
+  assert.equal(amountRes.data.diagnostic_code, 'razorpay_check:amount_mismatch');
+  assert.equal(findPayment(created.order_id).status, 'created');
+});
+
+test('verify recovers a mixed triple: stale order_id, real captured payment', async () => {
+  resetState();
+  const stale = await createTestOrder();
+  const fresh = await createTestOrder();
+  const paymentId = stageCapturedPayment(fresh.order_id, fresh.amount, 'pay_mixed1');
+  // Client sends the earlier attempt's order_id + signature with
+  // the new attempt's payment_id (many attempts in one session).
+  const { status, data } = await postJson('/api/payment/verify', {
+    razorpay_order_id: stale.order_id,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: checkoutSignature(stale.order_id, 'pay_old_attempt'),
+  });
+  assert.equal(status, 200);
+  assert.equal(data.verified, true);
+  assert.equal(data.order_id, fresh.order_id);
+  assert.equal(findPayment(fresh.order_id).status, 'paid');
+  assert.equal(findPayment(stale.order_id).status, 'created');
 });
 
 test('verify is idempotent: a second verify with the same payment id succeeds without re-checking Razorpay', async () => {
@@ -562,7 +612,6 @@ test('verify rejects missing fields and an order owned by another user', async (
   resetState();
   const missing = await postJson('/api/payment/verify', {
     razorpay_order_id: 'order_x',
-    razorpay_payment_id: 'pay_x',
   });
   assert.equal(missing.status, 400);
 

@@ -45,11 +45,10 @@ let razorpayClient = null;
 
 function getRazorpay() {
   if (razorpayClient) return razorpayClient;
-  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return null;
-  razorpayClient = new Razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-  });
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  if (!keyId || !keySecret) return null;
+  razorpayClient = new Razorpay({ key_id: keyId, key_secret: keySecret });
   return razorpayClient;
 }
 
@@ -953,45 +952,66 @@ router.post('/create-order', authenticate, async (req, res) => {
 // POST /api/payment/verify
 //
 // The browser reports a checkout result; the server decides whether
-// money actually arrived. Order of checks:
-//   (a) all three fields present
-//   (b) HMAC-SHA256 signature over "order_id|payment_id" — a forged
-//       callback never reaches the database
-//   (c) the payment record exists and belongs to this user
-//   (d) idempotency: already paid with this payment id -> success,
-//       already paid with a different one -> 409
-//   (e) live fetch from Razorpay: status must be `captured`, and the
-//       order id and amount must match the server-computed record
-//   (f) only then mark the record paid
+// money actually arrived. Authoritative proof is the server-side
+// Razorpay API fetch: payment captured, its order_id matches the
+// payments row, amount matches the server-computed record, and the
+// row belongs to the authenticated user. The client HMAC signature
+// is checked and logged, but a mismatch NEVER dead-ends a genuinely
+// captured payment (2027-01-02 live: signature:mismatch on a real
+// UPI payment after many attempts — a stale/mixed pending triple
+// from an earlier attempt, or a key rotation between attempts,
+// must not strand money that Razorpay confirms captured). A forged
+// callback still cannot pass: it would need a real captured
+// payment, for this user's own payments row, for the exact amount.
 router.post('/verify', authenticate, async (req, res) => {
   try {
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
 
     if (
       !razorpay_order_id || typeof razorpay_order_id !== 'string' ||
-      !razorpay_payment_id || typeof razorpay_payment_id !== 'string' ||
-      !razorpay_signature || typeof razorpay_signature !== 'string'
+      !razorpay_payment_id || typeof razorpay_payment_id !== 'string'
     ) {
       return res.status(400).json({
-        error: 'razorpay_order_id, razorpay_payment_id and razorpay_signature are required.',
+        error: 'razorpay_order_id and razorpay_payment_id are required.',
       });
     }
 
-    const secret = process.env.RAZORPAY_KEY_SECRET;
+    const secret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
     if (!secret) {
       return res.status(503).json({ error: 'Payment is not configured' });
     }
 
-    if (
-      !verifyCheckoutSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature, secret)
-    ) {
-      return res.status(400).json({ error: 'Invalid payment signature', diagnostic_code: 'signature:mismatch' });
+    const signatureValid = typeof razorpay_signature === 'string' && razorpay_signature
+      ? verifyCheckoutSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature, secret)
+      : false;
+    if (!signatureValid) {
+      // Not fatal: recovery via the Razorpay API fetch below.
+      console.error('Checkout signature mismatch (recovering via Razorpay fetch):', razorpay_payment_id);
     }
 
     const supabase = getSupabaseAdmin();
     if (!supabase) {
       return res.status(503).json({ error: 'Payment is not configured' });
     }
+
+    const address = typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null;
+    const finalizeAndRespond = async (payment) => {
+      try {
+        const order = await finalizePaidOrder(supabase, payment, razorpay_payment_id, address);
+        return res.json({
+          verified: true, order,
+          order_id: payment.razorpay_order_id,
+          payment_id: razorpay_payment_id,
+          amount: payment.amount,
+        });
+      } catch (err) {
+        console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
+        return res.status(502).json({ verified: true, orderPending: true,
+          payment_id: razorpay_payment_id,
+          diagnostic_code: diagnosticCode(err, 'finalize'),
+          error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
+      }
+    };
 
     let payment;
     try {
@@ -1001,31 +1021,14 @@ router.post('/verify', authenticate, async (req, res) => {
       return res.status(502).json({ error: 'Could not load the payment. Please try again.',
         diagnostic_code: diagnosticCode(err, 'payment_lookup') });
     }
-    if (!payment) {
-      return res.status(404).json({ error: 'Payment order not found.' });
-    }
-    if (payment.userId !== req.user.id) {
+    if (payment && payment.userId !== req.user.id) {
       return res.status(403).json({ error: 'This payment belongs to another user.' });
     }
 
-    if (payment.status === 'paid') {
+    // Idempotent replay of an already-paid row: no Razorpay fetch.
+    if (payment && payment.status === 'paid') {
       if (payment.razorpay_payment_id === razorpay_payment_id) {
-        try {
-          const order = await finalizePaidOrder(supabase, payment, razorpay_payment_id,
-            typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null);
-          return res.json({
-            verified: true, order,
-            order_id: payment.razorpay_order_id,
-            payment_id: payment.razorpay_payment_id,
-            amount: payment.amount,
-          });
-        } catch (err) {
-          console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
-          return res.status(502).json({ verified: true, orderPending: true,
-            payment_id: razorpay_payment_id,
-            diagnostic_code: diagnosticCode(err, 'finalize'),
-            error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
-        }
+        return finalizeAndRespond(payment);
       }
       return res.status(409).json({ error: 'This order was already paid with a different payment.' });
     }
@@ -1043,13 +1046,43 @@ router.post('/verify', authenticate, async (req, res) => {
       return res.status(502).json({ error: 'Could not confirm the payment with Razorpay. Please try again.', diagnostic_code: 'razorpay_fetch:failed' });
     }
 
+    // Mixed/stale triple recovery: the client sent an order_id from
+    // an earlier attempt, but Razorpay says this payment belongs to
+    // a different order. Trust Razorpay: re-lookup by its order_id.
+    if (!payment || fetched.order_id !== payment.razorpay_order_id) {
+      let authoritative = null;
+      try {
+        authoritative = fetched.order_id
+          ? await findPaymentByOrderId(supabase, fetched.order_id)
+          : null;
+      } catch (err) {
+        console.error('Payment lookup error:', err.code || '', err.message);
+        return res.status(502).json({ error: 'Could not load the payment. Please try again.',
+          diagnostic_code: diagnosticCode(err, 'payment_lookup') });
+      }
+      if (!authoritative) {
+        return res.status(402).json({ error: 'Payment not verified',
+          diagnostic_code: 'razorpay_check:order_mismatch' });
+      }
+      if (authoritative.userId !== req.user.id) {
+        return res.status(403).json({ error: 'This payment belongs to another user.' });
+      }
+      payment = authoritative;
+      if (payment.status === 'paid') {
+        if (payment.razorpay_payment_id === razorpay_payment_id) {
+          return finalizeAndRespond(payment);
+        }
+        return res.status(409).json({ error: 'This order was already paid with a different payment.' });
+      }
+    }
+
     if (
       fetched.status !== 'captured' ||
-      fetched.order_id !== razorpay_order_id ||
+      fetched.order_id !== payment.razorpay_order_id ||
       Number(fetched.amount) !== Number(payment.amount)
     ) {
       const reason = fetched.status !== 'captured' ? 'not_captured'
-        : fetched.order_id !== razorpay_order_id ? 'order_mismatch' : 'amount_mismatch';
+        : fetched.order_id !== payment.razorpay_order_id ? 'order_mismatch' : 'amount_mismatch';
       console.error('Razorpay verify mismatch:', reason);
       return res.status(402).json({ error: 'Payment not verified',
         diagnostic_code: `razorpay_check:${reason}` });
@@ -1067,23 +1100,7 @@ router.post('/verify', authenticate, async (req, res) => {
       console.error('Mark payment paid error:', err.code || '', err.message);
     }
     await recordCouponUsage(supabase, payment, razorpay_payment_id);
-    let order;
-    try {
-      order = await finalizePaidOrder(supabase, payment, razorpay_payment_id,
-        typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null);
-    } catch (err) {
-      console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
-      return res.status(502).json({ verified: true, orderPending: true,
-        payment_id: razorpay_payment_id,
-        diagnostic_code: diagnosticCode(err, 'finalize'),
-        error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
-    }
-    return res.json({
-      verified: true, order,
-      order_id: payment.razorpay_order_id,
-      payment_id: razorpay_payment_id,
-      amount: payment.amount,
-    });
+    return finalizeAndRespond(payment);
   } catch (error) {
     console.error('Payment verify error:', error.message);
     return res.status(500).json({ error: 'Failed to verify payment' });

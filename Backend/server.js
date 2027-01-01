@@ -4,12 +4,6 @@ const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
 const cookieParser = require("cookie-parser");
-const {
-  apiLimiter,
-  contactLimiter,
-  paymentLimiter,
-  paymentVerifyLimiter,
-} = require("./utils/rateLimiters");
 const cors = require("cors");
 
 // Import routes
@@ -22,10 +16,8 @@ const app = express();
 
 // The app runs behind Hostinger's proxy, so the client IP comes
 // from X-Forwarded-For. Trusting exactly one proxy hop makes
-// req.ip (and therefore the IP rate limiters) see the real client
-// IP instead of the proxy's — without this every visitor shares
-// one bucket. Never trust an unbounded chain (spoofable). Payment
-// verify does not rely on IP at all any more (per-payment key).
+// req.ip sees the real client IP instead of the proxy's. Never
+// trust an unbounded chain (spoofable).
 app.set("trust proxy", 1);
 
 // Security headers (CSP, HSTS, X-Content-Type-Options, etc.).
@@ -86,17 +78,12 @@ app.use(helmet({
   },
 }));
 
-// Rate limiting lives in utils/rateLimiters.js (tests mount the
-// exact production limiters). Summary: reads 1000/15min/IP, writes
-// 300/15min/IP, contact 5, payment create/cod 10 — and payment
-// VERIFY exempt from the general bucket with its own generous
-// per-payment_id limit, because confirmation polling (15 retries
-// + Confirm taps + reload auto-confirm) exhausted the old
-// 60/15min/IP verify bucket on 2027-01-02 and a paid order was
-// told "rate_limit:429". Verify is auth + HMAC checked and
-// idempotent, so generous confirmation limits are safe. The
-// Razorpay webhook is deliberately NOT rate-limited: its HMAC
-// signature is its auth, and Razorpay retries non-2xx responses.
+// No rate-limit layer: removed 2027-01-02 on the owner's
+// instruction ("rate limit wala extra layer hata do, payment
+// pehle jaisa karo"). The limiter kept blocking admin pages and
+// paid-order confirmation (rate_limit:429). Auth, Razorpay
+// signature/API checks and server-side pricing remain the
+// protection; there is no request-count limiter anywhere now.
 
 // CORS — allowlist only, never '*' with credentials.
 // Development: the Vite dev server. Production: the live site (both
@@ -232,18 +219,6 @@ if (hasFrontend) {
     res.send("server is working well!");
   });
 }
-
-// Rate limits apply to the API surface only, not the health check.
-// apiLimiter splits reads/writes and EXEMPTS payment-confirmation
-// POSTs from the general bucket; verify routes get only their own
-// per-payment limiter below. JSON body parsing already ran above,
-// so the verify limiter can key on razorpay_payment_id.
-app.use("/api/", apiLimiter);
-app.use("/api/contact", contactLimiter);
-app.use("/api/payment/create-order", paymentLimiter);
-app.use("/api/payment/cod-order", paymentLimiter);
-app.use("/api/payment/verify", paymentVerifyLimiter);
-app.use("/api/print/orders/:id/verify", paymentVerifyLimiter);
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRoutes);

@@ -405,12 +405,23 @@ const OrderdetailPage = () => {
         // again: the server creates/confirms the order in /verify
         // (idempotent), and we retry confirmation, not payment.
         const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
-        try { sessionStorage.setItem('px-pending-payment', JSON.stringify({ ...response, address: fullAddress })); } catch {}
-        setPendingPayment({ ...response, address: fullAddress });
+        // Store THIS attempt's triple atomically and explicitly —
+        // never merge fields across attempts. A new handler call
+        // replaces the stored pending payment wholesale, so Confirm
+        // retries always send one consistent attempt. (Backend also
+        // recovers via Razorpay API fetch if a signature is stale.)
+        const pending = {
+          razorpay_order_id: response.razorpay_order_id || serverOrder.order_id,
+          razorpay_payment_id: response.razorpay_payment_id,
+          razorpay_signature: response.razorpay_signature || '',
+          address: fullAddress,
+        };
+        try { sessionStorage.setItem('px-pending-payment', JSON.stringify(pending)); } catch {}
+        setPendingPayment(pending);
         setError('Payment received. Confirming your order — please do not pay again…');
-        const verification = await confirmPendingPayment({ ...response, address: fullAddress });
+        const verification = await confirmPendingPayment(pending);
         if (verification) {
-          await finishConfirmedOrder({ ...response, address: fullAddress }, verification);
+          await finishConfirmedOrder(pending, verification);
           return;
         }
         setError('Payment received (ID ' + response.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205 with this payment ID.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
