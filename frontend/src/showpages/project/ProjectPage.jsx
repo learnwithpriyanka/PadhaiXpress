@@ -27,7 +27,6 @@ export default function ProjectPage({ variant = 'project' }) {
   const [preview, setPreview] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [placed, setPlaced] = useState(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const messageRef = useRef(null);
   const fileRef = useRef(null);
@@ -96,6 +95,10 @@ export default function ProjectPage({ variant = 'project' }) {
     document.body.appendChild(s);
   });
 
+  const goConfirmed = (order) => {
+    const fullAddress = `${address.fullName}, ${address.phone}\n${address.address}, ${address.city}, ${address.state} - ${address.pincode}${address.landmark ? ` (${address.landmark})` : ''}`;
+    navigate('/order-success', { state: { address: fullAddress, order, orderKind: capstone ? 'capstone_diary' : 'custom_print' } });
+  };
   const placeOrder = async () => {
     setBusy(true); setMessage('');
     try {
@@ -111,15 +114,15 @@ export default function ProjectPage({ variant = 'project' }) {
           bindingType: b.bindingType, colourMode: b.colourMode, sideType: b.sideType });
       }
       const res = await createPrintOrder({ items, address, paymentMethod, orderKind: capstone ? 'capstone_diary' : 'custom_print' });
-      if (paymentMethod === 'cod') { setPlaced(res.order); setStep(4); return; }
+      if (paymentMethod === 'cod') { goConfirmed(res.order); return; }
       if (!(await loadRazorpay())) throw new Error('The payment window could not be loaded. Please choose COD or try again.');
       const rzp = new window.Razorpay({
         key: res.razorpay.key_id, amount: res.razorpay.amount, currency: 'INR',
         order_id: res.razorpay.order_id, name: 'PadhaiXpress', description: `${capstone ? 'Capstone Diary' : 'Print'} order ${res.order.order_code}`,
         prefill: { name: address.fullName, contact: address.phone },
         handler: async (resp) => {
-          try { const v = await verifyPrintPayment(res.order.id, resp); setPlaced(v.order); setStep(4); }
-          catch (e) { setMessage('Payment could not be verified: ' + e.message); }
+          try { const v = await verifyPrintPayment(res.order.id, resp); goConfirmed(v.order || res.order); }
+          catch (e) { setMessage('Your payment was received but confirmation is pending. Please do not pay again. Check My Orders after a few minutes or contact support on +91 88630 35205 with order ' + (res.order.order_code || res.order.id) + '.'); }
           setBusy(false);
         },
         modal: { ondismiss: () => { setBusy(false); setMessage('Payment was cancelled. Your order is saved — check its status on the Orders page, or order again with COD.'); } },
@@ -127,17 +130,6 @@ export default function ProjectPage({ variant = 'project' }) {
       rzp.open();
     } catch (e) { setMessage(e.message); setBusy(false); }
   };
-
-  if (placed) return (
-    <main className="pp-wrap"><div className="pp-card pp-success">
-      <CheckCircle2 size={52} color="#059669" />
-      <h1>Order placed!</h1>
-      <p>Order ID: <b>{placed.order_code || placed.id}</b> · Total: <b>{inr(placed.total_amount)}</b>
-        {placed.payment_method === 'cod' ? ' (pay on delivery)' : ' (paid)'}</p>
-      <p>Once printing starts, the status will keep updating on the Orders page.</p>
-      <button className="pp-btn" onClick={() => navigate('/orders')}>View My Orders</button>
-    </div></main>
-  );
 
   return (
     <main className="pp-wrap">

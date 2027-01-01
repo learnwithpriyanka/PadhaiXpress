@@ -27,7 +27,9 @@ const OrderSuccess = () => {
   const location = useLocation();
   const navigate = useNavigate();
   // Get real address and orderId from location.state
-  const { address, order } = location.state || {};
+  const { address, order, orderKind } = location.state || {};
+  const isPrintOrder = orderKind === 'custom_print' || orderKind === 'capstone_diary' || order?.order_kind === 'custom_print' || order?.order_kind === 'capstone_diary';
+  const isCapstone = orderKind === 'capstone_diary' || order?.order_kind === 'capstone_diary';
   const rawOrderId = order?.order_code || (order?.id ? String(order.id) : '');
   const orderId = rawOrderId
     ? (rawOrderId.length > 12 ? `${rawOrderId.slice(0, 8).toUpperCase()}…` : rawOrderId.toUpperCase())
@@ -114,7 +116,7 @@ const OrderSuccess = () => {
               </span>
               <h1 className="success-main-title">Order Placed Successfully!</h1>
               <p className="success-main-subtitle">
-                Thank you for choosing <strong className="brand-orange">PadhaiXpress</strong>. Your order is confirmed and will be delivered within 36–48 hours.
+                Thank you for choosing <strong className="brand-orange">PadhaiXpress</strong>. {isPrintOrder ? `Your ${isCapstone ? 'Capstone Diary' : 'Custom Workbook'} order is confirmed. We will print, bind and deliver it to you.` : 'Your order is confirmed and will be delivered within 36–48 hours.'}
               </p>
             </div>
 
@@ -146,7 +148,7 @@ const OrderSuccess = () => {
               </div>
               <div className="info-chip status-chip">
                 <Check size={14} className="chip-icon" />
-                <span>Status: <strong>Confirmed</strong></span>
+                <span>Status: <strong>Placed</strong></span>
               </div>
             </div>
           </div>
@@ -164,11 +166,16 @@ const OrderSuccess = () => {
 
             <button 
               className="btn-outline-glass"
-              onClick={() => navigate('/workbook')}
+              onClick={() => navigate(isPrintOrder ? (isCapstone ? '/capstone-diary' : '/project') : '/workbook')}
             >
               <ShoppingBag size={18} />
-              <span>Continue Shopping</span>
+              <span>{isPrintOrder ? 'Print Another' : 'Continue Shopping'}</span>
             </button>
+          </div>
+
+          <div className="timeline-section-card glass-panel">
+            <h3 className="timeline-section-title">What happens next?</h3>
+            <p>1. Your order status is <strong>Placed</strong>. 2. We print and bind your {isPrintOrder ? (isCapstone ? 'capstone diary' : 'custom workbook') : 'workbooks'}. 3. The status changes to Printed, then Out for Delivery, then Delivered. Track it anytime from My Orders.{paymentMethod === 'Cash on Delivery' ? ' Please keep the payment ready on delivery.' : ''}</p>
           </div>
 
           {/* 2. ORDER PROGRESS TIMELINE */}
@@ -178,7 +185,7 @@ const OrderSuccess = () => {
               <div className="timeline-step completed active">
                 <div className="step-node"><Check size={14} /></div>
                 <div className="step-label">
-                  <span className="step-name">Order Confirmed</span>
+                  <span className="step-name">Placed</span>
                   <span className="step-time">Just Now</span>
                 </div>
               </div>
