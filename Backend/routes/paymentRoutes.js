@@ -211,28 +211,104 @@ function mapPaymentRow(row) {
     currency: row.currency,
     couponCode: row.coupon_code,
     supabaseOrderId: row.supabase_order_id,
+    address: row.address || null,
     status: row.status,
     verifiedAt: row.verified_at,
   };
 }
 
 async function insertPayment(supabase, data) {
-  const { data: row, error } = await supabase
-    .from('payments')
-    .insert({
-      razorpay_order_id: data.razorpayOrderId,
-      user_id: data.userId,
-      items: data.items,
-      amount: data.amount,
-      currency: data.currency,
-      coupon_code: data.couponCode ?? null,
-      supabase_order_id: data.supabaseOrderId ?? null,
-      status: 'created',
-    })
-    .select()
-    .single();
+  const rowData = {
+    razorpay_order_id: data.razorpayOrderId,
+    user_id: data.userId,
+    items: data.items,
+    amount: data.amount,
+    currency: data.currency,
+    coupon_code: data.couponCode ?? null,
+    supabase_order_id: data.supabaseOrderId ?? null,
+    status: 'created',
+  };
+  // Address is stored BEFORE payment (migration 013) so the server can
+  // create the order on verify/webhook even if the browser closes.
+  // Until 013 runs, fall back without it; verify then takes the
+  // address from the request body.
+  let { data: row, error } = await supabase.from('payments')
+    .insert(data.address ? { ...rowData, address: data.address } : rowData)
+    .select().single();
+  if (error && data.address && /address/.test(error.message || '')) {
+    ({ data: row, error } = await supabase.from('payments')
+      .insert(rowData).select().single());
+    if (!error && row) row = { ...row, address: data.address };
+  }
   if (error) throw error;
   return mapPaymentRow(row);
+}
+
+// Server-side order finalization (the urgent fix): a captured payment
+// MUST become an order on the server, idempotently. Previously the
+// browser inserted orders/order_items after verify; any failure there
+// (RLS, network, tab close) left money captured, no order, and the
+// customer was asked to pay again.
+async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackAddress) {
+  // Retry payment for an existing order: mark it paid/confirmed.
+  if (payment.supabaseOrderId) {
+    const { data: existing } = await supabase.from('orders')
+      .select('*').eq('id', payment.supabaseOrderId).maybeSingle();
+    if (existing) {
+      if (existing.payment_method !== 'online' || !existing.razorpay_payment_id) {
+        await supabase.from('orders').update({
+          payment_method: 'online', status: 'confirmed',
+          razorpay_payment_id: razorpayPaymentId,
+          razorpay_order_id: payment.razorpay_order_id,
+        }).eq('id', existing.id);
+        existing.payment_method = 'online'; existing.status = 'confirmed';
+        existing.razorpay_payment_id = razorpayPaymentId;
+      }
+      return existing;
+    }
+  }
+  // Already finalized (verify replay / webhook race): reuse, never duplicate.
+  const { data: byPayment } = await supabase.from('orders')
+    .select('*').eq('razorpay_payment_id', razorpayPaymentId).maybeSingle();
+  if (byPayment) {
+    await updatePayment(supabase, payment.id, { supabase_order_id: byPayment.id });
+    return byPayment;
+  }
+  // Money is captured: the order must exist even if address capture
+  // was missed (old cached frontend). Admin confirms address by phone.
+  const address = payment.address || fallbackAddress ||
+    'ADDRESS TO BE CONFIRMED - paid online, contact customer';
+  const { data: order, error: orderError } = await supabase.from('orders').insert({
+    user_id: payment.userId, address, total: round2(payment.amount / 100),
+    status: 'placed', payment_method: 'online',
+    razorpay_payment_id: razorpayPaymentId,
+    razorpay_order_id: payment.razorpay_order_id,
+  }).select().single();
+  if (orderError) {
+    // Unique index on razorpay_payment_id (013): concurrent finalize won.
+    if (orderError.code === '23505') {
+      const { data: winner } = await supabase.from('orders')
+        .select('*').eq('razorpay_payment_id', razorpayPaymentId).maybeSingle();
+      if (winner) return winner;
+    }
+    throw orderError;
+  }
+  const items = (payment.items || []).filter((it) => it && it.productId);
+  if (items.length) {
+    const { error: itemsError } = await supabase.from('order_items').insert(
+      items.map((it) => ({
+        order_id: order.id, product_id: it.productId,
+        quantity: it.quantity, price: it.unitPrice ?? 0,
+        page_type: it.pageType || 'double',
+      })));
+    if (itemsError) {
+      await supabase.from('orders').delete().eq('id', order.id);
+      throw itemsError;
+    }
+  }
+  await updatePayment(supabase, payment.id, { supabase_order_id: order.id });
+  try { await supabase.from('cart_items').delete().eq('user_id', payment.userId); } catch {}
+  return order;
 }
 
 async function findPaymentByOrderId(supabase, razorpayOrderId) {
@@ -604,7 +680,8 @@ router.post('/create-order', authenticate, async (req, res) => {
       return res.status(503).json({ error: 'Payment is not configured' });
     }
 
-    const { orderId, items, couponCode } = req.body || {};
+    const { orderId, items, couponCode, address } = req.body || {};
+    let addressText = null;
 
     let pricedItems;
     let amountPaise;
@@ -687,6 +764,11 @@ router.post('/create-order', authenticate, async (req, res) => {
         coupon = couponRow;
       }
 
+      if (address !== undefined) {
+        const { value: addr, error: addrError } = validateCodAddress(address);
+        if (addrError) return res.status(400).json({ error: addrError });
+        addressText = addr.addressText;
+      }
       const pricing = priceOrder(pricedItems, coupon, (await loadLabSettings(supabase)).settings);
       amountPaise = Math.round(pricing.total * 100);
       if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
@@ -701,6 +783,7 @@ router.post('/create-order', authenticate, async (req, res) => {
       currency: 'INR',
       couponCode: coupon ? coupon.code : null,
       supabaseOrderId,
+      address: addressText,
     });
   } catch (error) {
     console.error('Create payment order error:', error.message);
@@ -761,12 +844,21 @@ router.post('/verify', authenticate, async (req, res) => {
 
     if (payment.status === 'paid') {
       if (payment.razorpay_payment_id === razorpay_payment_id) {
-        return res.json({
-          verified: true,
-          order_id: payment.razorpay_order_id,
-          payment_id: payment.razorpay_payment_id,
-          amount: payment.amount,
-        });
+        try {
+          const order = await finalizePaidOrder(supabase, payment, razorpay_payment_id,
+            typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null);
+          return res.json({
+            verified: true, order,
+            order_id: payment.razorpay_order_id,
+            payment_id: payment.razorpay_payment_id,
+            amount: payment.amount,
+          });
+        } catch (err) {
+          console.error('Finalize paid order error:', err.message);
+          return res.status(502).json({ verified: true, orderPending: true,
+            payment_id: razorpay_payment_id,
+            error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
+        }
       }
       return res.status(409).json({ error: 'This order was already paid with a different payment.' });
     }
@@ -798,9 +890,18 @@ router.post('/verify', authenticate, async (req, res) => {
       verified_at: new Date().toISOString(),
     });
     await recordCouponUsage(supabase, payment, razorpay_payment_id);
-
+    let order;
+    try {
+      order = await finalizePaidOrder(supabase, payment, razorpay_payment_id,
+        typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null);
+    } catch (err) {
+      console.error('Finalize paid order error:', err.message);
+      return res.status(502).json({ verified: true, orderPending: true,
+        payment_id: razorpay_payment_id,
+        error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
+    }
     return res.json({
-      verified: true,
+      verified: true, order,
       order_id: payment.razorpay_order_id,
       payment_id: razorpay_payment_id,
       amount: payment.amount,
@@ -856,7 +957,10 @@ router.post('/webhook', async (req, res) => {
       if (event.event === 'payment.captured') {
         const payment = await findPaymentByOrderId(supabase, entity.order_id);
         // Idempotent: an already-paid record is left untouched.
-        if (payment && payment.status !== 'paid') {
+        if (payment && payment.status === 'paid' && !payment.supabaseOrderId) {
+          try { await finalizePaidOrder(supabase, payment, entity.id, null); }
+          catch (err) { console.error('Webhook finalize error:', err.message); }
+        } else if (payment && payment.status !== 'paid') {
           if (entity.status === 'captured' && entity.amount === payment.amount) {
             await updatePayment(supabase, payment.id, {
               razorpay_payment_id: entity.id,
@@ -864,6 +968,9 @@ router.post('/webhook', async (req, res) => {
               verified_at: new Date().toISOString(),
             });
             await recordCouponUsage(supabase, payment, entity.id);
+            // Browser may never come back: create the order here too.
+            try { await finalizePaidOrder(supabase, payment, entity.id, null); }
+            catch (err) { console.error('Webhook finalize error:', err.message); }
           }
         }
       } else if (event.event === 'payment.failed') {

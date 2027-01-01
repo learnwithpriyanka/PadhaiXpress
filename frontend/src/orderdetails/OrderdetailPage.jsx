@@ -49,63 +49,9 @@ const loadRazorpayScript = () => {
   });
 };
 
-// Online payment only: the amount was already priced and verified
-// server-side (create-order + verify) before this writes the order
-// row. COD never comes through here — it is placed entirely by the
-// server via POST /api/payment/cod-order (see handlePlaceOrder).
-async function placeOrderWithSupabase({ address, cart, total, razorpayInfo, clearCart, paymentMethod, itemUnitPrice }) {
-  const user = (await supabase.auth.getUser()).data.user;
-  if (!user) throw new Error('Not logged in');
-
-  const orderStatus = 'placed';
-
-  // 1. Create order
-  const { data: order, error: orderError } = await supabase
-    .from('orders')
-    .insert([{
-      user_id: user.id,
-      address,
-      total,
-      status: orderStatus,
-      payment_method: paymentMethod,
-      ...razorpayInfo
-    }])
-    .select()
-    .single();
-
-  if (orderError) throw orderError;
-
-  // Coupon usage is recorded server-side (online: on payment verify;
-  // COD: in the cod-order endpoint) — never from the browser.
-
-  // 2. Add order items. price = the unit price checkout displayed
-  // (labPricing formula), not the raw products.price column.
-  const orderItems = cart.map(item => ({
-    order_id: order.id,
-    product_id: item.product_id || item.id,
-    quantity: item.quantity,
-    price: itemUnitPrice ? itemUnitPrice(item) : 0,
-    page_type: item.page_type,
-  }));
-
-  const { error: itemsError } = await supabase
-    .from('order_items')
-    .insert(orderItems);
-
-  if (itemsError) throw itemsError;
-
-  // 3. Clear cart from database
-  await supabase
-    .from('cart_items')
-    .delete()
-    .eq('user_id', user.id);
-
-  // 4. Clear cart in context
-  clearCart(user.id);
-
-  return order;
-}
-
+// Online orders are created/confirmed by the SERVER in
+// POST /api/payment/verify (idempotent) — the browser never writes
+// the order row, so a captured payment cannot lose its order.
 
 // Checkout draft: if the user remembers another book after filling the
 // address, they can go add it and come back without re-typing. Stored in
@@ -293,6 +239,28 @@ const OrderdetailPage = () => {
 
   useEffect(() => {
     loadRazorpayScript();
+    // Recovery: a payment captured earlier whose confirmation was
+    // interrupted — confirm it (never charge again).
+    (async () => {
+      let pending = null;
+      try { pending = JSON.parse(sessionStorage.getItem('px-pending-payment') || 'null'); } catch {}
+      if (!pending?.razorpay_payment_id) return;
+      placingRef.current = true; setIsPlacing(true);
+      setError('Confirming your earlier payment — please do not pay again…');
+      try {
+        const v = await verifyPayment({ ...pending });
+        if (v.verified && v.order) {
+          try { sessionStorage.removeItem('px-pending-payment'); } catch {}
+          clearCheckoutDraft();
+          navigate('/order-success', { state: { address: pending.address, order: v.order } });
+          return;
+        }
+        throw new Error('pending');
+      } catch {
+        setError('Your earlier payment (ID ' + pending.razorpay_payment_id + ') is being confirmed — please DO NOT pay again. Check My Orders in a minute or contact support +91 88630 35205.');
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAddressTypeSelect = (type) => {
@@ -348,7 +316,11 @@ const OrderdetailPage = () => {
         quantity: item.quantity,
         pageType: item.page_type || 'double',
       }));
-      serverOrder = await createPaymentOrder(items, appliedCoupon?.code);
+      serverOrder = await createPaymentOrder(items, appliedCoupon?.code, {
+        fullName: formData.fullName, phoneNumber: formData.phoneNumber,
+        streetAddress: formData.streetAddress, city: formData.city,
+        state: formData.state, pinCode: formData.pinCode, landmark: formData.landmark,
+      });
     } catch (err) {
       setError('Could not start payment: ' + err.message);
       endPlacing();
@@ -369,46 +341,34 @@ const OrderdetailPage = () => {
       theme: { color: '#ea580c' },
       modal: { ondismiss: () => endPlacing() },
       handler: async function (response) {
-        try {
-          const verification = await verifyPayment({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-          });
-          if (!verification.verified) {
-            setError(
-              'Payment could not be verified. If money was deducted, please contact support with payment ID ' +
-                response.razorpay_payment_id +
-                ' — do not pay again.'
-            );
-            endPlacing();
+        // Payment captured by Razorpay. From here NEVER ask to pay
+        // again: the server creates/confirms the order in /verify
+        // (idempotent), and we retry confirmation, not payment.
+        const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
+        try { sessionStorage.setItem('px-pending-payment', JSON.stringify({ ...response, address: fullAddress })); } catch {}
+        setError('Payment received. Confirming your order — please do not pay again…');
+        for (let attempt = 0; attempt < 4; attempt++) {
+          try {
+            const verification = await verifyPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              address: fullAddress,
+            });
+            if (!verification.verified || !verification.order) throw new Error('Order confirmation pending');
+            try { sessionStorage.removeItem('px-pending-payment'); } catch {}
+            clearCheckoutDraft();
+            await clearCart(user?.id);
+            navigate('/order-success', { state: { address: fullAddress, order: verification.order } });
             return;
+          } catch (err) {
+            if (attempt < 3) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
           }
-          const fullAddress = `${formData.fullName}\n${formData.streetAddress}\n${formData.landmark ? formData.landmark + '\n' : ''}${formData.city}, ${formData.state} - ${formData.pinCode}\nPhone: ${formData.phoneNumber}`;
-          const razorpayInfo = {
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_signature: response.razorpay_signature,
-          };
-          const order = await placeOrderWithSupabase({
-            address: fullAddress,
-            cart,
-            total: finalTotal,
-            razorpayInfo,
-            clearCart,
-            paymentMethod: 'online',
-            itemUnitPrice: calculateItemBasePrice,
-          });
-          clearCheckoutDraft();
-          navigate('/order-success', { state: { address: fullAddress, order } });
-        } catch (err) {
-          setError(
-            'Payment verification failed: ' +
-              err.message +
-              '. If money was deducted, please contact support — do not pay again.'
-          );
-          endPlacing();
         }
+        // Keep the button disabled (placing state stays on) so the
+        // customer cannot pay twice; confirmation can be retried by
+        // reloading — the pending payment is saved above.
+        setError('Payment received (ID ' + response.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Wait a minute and check My Orders, or contact support +91 88630 35205 with this payment ID.');
       },
     };
 

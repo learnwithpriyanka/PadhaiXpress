@@ -656,3 +656,50 @@ test('webhook marks a payment failed on payment.failed', async () => {
   const record = findPayment(created.order_id);
   assert.equal(record.status, 'failed');
 });
+
+// --- Server-side order finalization (2027-01-01 complaint) ---
+const TEST_ADDRESS = {
+  fullName: 'Test Student', phoneNumber: '9876543210',
+  streetAddress: 'K L University Campus', city: 'Vaddeswaram',
+  state: 'Andhra Pradesh', pinCode: '522302', landmark: 'KL University',
+};
+
+test('verify creates the order server-side; replay does not duplicate', async () => {
+  resetState();
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  stageCapturedPayment(created.order_id, created.amount, 'pay_final1');
+  const payload = {
+    razorpay_order_id: created.order_id,
+    razorpay_payment_id: 'pay_final1',
+    razorpay_signature: checkoutSignature(created.order_id, 'pay_final1'),
+  };
+  const first = await postJson('/api/payment/verify', payload);
+  assert.equal(first.status, 200, JSON.stringify(first.data));
+  assert.equal(first.data.verified, true);
+  assert.ok(first.data.order?.id, 'order returned');
+  assert.equal(fakeDb.orders.length, 1);
+  assert.equal(fakeDb.orders[0].payment_method, 'online');
+  assert.equal(fakeDb.orders[0].razorpay_payment_id, 'pay_final1');
+  assert.equal(Number(fakeDb.orders[0].total), created.amount / 100);
+  assert.equal(fakeDb.order_items.length, 1);
+  const second = await postJson('/api/payment/verify', payload);
+  assert.equal(second.status, 200);
+  assert.equal(second.data.order.id, first.data.order.id);
+  assert.equal(fakeDb.orders.length, 1, 'no duplicate order on replay');
+});
+
+test('webhook captured creates the order even if browser never returns', async () => {
+  resetState();
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  const rawBody = JSON.stringify({
+    event: 'payment.captured',
+    payload: { payment: { entity: {
+      id: 'pay_hook_final', order_id: created.order_id,
+      amount: created.amount, status: 'captured',
+    } } },
+  });
+  const { status } = await postRaw('/api/payment/webhook', rawBody, webhookSignature(rawBody));
+  assert.equal(status, 200);
+  assert.equal(fakeDb.orders.length, 1);
+  assert.equal(fakeDb.orders[0].razorpay_payment_id, 'pay_hook_final');
+});

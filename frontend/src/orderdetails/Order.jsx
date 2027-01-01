@@ -214,73 +214,27 @@ const Order = () => {
         },
         prefill: { name: 'Customer', email: 'customer@example.com' },
         handler: async function (response) {
-          try {
-            const verification = await verifyPayment({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            });
-            if (!verification.verified) {
-              throw new Error('Payment could not be verified.');
-            }
-          } catch (err) {
-            // Put the order back to a retryable state. If money was
-            // captured, the server recorded the payment for
-            // reconciliation — the customer must not pay again blindly.
-            await supabase
-              .from('orders')
-              .update({ payment_method: 'cod', status: 'pending' })
-              .eq('id', order.id);
-            alert(
-              'Payment verification failed: ' +
-                err.message +
-                ' If money was deducted, please contact support with payment ID ' +
-                response.razorpay_payment_id +
-                '.'
-            );
-            setLoading(prev => ({ ...prev, [order.id]: false }));
-            return;
-          }
-
-          let retryCount = 0;
-          const maxRetries = 3;
-          const updateOrder = async () => {
+          // Server confirms payment AND marks the order paid in
+          // /verify (idempotent). Retry confirmation, never payment;
+          // never flip a captured payment back to COD/pending.
+          for (let attempt = 0; attempt < 4; attempt++) {
             try {
-              const { error: updateError } = await supabase
-                .from('orders')
-                .update({
-                  payment_method: 'online',
-                  razorpay_payment_id: response.razorpay_payment_id,
-                  razorpay_order_id: response.razorpay_order_id,
-                  razorpay_signature: response.razorpay_signature,
-                  status: 'confirmed',
-                })
-                .eq('id', order.id);
-              if (updateError) throw updateError;
-
-              const { data: orders, error } = await supabase
-                .from('orders')
-                .select('*, order_items(*, product:product_id(*))')
-                .eq('user_id', (await supabase.auth.getUser()).data.user.id)
-                .order('created_at', { ascending: false });
-              if (!error) setOrderHistory(orders);
-
-              alert('Payment successful! Your order has been updated.');
+              const verification = await verifyPayment({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+              if (!verification.verified) throw new Error('pending');
+              alert('Payment successful! Your order is confirmed.');
+              setReloadKey((k) => k + 1);
               setLoading(prev => ({ ...prev, [order.id]: false }));
-              return true;
+              return;
             } catch (err) {
-              retryCount++;
-              if (retryCount < maxRetries) {
-                setTimeout(updateOrder, 1000);
-                return false;
-              } else {
-                alert('Payment successful but order update failed. Please contact support.');
-                setLoading(prev => ({ ...prev, [order.id]: false }));
-                return false;
-              }
+              if (attempt < 3) await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
             }
-          };
-          updateOrder();
+          }
+          alert('Payment received (ID ' + response.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Refresh My Orders in a minute or contact support +91 88630 35205.');
+          setLoading(prev => ({ ...prev, [order.id]: false }));
         },
       };
 

@@ -27,7 +27,9 @@ async function api(path, { method = 'GET', body } = {}) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || `Request failed (${res.status})`);
+    const err = new Error(data?.error || `Request failed (${res.status})`);
+    err.data = data; err.status = res.status;
+    throw err;
   }
   return data;
 }
@@ -38,10 +40,10 @@ async function api(path, { method = 'GET', body } = {}) {
 // quantities and a page type, never an amount.
 // items: [{ productId, quantity, pageType?: 'single' | 'double' }]
 // Returns { order_id, amount (paise), currency, key_id }.
-export function createPaymentOrder(items, couponCode) {
+export function createPaymentOrder(items, couponCode, address) {
   return api('/api/payment/create-order', {
     method: 'POST',
-    body: { items, couponCode: couponCode || undefined },
+    body: { items, couponCode: couponCode || undefined, address },
   });
 }
 
