@@ -257,14 +257,107 @@ function isMissingColumn(error, column) {
   return /PGRST204|42703|column/i.test(msg) && (!column || msg.includes(column));
 }
 
+// Extract the offending column name from PostgREST/Postgres errors:
+//   PGRST204 "Could not find the 'razorpay_payment_id' column of 'orders'..."
+//   42703    'column "page_type" of relation "order_items" does not exist'
+//   42703    'column orders.razorpay_payment_id does not exist'
+function missingColumnName(error) {
+  const msg = String(error?.message || '');
+  const m = msg.match(/'([a-zA-Z_][a-zA-Z0-9_]*)'\s+column/)
+    || msg.match(/column\s+"?([a-zA-Z_][a-zA-Z0-9_]*)"?(?:\.[a-zA-Z_][a-zA-Z0-9_]*)?\s+(?:of|does not exist)/)
+    || msg.match(/column\s+[a-zA-Z_][a-zA-Z0-9_]*\.([a-zA-Z_][a-zA-Z0-9_]*)\s+does not exist/);
+  return m ? m[1] : null;
+}
+
+function stageError(error, stage) {
+  const err = error instanceof Error ? error : new Error(error?.message || stage);
+  err.code = error?.code || err.code;
+  err.details = error?.details;
+  err.stage = stage;
+  return err;
+}
+
+// Insert row(s), iteratively stripping whichever column the live DB
+// says does not exist (bounded). The live orders/order_items tables
+// predate the migrations in this repo, so their exact column set is
+// unknown; captured money must never wait on a migration.
+async function insertStrippingMissingColumns(supabase, table, rows) {
+  const isArray = Array.isArray(rows);
+  let current = (isArray ? rows : [rows]).map((r) => ({ ...r }));
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const payload = isArray ? current : current[0];
+    const { data, error } = await supabase.from(table).insert(payload).select();
+    if (!error) return { data: isArray ? data : (data && data[0]), error: null };
+    if (!isMissingColumn(error)) return { data: null, error };
+    let col = missingColumnName(error);
+    if (!col || !(col in current[0])) {
+      // Unparseable name: strip known-optional columns one at a time.
+      col = ['razorpay_payment_id', 'razorpay_order_id', 'razorpay_signature',
+        'page_type', 'idempotency_key', 'address']
+        .find((c) => c in current[0]);
+      if (!col) return { data: null, error };
+    }
+    console.error(`${table}.${col} missing live, retrying without it`);
+    current = current.map((r) => { const c = { ...r }; delete c[col]; return c; });
+  }
+  return { data: null, error: { code: 'STRIP_LIMIT', message: 'too many missing columns' } };
+}
+
+async function updateStrippingMissingColumns(supabase, table, patch, id) {
+  let current = { ...patch };
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { error } = await supabase.from(table).update(current).eq('id', id);
+    if (!error) return null;
+    if (!isMissingColumn(error)) return error;
+    let col = missingColumnName(error);
+    if (!col || !(col in current)) {
+      col = ['razorpay_payment_id', 'razorpay_order_id', 'razorpay_signature',
+        'verified_at', 'supabase_order_id'].find((c) => c in current);
+      if (!col) return error;
+    }
+    delete current[col];
+    if (Object.keys(current).length === 0) return null;
+  }
+  return { code: 'STRIP_LIMIT', message: 'too many missing columns' };
+}
+
 async function linkPaymentToOrder(supabase, paymentId, orderId) {
-  try {
-    await updatePayment(supabase, paymentId, { supabase_order_id: orderId });
-  } catch (err) {
+  const err = await updateStrippingMissingColumns(
+    supabase, 'payments', { supabase_order_id: orderId }, paymentId);
+  if (err) {
     // Link column type/missing must not un-confirm a created order;
     // replay finds the order via razorpay_payment_id / this retry.
     console.error('Payment-order link error:', err.code || '', err.message);
   }
+}
+
+// Insert order_items; failure must NOT lose a paid order. Returns
+// true when items are stored. On replay (order exists, items empty)
+// this is retried, so a transient failure self-heals.
+async function ensureOrderItems(supabase, order, payment) {
+  const items = (payment.items || []).filter((it) => it && it.productId);
+  if (!items.length) return true;
+  const { data: existing, error: readError } = await supabase
+    .from('order_items').select('id').eq('order_id', order.id);
+  if (!readError && existing && existing.length) return true;
+  const rows = items.map((it) => ({
+    order_id: order.id, product_id: it.productId,
+    quantity: it.quantity, price: it.unitPrice ?? 0,
+    page_type: it.pageType || 'double',
+  }));
+  let { error } = await insertStrippingMissingColumns(supabase, 'order_items', rows);
+  if (error) {
+    // Minimal known-good shape (mirrors the oldest order_items writes).
+    ({ error } = await insertStrippingMissingColumns(supabase, 'order_items',
+      rows.map(({ order_id, product_id, quantity, price }) =>
+        ({ order_id, product_id, quantity, price }))));
+  }
+  if (error) {
+    console.error('order_items insert failed, keeping paid order:',
+      error.code || '', error.message, error.details || '');
+    return false;
+  }
+  return true;
 }
 
 async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackAddress) {
@@ -273,20 +366,36 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
     const { data: existing } = await supabase.from('orders')
       .select('*').eq('id', payment.supabaseOrderId).maybeSingle();
     if (existing) {
-      if (existing.payment_method !== 'online' || !existing.razorpay_payment_id) {
-        let { error: updError } = await supabase.from('orders').update({
-          payment_method: 'online', status: 'confirmed',
-          razorpay_payment_id: razorpayPaymentId,
-          razorpay_order_id: payment.razorpay_order_id,
-        }).eq('id', existing.id);
-        if (updError && isMissingColumn(updError)) {
-          ({ error: updError } = await supabase.from('orders').update({
-            payment_method: 'online', status: 'confirmed',
-          }).eq('id', existing.id));
+      if (!['online', 'razorpay'].includes(existing.payment_method) ||
+          !existing.razorpay_payment_id) {
+        // Live payment_method vocabulary is uncertain (old code wrote
+        // 'razorpay', admin UI reads 'online'): try both on check
+        // constraint violation (23514), then status-only.
+        const variants = [
+          { payment_method: 'online', status: 'confirmed',
+            razorpay_payment_id: razorpayPaymentId,
+            razorpay_order_id: payment.razorpay_order_id },
+          { payment_method: 'razorpay', status: 'paid',
+            razorpay_payment_id: razorpayPaymentId,
+            razorpay_order_id: payment.razorpay_order_id },
+          { status: 'confirmed' },
+        ];
+        let updError = null;
+        for (const variant of variants) {
+          updError = await updateStrippingMissingColumns(
+            supabase, 'orders', variant, existing.id);
+          if (!updError || updError.code !== '23514') break;
         }
-        if (updError) console.error('Mark order paid error:', updError.code || '', updError.message);
-        existing.payment_method = 'online'; existing.status = 'confirmed';
-        existing.razorpay_payment_id = razorpayPaymentId;
+        if (updError) {
+          console.error('Mark order paid error:', updError.code || '', updError.message);
+          existing.items_warning = true;
+        } else {
+          existing.payment_method = 'online'; existing.status = 'confirmed';
+          existing.razorpay_payment_id = razorpayPaymentId;
+        }
+      }
+      if (!(await ensureOrderItems(supabase, existing, payment))) {
+        existing.items_warning = true;
       }
       return existing;
     }
@@ -296,57 +405,56 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
     .select('*').eq('razorpay_payment_id', razorpayPaymentId).maybeSingle();
   if (byPayment) {
     await linkPaymentToOrder(supabase, payment.id, byPayment.id);
+    if (!(await ensureOrderItems(supabase, byPayment, payment))) {
+      byPayment.items_warning = true;
+    }
     return byPayment;
   }
   // Money is captured: the order must exist even if address capture
   // was missed (old cached frontend). Admin confirms address by phone.
   const address = payment.address || fallbackAddress ||
     'ADDRESS TO BE CONFIRMED - paid online, contact customer';
+  // Mirror the COD insert shape exactly (known to work live); only
+  // payment_method differs. If a live check constraint rejects
+  // 'online' (old code wrote 'razorpay' / status 'paid'), fall back
+  // through the older vocabulary, then omit the constrained field.
   const baseRow = {
     user_id: payment.userId, address, total: round2(payment.amount / 100),
     status: 'placed', payment_method: 'online',
-  };
-  let { data: order, error: orderError } = await supabase.from('orders').insert({
-    ...baseRow,
     razorpay_payment_id: razorpayPaymentId,
     razorpay_order_id: payment.razorpay_order_id,
-  }).select().single();
-  if (orderError && isMissingColumn(orderError)) {
-    // orders.razorpay_* columns not migrated yet (013 not run):
-    // create the order without them; payments row keeps the IDs.
-    console.error('orders razorpay columns missing, inserting without:', orderError.message);
-    ({ data: order, error: orderError } = await supabase.from('orders')
-      .insert(baseRow).select().single());
-    if (!orderError && order) order = { ...order, razorpay_payment_id: razorpayPaymentId };
-  }
-  if (orderError) {
-    // Unique index on razorpay_payment_id (013): concurrent finalize won.
+  };
+  const variants = [
+    baseRow,
+    { ...baseRow, payment_method: 'razorpay' },
+    { ...baseRow, payment_method: 'razorpay', status: 'paid' },
+    (() => { const r = { ...baseRow }; delete r.payment_method; return r; })(),
+    (() => { const r = { ...baseRow }; delete r.payment_method; delete r.status; return r; })(),
+  ];
+  let order = null; let orderError = null;
+  for (const variant of variants) {
+    ({ data: order, error: orderError } =
+      await insertStrippingMissingColumns(supabase, 'orders', variant));
+    if (!orderError) break;
     if (orderError.code === '23505') {
+      // Unique index on razorpay_payment_id (013): concurrent finalize won.
       const { data: winner } = await supabase.from('orders')
         .select('*').eq('razorpay_payment_id', razorpayPaymentId).maybeSingle();
       if (winner) return winner;
     }
-    throw orderError;
+    // Only a check-constraint rejection justifies trying another
+    // vocabulary; FK/RLS/NOT-NULL failures would fail every variant.
+    if (orderError.code !== '23514') break;
+    console.error('orders check constraint rejected variant, trying next:',
+      orderError.message, orderError.details || '');
   }
-  const items = (payment.items || []).filter((it) => it && it.productId);
-  if (items.length) {
-    let { error: itemsError } = await supabase.from('order_items').insert(
-      items.map((it) => ({
-        order_id: order.id, product_id: it.productId,
-        quantity: it.quantity, price: it.unitPrice ?? 0,
-        page_type: it.pageType || 'double',
-      })));
-    if (itemsError && isMissingColumn(itemsError, 'page_type')) {
-      ({ error: itemsError } = await supabase.from('order_items').insert(
-        items.map((it) => ({
-          order_id: order.id, product_id: it.productId,
-          quantity: it.quantity, price: it.unitPrice ?? 0,
-        }))));
-    }
-    if (itemsError) {
-      await supabase.from('orders').delete().eq('id', order.id);
-      throw itemsError;
-    }
+  if (orderError || !order) {
+    throw stageError(orderError || { message: 'order insert returned no row' },
+      'orders_insert');
+  }
+  order = { ...order, razorpay_payment_id: razorpayPaymentId, payment_method: 'online' };
+  if (!(await ensureOrderItems(supabase, order, payment))) {
+    order.items_warning = true;
   }
   await linkPaymentToOrder(supabase, payment.id, order.id);
   try { await supabase.from('cart_items').delete().eq('user_id', payment.userId); } catch {}
@@ -364,8 +472,17 @@ async function findPaymentByOrderId(supabase, razorpayOrderId) {
 }
 
 async function updatePayment(supabase, id, patch) {
-  const { error } = await supabase.from('payments').update(patch).eq('id', id);
-  if (error) throw error;
+  const error = await updateStrippingMissingColumns(supabase, 'payments', patch, id);
+  if (error) throw stageError(error, 'payments_update');
+}
+
+// Non-sensitive diagnostic for the customer banner / screenshot:
+// stage + Postgres/PostgREST code only, never messages or PII.
+function diagnosticCode(err, fallbackStage) {
+  const stage = String(err?.stage || fallbackStage || 'verify')
+    .replace(/[^a-z0-9_]/gi, '_');
+  const code = String(err?.code || 'unknown').replace(/[^a-z0-9_]/gi, '_');
+  return `${stage}:${code}`;
 }
 
 // Shared final step of create-order: create the Razorpay order for
@@ -749,7 +866,7 @@ router.post('/create-order', authenticate, async (req, res) => {
       if (order.user_id !== req.user.id) {
         return res.status(403).json({ error: 'This order belongs to another user.' });
       }
-      if (order.status === 'confirmed' || order.payment_method === 'online') {
+      if (order.status === 'confirmed' || ['online', 'razorpay'].includes(order.payment_method)) {
         return res.status(409).json({ error: 'This order is already paid.' });
       }
       const retryStatus = String(order.status || '').toLowerCase();
@@ -868,7 +985,7 @@ router.post('/verify', authenticate, async (req, res) => {
     if (
       !verifyCheckoutSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature, secret)
     ) {
-      return res.status(400).json({ error: 'Invalid payment signature' });
+      return res.status(400).json({ error: 'Invalid payment signature', diagnostic_code: 'signature:mismatch' });
     }
 
     const supabase = getSupabaseAdmin();
@@ -876,7 +993,14 @@ router.post('/verify', authenticate, async (req, res) => {
       return res.status(503).json({ error: 'Payment is not configured' });
     }
 
-    const payment = await findPaymentByOrderId(supabase, razorpay_order_id);
+    let payment;
+    try {
+      payment = await findPaymentByOrderId(supabase, razorpay_order_id);
+    } catch (err) {
+      console.error('Payment lookup error:', err.code || '', err.message);
+      return res.status(502).json({ error: 'Could not load the payment. Please try again.',
+        diagnostic_code: diagnosticCode(err, 'payment_lookup') });
+    }
     if (!payment) {
       return res.status(404).json({ error: 'Payment order not found.' });
     }
@@ -899,6 +1023,7 @@ router.post('/verify', authenticate, async (req, res) => {
           console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
           return res.status(502).json({ verified: true, orderPending: true,
             payment_id: razorpay_payment_id,
+            diagnostic_code: diagnosticCode(err, 'finalize'),
             error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
         }
       }
@@ -915,22 +1040,32 @@ router.post('/verify', authenticate, async (req, res) => {
       fetched = await razorpay.payments.fetch(razorpay_payment_id);
     } catch (err) {
       console.error('Razorpay payment fetch error:', err.message);
-      return res.status(502).json({ error: 'Could not confirm the payment with Razorpay. Please try again.' });
+      return res.status(502).json({ error: 'Could not confirm the payment with Razorpay. Please try again.', diagnostic_code: 'razorpay_fetch:failed' });
     }
 
     if (
       fetched.status !== 'captured' ||
       fetched.order_id !== razorpay_order_id ||
-      fetched.amount !== payment.amount
+      Number(fetched.amount) !== Number(payment.amount)
     ) {
-      return res.status(402).json({ error: 'Payment not verified' });
+      const reason = fetched.status !== 'captured' ? 'not_captured'
+        : fetched.order_id !== razorpay_order_id ? 'order_mismatch' : 'amount_mismatch';
+      console.error('Razorpay verify mismatch:', reason);
+      return res.status(402).json({ error: 'Payment not verified',
+        diagnostic_code: `razorpay_check:${reason}` });
     }
 
-    await updatePayment(supabase, payment.id, {
-      razorpay_payment_id,
-      status: 'paid',
-      verified_at: new Date().toISOString(),
-    });
+    try {
+      await updatePayment(supabase, payment.id, {
+        razorpay_payment_id,
+        status: 'paid',
+        verified_at: new Date().toISOString(),
+      });
+    } catch (err) {
+      // Money is captured; a payments-row bookkeeping failure must
+      // not block order creation. Finalize below is the priority.
+      console.error('Mark payment paid error:', err.code || '', err.message);
+    }
     await recordCouponUsage(supabase, payment, razorpay_payment_id);
     let order;
     try {
@@ -940,6 +1075,7 @@ router.post('/verify', authenticate, async (req, res) => {
       console.error('Finalize paid order error:', err.code || '', err.message, err.details || '');
       return res.status(502).json({ verified: true, orderPending: true,
         payment_id: razorpay_payment_id,
+        diagnostic_code: diagnosticCode(err, 'finalize'),
         error: 'Payment received. Your order is being confirmed — please do not pay again. Tap Confirm Order again in a moment or contact support with payment ID ' + razorpay_payment_id + '.' });
     }
     return res.json({

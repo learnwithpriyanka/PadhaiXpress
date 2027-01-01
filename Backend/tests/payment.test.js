@@ -110,6 +110,8 @@ const fakeDb = {
 };
 
 let rowSeq = 0;
+// Tests can inject insert errors per table: fn(payload) -> error|null
+let insertFailureFor = null;
 
 function makeSupabaseFake() {
   return {
@@ -138,6 +140,10 @@ function makeSupabaseFake() {
 
       function execute() {
         if (op === 'insert') {
+          if (insertFailureFor) {
+            const injected = insertFailureFor(table, payload);
+            if (injected) return { data: null, error: injected, count: null };
+          }
           const toInsert = Array.isArray(payload) ? payload : [payload];
           const inserted = toInsert.map((item) => {
             const row = { ...item };
@@ -298,6 +304,7 @@ function resetState() {
   fakeDb.order_items = [];
   fakeDb.payments = [];
   rowSeq = 0;
+  insertFailureFor = null;
 }
 
 async function postJson(pathname, body) {
@@ -702,4 +709,72 @@ test('webhook captured creates the order even if browser never returns', async (
   assert.equal(status, 200);
   assert.equal(fakeDb.orders.length, 1);
   assert.equal(fakeDb.orders[0].razorpay_payment_id, 'pay_hook_final');
+});
+
+
+// --- Robust finalize against unknown live schema (2027-01-02 stuck) ---
+async function verifyPayloadFor(created, paymentId) {
+  stageCapturedPayment(created.order_id, created.amount, paymentId);
+  return postJson('/api/payment/verify', {
+    razorpay_order_id: created.order_id,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: checkoutSignature(created.order_id, paymentId),
+  });
+}
+
+test('finalize strips multiple missing orders columns iteratively', async () => {
+  resetState();
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  insertFailureFor = (table, payload) => {
+    if (table !== 'orders') return null;
+    for (const col of ['razorpay_payment_id', 'razorpay_order_id']) {
+      if (col in payload) return { code: 'PGRST204',
+        message: `Could not find the '${col}' column of 'orders' in the schema cache` };
+    }
+    return null;
+  };
+  const res = await verifyPayloadFor(created, 'pay_strip1');
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal(fakeDb.orders.length, 1);
+  assert.equal(fakeDb.order_items.length, 1);
+});
+
+test('finalize falls back to legacy payment_method on check constraint', async () => {
+  resetState();
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  insertFailureFor = (table, payload) =>
+    table === 'orders' && payload.payment_method === 'online'
+      ? { code: '23514', message: 'new row violates check constraint "orders_payment_method_check"' }
+      : null;
+  const res = await verifyPayloadFor(created, 'pay_check1');
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal(fakeDb.orders.length, 1);
+  assert.equal(fakeDb.orders[0].payment_method, 'razorpay');
+});
+
+test('order_items failure keeps the paid order confirmed with warning', async () => {
+  resetState();
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  insertFailureFor = (table) =>
+    table === 'order_items'
+      ? { code: '23503', message: 'insert violates foreign key constraint' }
+      : null;
+  const res = await verifyPayloadFor(created, 'pay_items1');
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.equal(res.data.verified, true);
+  assert.equal(fakeDb.orders.length, 1, 'paid order must not be deleted');
+  assert.equal(res.data.order.items_warning, true);
+});
+
+test('hard orders insert failure returns diagnostic code in 502', async () => {
+  resetState();
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  insertFailureFor = (table) =>
+    table === 'orders'
+      ? { code: '42501', message: 'permission denied for table orders' }
+      : null;
+  const res = await verifyPayloadFor(created, 'pay_hard1');
+  assert.equal(res.status, 502);
+  assert.equal(res.data.orderPending, true);
+  assert.equal(res.data.diagnostic_code, 'orders_insert:42501');
 });

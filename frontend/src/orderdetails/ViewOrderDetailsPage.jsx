@@ -126,7 +126,7 @@ const ViewOrderDetailsPage = () => {
   });
 
   const shortId = String(order.id).length > 12 ? `${String(order.id).substring(0, 8)}...` : String(order.id);
-  const isPaid = order.payment_method === 'online' || order.status === 'confirmed' || order.status === 'delivered';
+  const isPaid = ['online','razorpay'].includes(order.payment_method) || order.status === 'confirmed' || order.status === 'delivered';
 
   return (
     <div className="view-order-root">
@@ -316,7 +316,7 @@ const ViewOrderDetailsPage = () => {
                 <div className="payment-info-row">
                   <span className="p-lbl">Method</span>
                   <span className="p-val">
-                    {order.payment_method === 'online' ? 'Online Payment (Razorpay)' : 'Cash on Delivery (COD)'}
+                    {['online','razorpay'].includes(order.payment_method) ? 'Online Payment (UPI)' : 'Cash on Delivery (COD)'}
                   </span>
                 </div>
 

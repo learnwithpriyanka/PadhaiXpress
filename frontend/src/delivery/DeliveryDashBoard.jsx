@@ -1194,7 +1194,7 @@ const DeliveryDashboard = () => {
                 <div style={styles.smallInfo}>
                   <span>💳</span>
                   <span style={styles.smallInfoValue}>
-                    {order.payment_method === 'online' ? 'Paid' : `₹${order.total}`}
+                    {['online','razorpay'].includes(order.payment_method) ? 'Paid' : `₹${order.total}`}
                   </span>
                 </div>
 
@@ -1243,7 +1243,7 @@ const DeliveryDashboard = () => {
             <div style={styles.infoSection}>
               <label style={styles.infoLabel}>💳 Payment Method</label>
               <div style={{...styles.infoValue, background: '#f1f5f9', borderRadius: '12px', padding: '10px', border: '1px solid #e2e8f0'}}>
-                {selectedOrder.payment_method === 'online' ? (
+                {['online','razorpay'].includes(selectedOrder.payment_method) ? (
                   <span style={{ color: '#16a34a', fontWeight: 'bold' }}>Paid</span>
                 ) : selectedOrder.payment_method ? (
                   <>

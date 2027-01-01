@@ -134,6 +134,7 @@ const OrderdetailPage = () => {
   // server order instead of placing a second one. A changed cart
   // gets a fresh key.
   const codKeyRef = useRef({ signature: '', key: '' });
+  const lastConfirmCodeRef = useRef('');
   const codIdempotencyKey = () => {
     const signature = JSON.stringify([
       cart.map((i) => [i.product_id || i.id, i.quantity, i.page_type || 'double']),
@@ -247,6 +248,10 @@ const OrderdetailPage = () => {
         const v = await verifyPayment({ ...pending });
         if (v.verified && v.order) return v;
       } catch (e) {
+        // Remember the server's non-sensitive diagnostic code so the
+        // banner screenshot shows exactly where confirmation failed.
+        lastConfirmCodeRef.current = e?.data?.diagnostic_code
+          || (e?.status === 429 ? 'rate_limit:429' : `http:${e?.status || 'network'}`);
         // Rate-limited: stop polling instead of hammering — the
         // "Confirm my order" button lets the student retry manually.
         if (e?.status === 429) return null;
@@ -279,7 +284,7 @@ const OrderdetailPage = () => {
         navigate('/order-success', { state: { address: pending.address, order: v.order } });
         return;
       }
-      setError('Payment received (ID ' + pending.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205.');
+      setError('Payment received (ID ' + pending.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -386,7 +391,7 @@ const OrderdetailPage = () => {
           navigate('/order-success', { state: { address: fullAddress, order: verification.order } });
           return;
         }
-        setError('Payment received (ID ' + response.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205 with this payment ID.');
+        setError('Payment received (ID ' + response.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205 with this payment ID.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
       },
     };
 
@@ -797,7 +802,7 @@ const OrderdetailPage = () => {
                           clearCheckoutDraft();
                           navigate('/order-success', { state: { address: pendingPayment.address, order: v.order } });
                         } else {
-                          setError('Payment received (ID ' + pendingPayment.razorpay_payment_id + '). Still confirming — please DO NOT pay again. Check My Orders or contact support +91 88630 35205.');
+                          setError('Payment received (ID ' + pendingPayment.razorpay_payment_id + '). Still confirming — please DO NOT pay again. Check My Orders or contact support +91 88630 35205.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
                         }
                       }}>
                       Confirm my order

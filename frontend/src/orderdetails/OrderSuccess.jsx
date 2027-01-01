@@ -38,7 +38,7 @@ const OrderSuccess = () => {
   const orderAmount = order?.total ?? order?.total_amount;
   const paymentMethod = order?.payment_method === 'cod'
     ? 'Cash on Delivery'
-    : order?.payment_method === 'online' ? 'Online Payment' : null;
+    : ['online','razorpay'].includes(order?.payment_method) ? 'Online Payment (UPI)' : null;
   const orderDateRaw = order?.created_at || order?.placed_at;
   const orderDate = orderDateRaw
     ? new Date(orderDateRaw).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
