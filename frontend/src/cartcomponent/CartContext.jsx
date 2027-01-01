@@ -144,13 +144,27 @@ export const CartProvider = ({ children }) => {
     if (!error) dispatch({ type: 'REMOVE_FROM_CART', payload: id });
   };
 
-  // Clear cart
+  // Clear cart after a placed order. The local cart ALWAYS clears
+  // (ordered items must never reappear / be ordered twice), even
+  // if the Supabase delete fails or no user id was passed — in
+  // that case resolve the signed-in user and still delete rows.
   const clearCart = async (user_id) => {
-    const { error } = await supabase
-      .from('cart_items')
-      .delete()
-      .eq('user_id', user_id);
-    if (!error) dispatch({ type: 'CLEAR_CART' });
+    dispatch({ type: 'CLEAR_CART' });
+    try {
+      let uid = user_id;
+      if (!uid) {
+        const { data: { user } } = await supabase.auth.getUser();
+        uid = user?.id;
+      }
+      if (!uid) return;
+      const { error } = await supabase
+        .from('cart_items')
+        .delete()
+        .eq('user_id', uid);
+      if (error) console.error('Cart rows not deleted after order:', error);
+    } catch (e) {
+      console.error('Cart clear failed after order:', e);
+    }
   };
 
   return (

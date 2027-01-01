@@ -243,6 +243,7 @@ const OrderdetailPage = () => {
   // Poll server confirmation (never re-charge): verify is idempotent
   // and creates the order server-side, so retrying is always safe.
   const confirmPendingPayment = async (pending, attempts = 15) => {
+    let rateLimitWaits = 0;
     for (let attempt = 0; attempt < attempts; attempt++) {
       try {
         const v = await verifyPayment({ ...pending });
@@ -252,9 +253,22 @@ const OrderdetailPage = () => {
         // banner screenshot shows exactly where confirmation failed.
         lastConfirmCodeRef.current = e?.data?.diagnostic_code
           || (e?.status === 429 ? 'rate_limit:429' : `http:${e?.status || 'network'}`);
-        // Rate-limited: stop polling instead of hammering — the
-        // "Confirm my order" button lets the student retry manually.
-        if (e?.status === 429) return null;
+        if (e?.status === 429) {
+          // A paid order must not dead-end on a rate limit: wait
+          // for the bucket reset (Retry-After, capped) and retry
+          // confirmation automatically. Backend verify is now
+          // per-payment with a generous ceiling, so this is only
+          // a safety net. Long waits fall back to the manual
+          // "Confirm my order" button instead of hanging the page.
+          const waitSec = Number(e?.retryAfter) || 10;
+          if (waitSec <= 30 && rateLimitWaits < 3) {
+            rateLimitWaits += 1;
+            attempt -= 1; // a 429 wait does not consume a confirm attempt
+            await new Promise((r) => setTimeout(r, (waitSec + 1) * 1000));
+            continue;
+          }
+          return null;
+        }
         /* otherwise keep polling */
       }
       if (attempt < attempts - 1) {
@@ -264,6 +278,19 @@ const OrderdetailPage = () => {
       }
     }
     return null;
+  };
+
+  // Single success exit for EVERY online confirmation path (fresh
+  // Razorpay handler, reload auto-confirm, "Confirm my order"
+  // button): pending-payment state and checkout draft are cleared
+  // so an old total can never reappear asking to pay again, the
+  // cart empties (ordered items are done), then success screen.
+  const finishConfirmedOrder = async (pending, verification) => {
+    try { sessionStorage.removeItem('px-pending-payment'); } catch {}
+    setPendingPayment(null);
+    clearCheckoutDraft();
+    await clearCart(user?.id);
+    navigate('/order-success', { state: { address: pending?.address, order: verification.order } });
   };
 
   useEffect(() => {
@@ -279,9 +306,7 @@ const OrderdetailPage = () => {
       setError('Confirming your earlier payment — please do not pay again…');
       const v = await confirmPendingPayment(pending);
       if (v) {
-        try { sessionStorage.removeItem('px-pending-payment'); } catch {}
-        clearCheckoutDraft();
-        navigate('/order-success', { state: { address: pending.address, order: v.order } });
+        await finishConfirmedOrder(pending, v);
         return;
       }
       setError('Payment received (ID ' + pending.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
@@ -385,10 +410,7 @@ const OrderdetailPage = () => {
         setError('Payment received. Confirming your order — please do not pay again…');
         const verification = await confirmPendingPayment({ ...response, address: fullAddress });
         if (verification) {
-          try { sessionStorage.removeItem('px-pending-payment'); } catch {}
-          clearCheckoutDraft();
-          await clearCart(user?.id);
-          navigate('/order-success', { state: { address: fullAddress, order: verification.order } });
+          await finishConfirmedOrder({ ...response, address: fullAddress }, verification);
           return;
         }
         setError('Payment received (ID ' + response.razorpay_payment_id + '). Your order is being confirmed — please DO NOT pay again. Tap "Confirm my order" below, check My Orders, or contact support +91 88630 35205 with this payment ID.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
@@ -543,6 +565,10 @@ const OrderdetailPage = () => {
           couponCode: appliedCoupon?.code || undefined,
           idempotencyKey: codIdempotencyKey(),
         });
+        // COD placed: cart empties and any stale pending-payment
+        // state goes too, so nothing asks to pay again afterwards.
+        try { sessionStorage.removeItem('px-pending-payment'); } catch {}
+        setPendingPayment(null);
         clearCheckoutDraft();
         await clearCart(user.id);
         navigate('/order-success', { state: { address: order.address || fullAddress, order } });
@@ -798,9 +824,7 @@ const OrderdetailPage = () => {
                         setError('Confirming your order — please do not pay again…');
                         const v = await confirmPendingPayment(pendingPayment, 5);
                         if (v) {
-                          try { sessionStorage.removeItem('px-pending-payment'); } catch {}
-                          clearCheckoutDraft();
-                          navigate('/order-success', { state: { address: pendingPayment.address, order: v.order } });
+                          await finishConfirmedOrder(pendingPayment, v);
                         } else {
                           setError('Payment received (ID ' + pendingPayment.razorpay_payment_id + '). Still confirming — please DO NOT pay again. Check My Orders or contact support +91 88630 35205.' + (lastConfirmCodeRef.current ? ' (Code: ' + lastConfirmCodeRef.current + ')' : ''));
                         }

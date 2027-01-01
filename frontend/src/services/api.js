@@ -29,6 +29,11 @@ async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) {
     const err = new Error(data?.error || `Request failed (${res.status})`);
     err.data = data; err.status = res.status;
+    // Seconds until a rate-limit bucket resets, when the server
+    // sends it — payment confirmation waits this long and retries
+    // instead of dead-ending a paid order on a 429.
+    const retryAfter = Number(res.headers.get('Retry-After'));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) err.retryAfter = retryAfter;
     throw err;
   }
   return data;

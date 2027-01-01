@@ -3,8 +3,13 @@ const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const helmet = require("helmet");
-const rateLimit = require("express-rate-limit");
 const cookieParser = require("cookie-parser");
+const {
+  apiLimiter,
+  contactLimiter,
+  paymentLimiter,
+  paymentVerifyLimiter,
+} = require("./utils/rateLimiters");
 const cors = require("cors");
 
 // Import routes
@@ -15,11 +20,12 @@ const wasteCollectionRoutes = require("./routes/wasteCollectionRoutes");
 
 const app = express();
 
-// The app runs behind a proxy on Render, so the client IP comes from
-// X-Forwarded-For. Trusting one proxy hop makes req.ip (and therefore
-// the rate limiters below) see the real client IP instead of the
-// proxy's. Without this, every client would share one rate-limit
-// bucket. Only one hop is trusted — never trust an unbounded chain.
+// The app runs behind Hostinger's proxy, so the client IP comes
+// from X-Forwarded-For. Trusting exactly one proxy hop makes
+// req.ip (and therefore the IP rate limiters) see the real client
+// IP instead of the proxy's — without this every visitor shares
+// one bucket. Never trust an unbounded chain (spoofable). Payment
+// verify does not rely on IP at all any more (per-payment key).
 app.set("trust proxy", 1);
 
 // Security headers (CSP, HSTS, X-Content-Type-Options, etc.).
@@ -80,57 +86,17 @@ app.use(helmet({
   },
 }));
 
-// Rate limiting. Reads and writes are limited separately: a single
-// 100/15min bucket for every /api/ route (the old setup) blocked the
-// admin dashboard itself (Print Pricing Settings, Custom Workbook
-// orders) after a night of testing, because normal page loads each
-// make several GETs. GET/HEAD reads now get a generous bucket;
-// writes keep a tighter one, and the sensitive endpoints below
-// (contact, payment create/cod) keep their strict limits. Payment
-// verify gets its own bucket sized for the confirmation polling
-// (up to 15 retries per payment) — verify is idempotent and
-// HMAC-checked, so polling must never throttle itself. The Razorpay
-// webhook is deliberately NOT rate-limited: its HMAC signature is
-// its auth, and Razorpay retries non-2xx responses, so throttling
-// it would cause duplicate delivery attempts.
-const apiReadLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 1000, // reads per IP per window — admin pages must never block
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { error: "Too many requests. Please try again later." },
-});
-const apiWriteLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 300, // writes per IP per window
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { error: "Too many requests. Please try again later." },
-});
-const contactLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 5, // 5 contact messages per IP per window
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { error: "Too many messages. Please try again later, or email support@padhaixpress.in." },
-});
-const paymentLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 10, // 10 payment attempts per IP per window (create-order, cod-order)
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { error: "Too many payment attempts. Please try again later." },
-});
-const paymentVerifyLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  // Confirmation polling retries verify up to 15 times per payment;
-  // 60 allows several payments' polling per window without blocking
-  // a paying customer from confirming their own order.
-  limit: 60,
-  standardHeaders: "draft-7",
-  legacyHeaders: false,
-  message: { error: "Too many payment attempts. Please try again later." },
-});
+// Rate limiting lives in utils/rateLimiters.js (tests mount the
+// exact production limiters). Summary: reads 1000/15min/IP, writes
+// 300/15min/IP, contact 5, payment create/cod 10 — and payment
+// VERIFY exempt from the general bucket with its own generous
+// per-payment_id limit, because confirmation polling (15 retries
+// + Confirm taps + reload auto-confirm) exhausted the old
+// 60/15min/IP verify bucket on 2027-01-02 and a paid order was
+// told "rate_limit:429". Verify is auth + HMAC checked and
+// idempotent, so generous confirmation limits are safe. The
+// Razorpay webhook is deliberately NOT rate-limited: its HMAC
+// signature is its auth, and Razorpay retries non-2xx responses.
 
 // CORS — allowlist only, never '*' with credentials.
 // Development: the Vite dev server. Production: the live site (both
@@ -268,16 +234,16 @@ if (hasFrontend) {
 }
 
 // Rate limits apply to the API surface only, not the health check.
-// Reads and writes use separate buckets (see limiter definitions).
-app.use("/api/", (req, res, next) =>
-  req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS"
-    ? apiReadLimiter(req, res, next)
-    : apiWriteLimiter(req, res, next)
-);
+// apiLimiter splits reads/writes and EXEMPTS payment-confirmation
+// POSTs from the general bucket; verify routes get only their own
+// per-payment limiter below. JSON body parsing already ran above,
+// so the verify limiter can key on razorpay_payment_id.
+app.use("/api/", apiLimiter);
 app.use("/api/contact", contactLimiter);
 app.use("/api/payment/create-order", paymentLimiter);
 app.use("/api/payment/cod-order", paymentLimiter);
 app.use("/api/payment/verify", paymentVerifyLimiter);
+app.use("/api/print/orders/:id/verify", paymentVerifyLimiter);
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRoutes);
