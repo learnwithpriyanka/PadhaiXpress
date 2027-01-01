@@ -80,15 +80,29 @@ app.use(helmet({
   },
 }));
 
-// Rate limiting. The general limiter covers every /api/ route; the
-// stricter one covers only the two payment endpoints a browser can
-// call repeatedly (create-order, verify). The Razorpay webhook is
-// deliberately NOT rate-limited: its HMAC signature is its auth, and
-// Razorpay retries non-2xx responses, so throttling it would cause
-// duplicate delivery attempts.
-const apiLimiter = rateLimit({
+// Rate limiting. Reads and writes are limited separately: a single
+// 100/15min bucket for every /api/ route (the old setup) blocked the
+// admin dashboard itself (Print Pricing Settings, Custom Workbook
+// orders) after a night of testing, because normal page loads each
+// make several GETs. GET/HEAD reads now get a generous bucket;
+// writes keep a tighter one, and the sensitive endpoints below
+// (contact, payment create/cod) keep their strict limits. Payment
+// verify gets its own bucket sized for the confirmation polling
+// (up to 15 retries per payment) — verify is idempotent and
+// HMAC-checked, so polling must never throttle itself. The Razorpay
+// webhook is deliberately NOT rate-limited: its HMAC signature is
+// its auth, and Razorpay retries non-2xx responses, so throttling
+// it would cause duplicate delivery attempts.
+const apiReadLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 100, // 100 requests per IP per window
+  limit: 1000, // reads per IP per window — admin pages must never block
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please try again later." },
+});
+const apiWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  limit: 300, // writes per IP per window
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Too many requests. Please try again later." },
@@ -102,7 +116,17 @@ const contactLimiter = rateLimit({
 });
 const paymentLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 10, // 10 payment attempts per IP per window
+  limit: 10, // 10 payment attempts per IP per window (create-order, cod-order)
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Too many payment attempts. Please try again later." },
+});
+const paymentVerifyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  // Confirmation polling retries verify up to 15 times per payment;
+  // 60 allows several payments' polling per window without blocking
+  // a paying customer from confirming their own order.
+  limit: 60,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Too many payment attempts. Please try again later." },
@@ -216,7 +240,27 @@ function renderIndexHtml(requestPath) {
 if (hasFrontend) {
   // index:false so "/" also goes through the SPA fallback below and gets
   // its canonical stamped the same way as every other route.
-  app.use(express.static(frontendDist, { index: false }));
+  // Cache headers (mobile speed): Vite's hashed /assets/* files never
+  // change under the same name, so they are immutable for a year.
+  // Images/fonts have stable names, so they get a week — long enough
+  // to make repeat visits fast, short enough that a replaced photo
+  // shows up. sw.js and the manifest must always revalidate so a new
+  // service worker is picked up immediately.
+  app.use(express.static(frontendDist, {
+    index: false,
+    setHeaders(res, filePath) {
+      const urlPath = filePath.slice(frontendDist.length).split(path.sep).join("/");
+      if (urlPath.startsWith("/assets/")) {
+        res.set("Cache-Control", "public, max-age=31536000, immutable");
+      } else if (/\.(?:jpe?g|png|webp|avif|gif|svg|ico|woff2?)$/i.test(urlPath)) {
+        res.set("Cache-Control", "public, max-age=604800");
+      } else if (/\/(?:sw\.js|site\.webmanifest)$/.test(urlPath)) {
+        res.set("Cache-Control", "no-cache");
+      } else {
+        res.set("Cache-Control", "public, max-age=3600");
+      }
+    },
+  }));
 } else {
   app.get("/", (req, res) => {
     res.send("server is working well!");
@@ -224,11 +268,16 @@ if (hasFrontend) {
 }
 
 // Rate limits apply to the API surface only, not the health check.
-app.use("/api/", apiLimiter);
+// Reads and writes use separate buckets (see limiter definitions).
+app.use("/api/", (req, res, next) =>
+  req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS"
+    ? apiReadLimiter(req, res, next)
+    : apiWriteLimiter(req, res, next)
+);
 app.use("/api/contact", contactLimiter);
 app.use("/api/payment/create-order", paymentLimiter);
 app.use("/api/payment/cod-order", paymentLimiter);
-app.use("/api/payment/verify", paymentLimiter);
+app.use("/api/payment/verify", paymentVerifyLimiter);
 
 app.use("/api/auth", authRouter);
 app.use("/api/profile", profileRoutes);

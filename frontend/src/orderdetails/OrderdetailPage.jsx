@@ -246,9 +246,16 @@ const OrderdetailPage = () => {
       try {
         const v = await verifyPayment({ ...pending });
         if (v.verified && v.order) return v;
-      } catch { /* keep polling */ }
+      } catch (e) {
+        // Rate-limited: stop polling instead of hammering — the
+        // "Confirm my order" button lets the student retry manually.
+        if (e?.status === 429) return null;
+        /* otherwise keep polling */
+      }
       if (attempt < attempts - 1) {
-        await new Promise((r) => setTimeout(r, Math.min(2000 * (attempt + 1), 8000)));
+        // Start fast (1s) so the success screen follows a UPI app
+        // return quickly; back off to 5s if confirmation is slow.
+        await new Promise((r) => setTimeout(r, Math.min(1000 * (attempt + 1), 5000)));
       }
     }
     return null;
