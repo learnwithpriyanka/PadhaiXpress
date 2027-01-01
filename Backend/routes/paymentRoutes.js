@@ -198,19 +198,38 @@ async function loadCoupon(supabase, couponCode, subtotal) {
 // in the jsonb column (amounts are in paise; the authoritative
 // charged amount is `amount`).
 
+// The delivery address is ALSO embedded in the payments.items jsonb
+// (which has existed since migration 001) as a metadata element, so
+// it survives even when payments.address (migration 013) does not
+// exist live yet. 2027-01-02 live: a real ₹694.80 paid order landed
+// with "ADDRESS TO BE CONFIRMED" because the address column insert
+// silently fell back to no-address and the webhook finalized first
+// (no browser body to take the address from). The metadata element
+// has no productId, so item consumers (order_items, coupon subtotal)
+// already ignore it; mapPaymentRow strips it back out.
+const ADDRESS_META_KEY = '__px_delivery_address';
+
+function itemsWithAddress(items, address) {
+  const list = Array.isArray(items) ? items : [];
+  if (!address) return list;
+  return [...list, { [ADDRESS_META_KEY]: address }];
+}
+
 function mapPaymentRow(row) {
   if (!row) return null;
+  const rawItems = Array.isArray(row.items) ? row.items : [];
+  const meta = rawItems.find((it) => it && typeof it === 'object' && it[ADDRESS_META_KEY]);
   return {
     id: row.id,
     razorpay_order_id: row.razorpay_order_id,
     razorpay_payment_id: row.razorpay_payment_id,
     userId: row.user_id,
-    items: row.items || [],
+    items: rawItems.filter((it) => !(it && typeof it === 'object' && it[ADDRESS_META_KEY])),
     amount: row.amount,
     currency: row.currency,
     couponCode: row.coupon_code,
     supabaseOrderId: row.supabase_order_id,
-    address: row.address || null,
+    address: row.address || (meta ? meta[ADDRESS_META_KEY] : null),
     status: row.status,
     verifiedAt: row.verified_at,
   };
@@ -220,21 +239,22 @@ async function insertPayment(supabase, data) {
   const rowData = {
     razorpay_order_id: data.razorpayOrderId,
     user_id: data.userId,
-    items: data.items,
+    // Address rides inside items jsonb unconditionally (see above);
+    // the address column, when it exists, is a second copy.
+    items: itemsWithAddress(data.items, data.address),
     amount: data.amount,
     currency: data.currency,
     coupon_code: data.couponCode ?? null,
     supabase_order_id: data.supabaseOrderId ?? null,
     status: 'created',
   };
-  // Address is stored BEFORE payment (migration 013) so the server can
-  // create the order on verify/webhook even if the browser closes.
-  // Until 013 runs, fall back without it; verify then takes the
-  // address from the request body.
   let { data: row, error } = await supabase.from('payments')
     .insert(data.address ? { ...rowData, address: data.address } : rowData)
     .select().single();
   if (error && data.address && /address/.test(error.message || '')) {
+    // payments.address missing live (013 not run): the items-jsonb
+    // copy above still carries the address to finalize/webhook.
+    console.error('payments.address missing live; address kept in items jsonb');
     ({ data: row, error } = await supabase.from('payments')
       .insert(rowData).select().single());
     if (!error && row) row = { ...row, address: data.address };
@@ -359,7 +379,55 @@ async function ensureOrderItems(supabase, order, payment) {
   return true;
 }
 
+const PLACEHOLDER_ADDRESS = 'ADDRESS TO BE CONFIRMED - paid online, contact customer';
+
+function isPlaceholderAddress(address) {
+  return !address || String(address).startsWith('ADDRESS TO BE CONFIRMED');
+}
+
+// Last address source before the placeholder: the customer's saved
+// profile (users.name/phone/address, written by the profile page).
+// Best effort — any failure just means the placeholder is used and
+// admin contacts the customer (name/phone shown in admin orders).
+async function profileAddress(supabase, userId) {
+  try {
+    const { data: user, error } = await supabase
+      .from('users').select('*').eq('id', userId).maybeSingle();
+    if (error || !user || !user.address) return null;
+    const lines = [];
+    if (user.name) lines.push(user.name);
+    lines.push(String(user.address));
+    if (user.phone) lines.push(`Phone: ${user.phone}`);
+    return lines.join('\n');
+  } catch {
+    return null;
+  }
+}
+
+// An order finalized earlier with the placeholder (webhook race /
+// missing column) gets its real address back on any later confirm
+// that knows it — never overwrite a real address.
+async function healPlaceholderAddress(supabase, order, address) {
+  if (!order || !address || isPlaceholderAddress(address)) return order;
+  if (!isPlaceholderAddress(order.address)) return order;
+  const err = await updateStrippingMissingColumns(
+    supabase, 'orders', { address }, order.id);
+  if (err) {
+    console.error('Heal order address error:', err.code || '', err.message);
+    return order;
+  }
+  return { ...order, address };
+}
+
 async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackAddress) {
+  // Resolve the delivery address once, best source first: stored on
+  // the payment at create-order (column or items jsonb), then the
+  // verify request body, then the saved profile. Placeholder only
+  // when none of those has it.
+  let knownAddress = payment.address || fallbackAddress || null;
+  if (isPlaceholderAddress(knownAddress)) {
+    knownAddress = await profileAddress(supabase, payment.userId);
+  }
   // Retry payment for an existing order: mark it paid/confirmed.
   if (payment.supabaseOrderId) {
     const { data: existing } = await supabase.from('orders')
@@ -396,7 +464,7 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
       if (!(await ensureOrderItems(supabase, existing, payment))) {
         existing.items_warning = true;
       }
-      return existing;
+      return healPlaceholderAddress(supabase, existing, knownAddress);
     }
   }
   // Already finalized (verify replay / webhook race): reuse, never duplicate.
@@ -407,12 +475,11 @@ async function finalizePaidOrder(supabase, payment, razorpayPaymentId, fallbackA
     if (!(await ensureOrderItems(supabase, byPayment, payment))) {
       byPayment.items_warning = true;
     }
-    return byPayment;
+    return healPlaceholderAddress(supabase, byPayment, knownAddress);
   }
   // Money is captured: the order must exist even if address capture
   // was missed (old cached frontend). Admin confirms address by phone.
-  const address = payment.address || fallbackAddress ||
-    'ADDRESS TO BE CONFIRMED - paid online, contact customer';
+  const address = knownAddress || PLACEHOLDER_ADDRESS;
   // Mirror the COD insert shape exactly (known to work live); only
   // payment_method differs. If a live check constraint rejects
   // 'online' (old code wrote 'razorpay' / status 'paid'), fall back
@@ -852,7 +919,7 @@ router.post('/create-order', authenticate, async (req, res) => {
       }
       const { data: order, error: orderError } = await supabase
         .from('orders')
-        .select('id, user_id, total, status, payment_method')
+        .select('id, user_id, total, status, payment_method, address')
         .eq('id', orderId.trim())
         .maybeSingle();
       if (orderError) {
@@ -896,6 +963,9 @@ router.post('/create-order', authenticate, async (req, res) => {
         unitPrice: Number(it.price) || 0,
       }));
       supabaseOrderId = String(order.id);
+      // Carry the existing order's address on the payment record so
+      // finalize can heal a placeholder address instead of keeping it.
+      if (!isPlaceholderAddress(order.address)) addressText = order.address;
     } else {
       const { value: normalized, error: itemsError } = normalizeItems(items);
       if (itemsError) {
@@ -926,6 +996,10 @@ router.post('/create-order', authenticate, async (req, res) => {
         const { value: addr, error: addrError } = validateCodAddress(address);
         if (addrError) return res.status(400).json({ error: addrError });
         addressText = addr.addressText;
+      } else {
+        // Old cached frontend sent no address: fall back to the
+        // saved profile address so the paid order still has one.
+        addressText = await profileAddress(supabase, req.user.id);
       }
       const pricing = priceOrder(pricedItems, coupon, (await loadLabSettings(supabase)).settings);
       amountPaise = Math.round(pricing.total * 100);
@@ -994,7 +1068,14 @@ router.post('/verify', authenticate, async (req, res) => {
       return res.status(503).json({ error: 'Payment is not configured' });
     }
 
-    const address = typeof req.body?.address === 'string' ? req.body.address.slice(0, 1000) : null;
+    // Verify may carry the address as text (checkout pending state)
+    // or as the structured object; accept both.
+    let address = typeof req.body?.address === 'string'
+      ? req.body.address.slice(0, 1000) : null;
+    if (!address && req.body?.address && typeof req.body.address === 'object') {
+      const { value: addr } = validateCodAddress(req.body.address);
+      if (addr) address = addr.addressText;
+    }
     const finalizeAndRespond = async (payment) => {
       try {
         const order = await finalizePaidOrder(supabase, payment, razorpay_payment_id, address);

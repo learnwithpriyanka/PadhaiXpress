@@ -228,12 +228,12 @@ function makeSupabaseFake() {
           return query;
         },
         maybeSingle() {
-          const { data } = execute();
-          return Promise.resolve({ data: (data && data[0]) ?? null, error: null });
+          const { data, error } = execute();
+          return Promise.resolve({ data: (data && data[0]) ?? null, error: error || null });
         },
         single() {
-          const { data } = execute();
-          return Promise.resolve({ data: (data && data[0]) ?? null, error: null });
+          const { data, error } = execute();
+          return Promise.resolve({ data: (data && data[0]) ?? null, error: error || null });
         },
         // Awaiting the query itself (no maybeSingle/single) resolves
         // the list (or the count, for head queries).
@@ -826,4 +826,76 @@ test('hard orders insert failure returns diagnostic code in 502', async () => {
   assert.equal(res.status, 502);
   assert.equal(res.data.orderPending, true);
   assert.equal(res.data.diagnostic_code, 'orders_insert:42501');
+});
+
+// --- Delivery address must survive missing payments.address (2027-01-02) ---
+test('address round-trips via items jsonb when payments.address column is missing; webhook finalize keeps it', async () => {
+  resetState();
+  insertFailureFor = (table, payload) =>
+    table === 'payments' && payload && 'address' in payload
+      ? { code: 'PGRST204', message: "Could not find the 'address' column of 'payments' in the schema cache" }
+      : null;
+  const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items, address: TEST_ADDRESS });
+  insertFailureFor = null;
+  const record = findPayment(created.order_id);
+  assert.ok(record, 'payment row saved without address column');
+  assert.equal(record.address, undefined, 'column really absent in this simulation');
+  // Webhook finalizes with no browser body — address must come from storage.
+  const rawBody = JSON.stringify({
+    event: 'payment.captured',
+    payload: { payment: { entity: {
+      id: 'pay_addr1', order_id: created.order_id,
+      amount: created.amount, status: 'captured',
+    } } },
+  });
+  const { status } = await postRaw('/api/payment/webhook', rawBody, webhookSignature(rawBody));
+  assert.equal(status, 200);
+  assert.equal(fakeDb.orders.length, 1);
+  assert.match(fakeDb.orders[0].address, /Test Student/);
+  assert.match(fakeDb.orders[0].address, /Phone: 9876543210/);
+  assert.doesNotMatch(fakeDb.orders[0].address, /ADDRESS TO BE CONFIRMED/);
+  assert.equal(fakeDb.order_items.length, 1, 'meta element must not become an order item');
+});
+
+test('profile saved address is used when checkout sends no address', async () => {
+  resetState();
+  fakeDb.users = [{
+    id: 'user-uuid-1', name: 'Profile Student', phone: '9123456789',
+    email: 'test@example.com', address: 'Hostel Road, Vaddeswaram, Andhra Pradesh - 522302',
+  }];
+  try {
+    const created = await createTestOrder({ items: SINGLE_TWO_UNITS.items });
+    const res = await verifyPayloadFor(created, 'pay_addr2');
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.match(fakeDb.orders[0].address, /Profile Student/);
+    assert.match(fakeDb.orders[0].address, /Hostel Road/);
+    assert.match(fakeDb.orders[0].address, /Phone: 9123456789/);
+  } finally {
+    fakeDb.users = [];
+  }
+});
+
+test('placeholder address on an existing paid order heals on confirm replay', async () => {
+  resetState();
+  fakeDb.orders.push({
+    id: 'ord-heal', user_id: 'user-uuid-1', total: 694.80, status: 'placed',
+    payment_method: 'online', razorpay_payment_id: 'pay_heal',
+    address: 'ADDRESS TO BE CONFIRMED - paid online, contact customer',
+  });
+  fakeDb.payments.push({
+    id: 'pay-row-heal', razorpay_order_id: 'order_heal',
+    razorpay_payment_id: 'pay_heal', user_id: 'user-uuid-1',
+    items: [{ productId: 'prod-1', quantity: 1, unitPrice: 330 },
+      { __px_delivery_address: 'Real Student\nK L University Campus\nPhone: 9876543210' }],
+    amount: 69480, currency: 'INR', coupon_code: null,
+    supabase_order_id: null, status: 'paid',
+  });
+  const res = await postJson('/api/payment/verify', {
+    razorpay_order_id: 'order_heal',
+    razorpay_payment_id: 'pay_heal',
+    razorpay_signature: checkoutSignature('order_heal', 'pay_heal'),
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.data));
+  assert.match(fakeDb.orders[0].address, /Real Student/);
+  assert.doesNotMatch(fakeDb.orders[0].address, /ADDRESS TO BE CONFIRMED/);
 });

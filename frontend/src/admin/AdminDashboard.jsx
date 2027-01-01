@@ -163,7 +163,26 @@ const AdminDashboard = () => {
       `)
       .order('created_at', { ascending: false });
     if (error) setError('Failed to fetch orders');
-    setOrders(data || []);
+    // Attach customer name/phone/email (admin only) so an order whose
+    // address could not be captured can still be followed up by phone.
+    let withCustomer = data || [];
+    const userIds = [...new Set(withCustomer.map((o) => o.user_id).filter(Boolean))];
+    if (userIds.length) {
+      let { data: customers } = await supabase
+        .from('users').select('id, name, email, phone').in('id', userIds);
+      if (!customers) {
+        // users.phone may not exist live — name/email still help.
+        ({ data: customers } = await supabase
+          .from('users').select('id, name, email').in('id', userIds));
+      }
+      if (customers) {
+        const byId = new Map(customers.map((c) => [String(c.id), c]));
+        withCustomer = withCustomer.map((o) => ({
+          ...o, customer: byId.get(String(o.user_id)) || null,
+        }));
+      }
+    }
+    setOrders(withCustomer);
     setLoading(false);
   };
 
@@ -630,6 +649,12 @@ const AdminDashboard = () => {
                   }}>
                     {order.address}
                   </div>
+                  {order.customer && (order.customer.name || order.customer.phone || order.customer.email) && (
+                    <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '8px' }}>
+                      Customer: {[order.customer.name, order.customer.phone, order.customer.email]
+                        .filter(Boolean).join(' · ')}
+                    </div>
+                  )}
                 </div>
               )}
 
