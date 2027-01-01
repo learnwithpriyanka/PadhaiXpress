@@ -31,7 +31,7 @@ function Footer() {
               <Sparkles size={14} />
               Stay Connected
             </span>
-            <h3 className="newsletter-title">Telegram par updates pao</h3>
+            <h3 className="newsletter-title">Get updates on Telegram</h3>
             <p className="newsletter-subtitle">
               Join our Telegram channel for new workbook, notes and print updates — no spam, only useful updates.
             </p>

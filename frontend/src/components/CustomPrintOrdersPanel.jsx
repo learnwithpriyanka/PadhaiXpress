@@ -42,6 +42,11 @@ export default function CustomPrintOrdersPanel({ mode = 'admin', defaultKind = '
     } catch (e) { setError(e.message); } finally { setLoading(false); }
   }, [mode]);
   useEffect(() => { load(); }, [load]);
+  // Route/panel kind changed (custom <-> capstone): sync the kind filter and
+  // clear stale search/status/open-row state from the previous section.
+  useEffect(() => {
+    setKindFilter(defaultKind); setFilter('all'); setSearch(''); setOpenId(null);
+  }, [defaultKind]);
 
   const act = async (fn) => { setBusy(true); setActionError(''); try { await fn(); await load(); } catch (e) { setActionError(e.message); } finally { setBusy(false); } };
   const download = async (order, idx) => {

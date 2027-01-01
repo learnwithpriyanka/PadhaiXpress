@@ -81,7 +81,7 @@ export default function CustomWorkbookOrders({ kind = 'all' }) {
       </section>}
       {role === null
         ? <p role="status" aria-live="polite" style={{ padding: '20px' }}>Loading…</p>
-        : <CustomPrintOrdersPanel mode={isAdmin ? 'admin' : role === 'delivery' ? 'delivery' : 'printer'} defaultKind={kind} />}
+        : <CustomPrintOrdersPanel key={`${kind}-${isAdmin ? 'admin' : role}`} mode={isAdmin ? 'admin' : role === 'delivery' ? 'delivery' : 'printer'} defaultKind={kind} />}
       </div>
     </div>
   );

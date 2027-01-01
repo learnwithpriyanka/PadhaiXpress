@@ -15,6 +15,7 @@ const PrinterPaymentManager = ({ semester }) => {
     file: null
   });
   const [uploading, setUploading] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
 
   useEffect(() => {
     fetchData();
@@ -195,7 +196,7 @@ const PrinterPaymentManager = ({ semester }) => {
         remaining: totalEvenPayout - paidEven
       }
     };
-  }, [orders, payments]);
+  }, [orders, payments, labSettings]);
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files[0]) {
@@ -225,7 +226,13 @@ const PrinterPaymentManager = ({ semester }) => {
 
   const handleAddPayment = async (e) => {
     e.preventDefault();
-    if (!newPayment.amount || !newPayment.date) return;
+    const amount = Number(newPayment.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPaymentError('Amount ₹0 se zyada likho.');
+      return;
+    }
+    if (!newPayment.date) { setPaymentError('Payment date chuno.'); return; }
+    setPaymentError('');
 
     setUploading(true);
     let proofUrl = null;
@@ -236,7 +243,7 @@ const PrinterPaymentManager = ({ semester }) => {
       }
 
       const paymentData = {
-        amount: Number(newPayment.amount),
+        amount,
         semester: newPayment.semester,
         note: newPayment.note,
         payment_date: newPayment.date,
@@ -519,8 +526,10 @@ const PrinterPaymentManager = ({ semester }) => {
                   step="0.01"
                   required
                   style={styles.input} id="ppm-amount"
+                  min="0.01"
+                  aria-invalid={!!paymentError}
                   value={newPayment.amount}
-                  onChange={e => setNewPayment({...newPayment, amount: e.target.value})}
+                  onChange={e => { setNewPayment({...newPayment, amount: e.target.value}); setPaymentError(''); }}
                 />
               </div>
               <div style={styles.formGroup}>
@@ -551,6 +560,7 @@ const PrinterPaymentManager = ({ semester }) => {
                   onChange={e => setNewPayment({...newPayment, note: e.target.value})}
                 />
               </div>
+              {paymentError && <p role="alert" style={{ color: '#dc2626', fontWeight: 600, fontSize: '0.88rem', margin: '0 0 12px' }}>{paymentError}</p>}
               <div style={styles.modalActions}>
                 <button type="button" style={styles.cancelBtn} onClick={() => setShowAddModal(false)} disabled={uploading}>Cancel</button>
                 <button type="submit" style={styles.saveBtn} disabled={uploading}>

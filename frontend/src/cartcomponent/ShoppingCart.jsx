@@ -40,21 +40,18 @@ const ShoppingCart = () => {
     const checkAuth = async () => {
       try {
         const { data: { user: currentUser } } = await supabase.auth.getUser();
-        if (!currentUser) {
-          navigate('/signin', { replace: true });
-          return;
-        }
-        setUser(currentUser);
+        // Guests may view the cart page; login is required only at checkout.
+        setUser(currentUser || null);
       } catch (error) {
         console.error('Auth check error:', error);
-        navigate('/signin', { replace: true });
+        setUser(null);
       } finally {
         setIsCheckingAuth(false);
       }
     };
     
     checkAuth();
-  }, [navigate]);
+  }, []);
 
   useEffect(() => {
     const fetchStatus = async () => {
@@ -123,6 +120,11 @@ const ShoppingCart = () => {
       return;
     }
 
+    if (!user) {
+      navigate('/signin', { state: { from: '/orderdetails' } });
+      return;
+    }
+
     if (!orderStatus.enabled) {
       const waitMsg = orderStatus.nextOpenTime 
         ? `Orders will resume at ${orderStatus.nextOpenTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
@@ -155,11 +157,6 @@ const ShoppingCart = () => {
     );
   }
 
-  // If not authenticated, component will redirect
-  if (!user) {
-    return null;
-  }
-
   return (
     <div className="cart">
       <div className="cart-container">
@@ -186,7 +183,15 @@ const ShoppingCart = () => {
               <ShoppingBag size={40} />
             </div>
             <h3>Your cart is empty</h3>
-            <p>Explore our wide collection of workbooks and notes to add items to your cart.</p>
+            <p>{user
+              ? 'Explore our wide collection of workbooks and notes to add items to your cart.'
+              : 'You are browsing as a guest. Sign in to see your saved cart, or browse workbooks first — you can sign in when you are ready to check out.'}</p>
+            {!user && (
+              <Link to="/signin" state={{ from: '/cart' }} className="btn-continue-shopping-gradient">
+                <Lock size={16} />
+                <span>Sign In</span>
+              </Link>
+            )}
             <Link to="/workbook" className="btn-continue-shopping-gradient">
               <ArrowLeft size={16} />
               <span>Browse Workbooks</span>
@@ -364,6 +369,13 @@ const ShoppingCart = () => {
                   </div>
                 </div>
 
+                {!user && (
+                  <div className="auth-message-banner" role="status">
+                    <Lock size={16} />
+                    <span>You are browsing as a guest. Please sign in to complete checkout — we will take you straight to checkout after sign-in.</span>
+                  </div>
+                )}
+
                 {message && (
                   <div className="auth-message-banner">
                     <AlertCircle size={16} />
@@ -379,7 +391,7 @@ const ShoppingCart = () => {
                     disabled={!orderStatus.enabled && !cart.length}
                   >
                     <Lock size={16} />
-                    <span>{orderStatus.enabled ? 'Proceed to Checkout' : 'Orders Paused'}</span>
+                    <span>{!user ? 'Sign In to Checkout' : orderStatus.enabled ? 'Proceed to Checkout' : 'Orders Paused'}</span>
                   </button>
 
                   <Link to="/workbook" className="btn-continue-outline">
@@ -426,7 +438,7 @@ const ShoppingCart = () => {
             disabled={!orderStatus.enabled && !cart.length}
           >
             <Lock size={16} />
-            <span>{orderStatus.enabled ? 'Checkout' : 'Orders Paused'}</span>
+            <span>{!user ? 'Sign In' : orderStatus.enabled ? 'Checkout' : 'Orders Paused'}</span>
           </button>
         </div>
       )}

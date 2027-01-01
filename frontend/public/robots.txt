@@ -11,25 +11,6 @@ Sitemap: https://www.padhaixpress.in/sitemap.xml
 # Crawl delay for all bots (1 second)
 Crawl-delay: 1
 
-# Specific rules for Googlebot
-User-agent: Googlebot
-Allow: /
-Crawl-delay: 1
-
-# Specific rules for Bingbot
-User-agent: Bingbot
-Allow: /
-Crawl-delay: 1
-
-# Specific rules for other major search engines
-User-agent: Slurp
-Allow: /
-Crawl-delay: 1
-
-User-agent: DuckDuckBot
-Allow: /
-Crawl-delay: 1
-
 # Block admin and private areas
 Disallow: /admin-dashboard
 Disallow: /printer-dashboard
@@ -38,7 +19,13 @@ Disallow: /orders
 Disallow: /cart
 Disallow: /viewdetails/
 Disallow: /orderdetails
+Disallow: /printed-orders/
+Disallow: /delivery-dash
+Disallow: /custom-workbook-details/
+Disallow: /order-success
+Disallow: /order-verify/
 Disallow: /forgot-password
+Disallow: /reset-password
 
 # Block authentication pages from indexing (optional - remove if you want them indexed)
 # Disallow: /signin

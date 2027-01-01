@@ -286,3 +286,17 @@
     flex: none;
   }
 }
+
+/* Next stays disabled until year=all or year+semester are chosen */
+.portal-btn-next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+.portal-btn-next:disabled:hover {
+  transform: none;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  box-shadow: none;
+}
+.portal-hint { text-align: center; }

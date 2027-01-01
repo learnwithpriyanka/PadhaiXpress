@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import "./WorkBook.css";
 import { useCart } from '../../cartcomponent/CartContext';
@@ -52,6 +52,7 @@ const Year = ({
   const [selectedWorkbook, setSelectedWorkbook] = useState(null);
   
   const navigate = useNavigate();
+  const location = useLocation();
   const cartContext = useCart();
   const cart = cartContext?.cart ?? cartProp;
   const { addToCart, updateCartItem, removeFromCart } = cartContext || {};
@@ -222,6 +223,7 @@ const Year = ({
                 <Search size={20} className="search-input-icon" />
                 <input
                   type="text"
+                  aria-label={placeholder}
                   placeholder={placeholder}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -371,10 +373,20 @@ const Year = ({
                       ) : (
                         <button
                           className={`addtocart ${!orderStatus.enabled ? 'disabled' : ''}`}
-                          onClick={() => {
+                          onClick={async () => {
                             if (!orderStatus.enabled) return;
-                            addToCart(wb);
-                            showToast(`✅ "${wb.name || 'Workbook'}" added to cart!`);
+                            const added = await addToCart(wb);
+                            if (added) {
+                              showToast(`"${wb.name || 'Workbook'}" added to cart!`);
+                              return;
+                            }
+                            const { data: { user } } = await supabase.auth.getUser();
+                            if (!user) {
+                              // CartContext already showed the sign-in toast.
+                              navigate('/signin', { state: { from: location.pathname + location.search } });
+                            } else {
+                              showToast('Could not add this workbook to your cart. Please try again.');
+                            }
                           }}
                           disabled={!orderStatus.enabled}
                           aria-label="Add to cart"

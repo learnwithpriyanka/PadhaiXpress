@@ -421,7 +421,7 @@ const ContactMe = () => {
                   <div className="office-icon-box"><Zap size={18} /></div>
                   <div>
                     <div className="office-item-title">Expected Response Time</div>
-                    <div className="office-item-desc">Working hours (Mon–Sat, 9 AM–7 PM IST) me reply; uske baad agla working day</div>
+                    <div className="office-item-desc">Replies during working hours (Mon–Sat, 9 AM–7 PM IST); after that, on the next working day</div>
                   </div>
                 </div>
 

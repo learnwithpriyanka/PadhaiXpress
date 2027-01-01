@@ -390,6 +390,7 @@ const Order = () => {
             <Search size={18} className="search-icon" />
             <input
               type="text"
+              aria-label="Search by Order ID or workbook"
               placeholder="Search by Order ID or workbook..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -428,7 +429,7 @@ const Order = () => {
           <div className="empty-orders-card glass-panel" role="status">
             <div className="empty-icon-box"><Package size={40} /></div>
             <h3>Loading your orders…</h3>
-            <p>Ek second — aapke orders load ho rahe hain.</p>
+            <p>One moment — your orders are loading.</p>
           </div>
         ) : ordersError && orderHistory.length === 0 ? (
           <div className="empty-orders-card glass-panel" role="alert">

@@ -65,9 +65,9 @@ export const CartProvider = ({ children }) => {
       
       if (!user) {
         console.log('No user found, user needs to sign in');
-        showToast('⚠️ Please sign in to add items to cart');
+        showToast('Please sign in to add items to your cart.');
         // Don't redirect here - let the component handle navigation
-        return;
+        return false;
       }
       
       // Check if already in cart
@@ -93,9 +93,10 @@ export const CartProvider = ({ children }) => {
         console.log('Update result:', data, error);
         if (!error) {
           dispatch({ type: 'UPDATE_CART_ITEM', payload: data });
-        } else {
-          console.error('Error updating cart item:', error);
+          return true;
         }
+        console.error('Error updating cart item:', error);
+        return false;
       } else {
         // If not in cart, insert new
         console.log('Item does not exist, inserting new');
@@ -112,12 +113,14 @@ export const CartProvider = ({ children }) => {
         console.log('Insert result:', data, error);
         if (!error) {
           dispatch({ type: 'ADD_TO_CART', payload: data });
-        } else {
-          console.error('Error adding item to cart:', error);
+          return true;
         }
+        console.error('Error adding item to cart:', error);
+        return false;
       }
     } catch (error) {
       console.error('Error in addToCart:', error);
+      return false;
     }
   };
 

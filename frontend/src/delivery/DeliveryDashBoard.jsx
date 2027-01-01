@@ -425,13 +425,11 @@ const DeliveryDashboard = () => {
     }
   };
 
+  // Historical price charged for this item, stored on the order item at
+  // order time. Never recompute with a formula — rates may have changed.
   const calculateItemPrice = (item) => {
-    const pages = Number(item.product?.pages) || 0;
-    const doublePrice = pages;
-    if (item.page_type === 'single') {
-      return (doublePrice * 1) + 50;
-    }
-    return (doublePrice * 0.66) + 60;
+    const stored = Number(item?.price);
+    return Number.isFinite(stored) && item?.price !== null && item?.price !== '' ? stored : null;
   };
 
   const openModal = (order) => {
@@ -1106,8 +1104,8 @@ const DeliveryDashboard = () => {
       </div>
 
       {/* Two panels by design: Custom and Capstone stay separate sections (user instruction) — do not merge. */}
-      <div id="custom-workbook-orders"><CustomPrintOrdersPanel mode="delivery" /></div>
-      <div id="capstone-diary-orders"><CustomPrintOrdersPanel mode="delivery" defaultKind="capstone_diary" /></div>
+      <div id="custom-workbook-orders"><CustomPrintOrdersPanel key="delivery-custom_print" mode="delivery" defaultKind="custom_print" /></div>
+      <div id="capstone-diary-orders"><CustomPrintOrdersPanel key="delivery-capstone_diary" mode="delivery" defaultKind="capstone_diary" /></div>
       {filteredOrders.length === 0 ? (
         <div style={styles.emptyState}>
           <div style={{fontSize: '4rem', marginBottom: '16px'}}>

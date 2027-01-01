@@ -92,11 +92,19 @@ const AdminDashboard = () => {
   const applyFilters = () => {
     let updatedOrders = [...orders];
 
+    // Local calendar-day bounds; end date is inclusive (whole day counts,
+    // not just midnight at its start).
+    const dayBound = (value, endOfDay) => {
+      const [y, m, d] = value.split('-').map(Number);
+      return endOfDay ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d);
+    };
     if (filters.startDate) {
-      updatedOrders = updatedOrders.filter(order => new Date(order.created_at) >= new Date(filters.startDate));
+      const start = dayBound(filters.startDate, false);
+      updatedOrders = updatedOrders.filter(order => new Date(order.created_at) >= start);
     }
     if (filters.endDate) {
-      updatedOrders = updatedOrders.filter(order => new Date(order.created_at) <= new Date(filters.endDate));
+      const end = dayBound(filters.endDate, true);
+      updatedOrders = updatedOrders.filter(order => new Date(order.created_at) <= end);
     }
     if (filters.paymentMethod) {
       updatedOrders = updatedOrders.filter(order => order.payment_method === filters.paymentMethod);
@@ -281,14 +289,53 @@ const AdminDashboard = () => {
     return '#6b7280';
   };
 
-  const calculateItemPrice = (item) => labBookPrice(item.product, item.page_type, labSettings).toFixed(2);
+  // Historical price charged, stored on the order item at order time.
+  // Only legacy items without a stored price fall back to today's rate.
+  const calculateItemPrice = (item) => {
+    const stored = Number(item?.price);
+    if (item?.price !== null && item?.price !== undefined && item?.price !== '' && Number.isFinite(stored))
+      return stored.toFixed(2);
+    return labBookPrice(item.product, item.page_type, labSettings).toFixed(2);
+  };
 
   const totalBooksCount = filteredOrders.reduce(
     (sum, order) => sum + ((order.order_items || []).reduce((s, it) => s + (Number(it.quantity) || 0), 0)),
     0
   );
 
-  const totalRevenueSum = filteredOrders
+  // Revenue cards: date/payment/product/address filters apply, but the
+  // status filter does not (the list hides delivered by default, which
+  // would hide collected COD). Cancelled orders never count.
+  const revenueOrders = orders.filter((order) => {
+    if (String(order.status || '').toLowerCase() === 'cancelled') return false;
+    const created = new Date(order.created_at);
+    if (filters.startDate) {
+      const [y, m, d] = filters.startDate.split('-').map(Number);
+      if (created < new Date(y, m - 1, d)) return false;
+    }
+    if (filters.endDate) {
+      const [y, m, d] = filters.endDate.split('-').map(Number);
+      if (created > new Date(y, m - 1, d, 23, 59, 59, 999)) return false;
+    }
+    if (filters.paymentMethod && order.payment_method !== filters.paymentMethod) return false;
+    if (filters.product && !(order.order_items || []).some(item =>
+      item.product?.name?.toLowerCase().includes(filters.product.toLowerCase()))) return false;
+    if (filters.addressType) {
+      const isKL = isKLUniversityAddress(order.address);
+      if (filters.addressType === 'klu' && !isKL) return false;
+      if (filters.addressType === 'other' && isKL) return false;
+    }
+    return true;
+  });
+  const isCod = (order) => String(order.payment_method || 'cod').toLowerCase() === 'cod';
+  // Collected = online payments + COD orders already delivered (cash taken).
+  const collectedRevenue = revenueOrders
+    .filter(order => !isCod(order) || order.status === 'delivered')
+    .reduce((sum, order) => sum + (Number(order.total) || 0), 0)
+    .toFixed(2);
+  // COD pending = cash still to collect on undelivered COD orders.
+  const codPendingRevenue = revenueOrders
+    .filter(order => isCod(order) && order.status !== 'delivered')
     .reduce((sum, order) => sum + (Number(order.total) || 0), 0)
     .toFixed(2);
 
@@ -367,8 +414,20 @@ const AdminDashboard = () => {
                   <IndianRupee size={20} />
                 </div>
                 <div>
-                  <div className={styles.statValue}>₹{totalRevenueSum}</div>
-                  <div className={styles.statLabel}>Total Revenue</div>
+                  <div className={styles.statValue}>₹{collectedRevenue}</div>
+                  <div className={styles.statLabel}>Collected Revenue</div>
+                  <div style={{ fontSize: '0.72rem', opacity: 0.8 }}>Online + COD delivered · cancelled excluded</div>
+                </div>
+              </div>
+
+              <div className={styles.statCard}>
+                <div className={`${styles.statIcon} ${styles.amber}`}>
+                  <IndianRupee size={20} />
+                </div>
+                <div>
+                  <div className={styles.statValue}>₹{codPendingRevenue}</div>
+                  <div className={styles.statLabel}>COD Pending</div>
+                  <div style={{ fontSize: '0.72rem', opacity: 0.8 }}>Cash to collect · not yet delivered</div>
                 </div>
               </div>
 

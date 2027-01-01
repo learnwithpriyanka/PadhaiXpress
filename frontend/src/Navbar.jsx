@@ -20,7 +20,10 @@ import {
   Printer, 
   Truck, 
   X, 
-  ChevronRight
+  ChevronRight,
+  BookOpen,
+  FileText,
+  NotebookText
 } from "lucide-react";
 
 function Navbar() {
@@ -178,6 +181,26 @@ function Navbar() {
             <li className="nav-item ">
               <Link className={`nav-link-item ${location.pathname === '/' ? 'active' : ''}`} aria-current={location.pathname === '/' ? 'page' : undefined} to="/">
                 Home
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link className={`nav-link-item ${location.pathname.startsWith('/workbook') ? 'active' : ''}`} aria-current={location.pathname.startsWith('/workbook') ? 'page' : undefined} to="/workbook">
+                Lab Workbooks
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link className={`nav-link-item ${location.pathname === '/project' ? 'active' : ''}`} aria-current={location.pathname === '/project' ? 'page' : undefined} to="/project">
+                Print PDFs
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link className={`nav-link-item ${location.pathname === '/capstone-diary' ? 'active' : ''}`} aria-current={location.pathname === '/capstone-diary' ? 'page' : undefined} to="/capstone-diary">
+                Capstone Diary
+              </Link>
+            </li>
+            <li className="nav-item">
+              <Link className={`nav-link-item ${location.pathname.includes('notes') ? 'active' : ''}`} aria-current={location.pathname.includes('notes') ? 'page' : undefined} to="/notes">
+                Study Notes
               </Link>
             </li>
             <li className="nav-item">
@@ -352,6 +375,50 @@ function Navbar() {
               <div className="card-text-stack">
                 <span className="card-title">Home</span>
                 <span className="card-desc">Go to homepage</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            <Link to="/workbook" aria-current={location.pathname.startsWith('/workbook') ? 'page' : undefined} className={`drawer-menu-card ${location.pathname.startsWith('/workbook') ? 'active' : ''}`} onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <BookOpen size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Lab Workbooks</span>
+                <span className="card-desc">Semester lab workbooks</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            <Link to="/project" aria-current={location.pathname === '/project' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/project' ? 'active' : ''}`} onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <Printer size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Print PDFs</span>
+                <span className="card-desc">Print your project or notes</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            <Link to="/capstone-diary" aria-current={location.pathname === '/capstone-diary' ? 'page' : undefined} className={`drawer-menu-card ${location.pathname === '/capstone-diary' ? 'active' : ''}`} onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <NotebookText size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Capstone Diary</span>
+                <span className="card-desc">Print and bind your diary</span>
+              </div>
+              <ChevronRight size={18} className="card-arrow" />
+            </Link>
+
+            <Link to="/notes" aria-current={location.pathname.includes('notes') ? 'page' : undefined} className={`drawer-menu-card ${location.pathname.includes('notes') ? 'active' : ''}`} onClick={closeMobileMenu}>
+              <div className="card-icon-circle">
+                <FileText size={20} />
+              </div>
+              <div className="card-text-stack">
+                <span className="card-title">Study Notes</span>
+                <span className="card-desc">Year-wise study notes</span>
               </div>
               <ChevronRight size={18} className="card-arrow" />
             </Link>

@@ -736,3 +736,4 @@
 .pm-clear-search{width:44px;height:44px;right:2px;display:flex;align-items:center;justify-content:center;border-radius:12px}
 .pm-search-input{padding-right:48px}
 [class*="pm-"]:focus-visible{outline:3px solid rgba(234,88,12,.45);outline-offset:2px}
+.pm-field-error{display:block;margin-top:6px;color:#dc2626;font-size:.82rem;font-weight:600}

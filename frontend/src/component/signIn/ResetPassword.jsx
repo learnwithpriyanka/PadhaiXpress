@@ -24,8 +24,16 @@ function ResetPassword() {
 
   useEffect(() => {
     let cancelled = false;
+    // Remove recovery tokens/errors from the address bar so they are not
+    // kept in browser history or shared by copying the URL.
+    const scrubUrl = () => {
+      if (window.location.hash || window.location.search) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+    };
     const markReady = () => {
       readyRef.current = true;
+      scrubUrl();
       if (!cancelled) setPhase((p) => (p === 'success' ? p : 'ready'));
     };
 
@@ -33,6 +41,7 @@ function ResetPassword() {
     const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
     const query = new URLSearchParams(window.location.search);
     if (hash.get('error') || query.get('error')) {
+      scrubUrl();
       setPhase('invalid');
       return undefined;
     }
@@ -58,8 +67,11 @@ function ResetPassword() {
     // Give the recovery event/hash parsing a moment; if no session
     // shows up, the link is expired, already used, or not a reset link.
     const timer = setTimeout(() => {
-      if (!cancelled && !readyRef.current) setPhase((p) => (p === 'checking' ? 'invalid' : p));
-    }, 2500);
+      if (!cancelled && !readyRef.current) {
+        scrubUrl();
+        setPhase((p) => (p === 'checking' ? 'invalid' : p));
+      }
+    }, 6000);
 
     return () => {
       cancelled = true;
@@ -119,9 +131,9 @@ function ResetPassword() {
               This reset link has expired or has already been used.
               Please request a new link and try again.
             </p>
-            <Link className="reset-primary-link" to="/forgot-password">Naya Reset Link Mangao</Link>
+            <Link className="reset-primary-link" to="/forgot-password">Request a New Reset Link</Link>
             <p className="forgot-back-link">
-              Password yaad aa gaya? <Link to="/signin">Sign In</Link>
+              Remembered your password? <Link to="/signin">Sign In</Link>
             </p>
           </>
         )}
@@ -129,7 +141,7 @@ function ResetPassword() {
         {phase === 'success' && (
           <p className="forgot-status forgot-status-success" role="status">
             Password changed! Now sign in with your new password —
-            tumhe Sign In page par le ja rahe hain…
+            taking you to the Sign In page…
           </p>
         )}
 
@@ -142,7 +154,7 @@ function ResetPassword() {
               id="reset-password"
               name="password"
               autoComplete="new-password"
-              placeholder="naya password"
+              placeholder="New password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={8}
@@ -166,7 +178,7 @@ function ResetPassword() {
               onClick={() => setShow((v) => !v)}
               aria-pressed={show}
             >
-              {show ? 'Password chhupao' : 'Password dikhao'}
+              {show ? 'Hide password' : 'Show password'}
             </button>
             <button type="submit" disabled={isSubmitting}>
               {isSubmitting ? 'Changing…' : 'Change Password'}

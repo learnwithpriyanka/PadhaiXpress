@@ -251,7 +251,7 @@ const PrintedOrders = () => {
       },
       { totalOrders: 0, totalBooks: 0, totalPages: 0, totalPayout: 0 }
     );
-  }, [filteredOrders]);
+  }, [filteredOrders, labSettings]);
 
   const styles = {
     container: {

@@ -218,7 +218,7 @@ const PrinterDashboard = () => {
       },
       { totalOrders: 0, totalBooks: 0, totalPayout: 0 }
     );
-  }, [filteredPrintedOrders]);
+  }, [filteredPrintedOrders, labSettings]);
 
   const consolidatedByDate = useMemo(() => {
     const byDate = {};

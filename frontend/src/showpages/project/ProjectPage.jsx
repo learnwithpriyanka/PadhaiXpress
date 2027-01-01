@@ -100,13 +100,13 @@ export default function ProjectPage({ variant = 'project' }) {
     setBusy(true); setMessage('');
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { navigate('/signin'); return; }
+      if (!user) { navigate('/signin', { state: { from: capstone ? '/capstone-diary' : '/project' } }); return; }
       const draftId = crypto.randomUUID();
       const items = [];
       for (const b of books) {
         const path = `${user.id}/${draftId}/${b.name.replace(/[^\w.\- ]/g, '_')}`;
         const { error } = await supabase.storage.from('custom-prints').upload(path, b.file, { contentType: 'application/pdf' });
-        if (error) throw new Error('PDF upload fail hua. Admin ko bolo Supabase me 003_print_your_project.sql run karein. (' + error.message + ')');
+        if (error) { console.error('PDF upload failed:', error); throw new Error('Your PDF could not be uploaded. Please check your connection and try again. If the problem continues, contact support on +91 88630 35205.'); }
         items.push({ fileName: b.name, storagePath: path, pages: b.pages, copies: b.copies,
           bindingType: b.bindingType, colourMode: b.colourMode, sideType: b.sideType });
       }
@@ -134,7 +134,7 @@ export default function ProjectPage({ variant = 'project' }) {
       <h1>Order placed!</h1>
       <p>Order ID: <b>{placed.order_code || placed.id}</b> · Total: <b>{inr(placed.total_amount)}</b>
         {placed.payment_method === 'cod' ? ' (pay on delivery)' : ' (paid)'}</p>
-      <p>Printing shuru hote hi status Orders page par update hota rahega.</p>
+      <p>Once printing starts, the status will keep updating on the Orders page.</p>
       <button className="pp-btn" onClick={() => navigate('/orders')}>View My Orders</button>
     </div></main>
   );
@@ -162,7 +162,7 @@ export default function ProjectPage({ variant = 'project' }) {
           <span className="pp-step-label">{s}</span>
         </li>))}</ol>
       {message && <div className="pp-error" role="alert" ref={messageRef}>{message}</div>}
-      {settingsLoading && <p className="pp-settings-loading" role="status">Rates load ho rahe hain…</p>}
+      {settingsLoading && <p className="pp-settings-loading" role="status">Loading print rates…</p>}
 
       {step === 1 && <>
         <div className="pp-card pp-drop" role="button" tabIndex={0}

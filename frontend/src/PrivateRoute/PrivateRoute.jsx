@@ -34,7 +34,7 @@ const PrivateRoute = ({ allowedRoles, children }) => {
     // If not logged in, redirect to signin. If logged in but not allowed, redirect to home.
     const token = localStorage.getItem('token');
     if (!token) {
-      return <Navigate to="/signin" state={{ from: location }} replace />;
+      return <Navigate to="/signin" state={{ from: location.pathname + location.search }} replace />;
     }
     return <Navigate to="/" replace />;
   }

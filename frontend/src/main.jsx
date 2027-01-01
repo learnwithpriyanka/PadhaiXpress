@@ -100,9 +100,9 @@ createRoot(document.getElementById('root')).render(
             <Route path="/year" element={<Navigate to="/workbook" replace />}></Route>
             <Route path="/years" element={<Navigate to="/workbook" replace />}></Route>
             <Route path="*" element={<NotFound />}></Route>
-            <Route path="/profile" element={<ProfilePage />}></Route>
-            <Route path='/orders' element={<Order />}></Route>
-            <Route path='/viewdetails/:orderid' element={<ViewOrderDetailsPage />} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>}></Route>
+            <Route path='/orders' element={<ProtectedRoute><Order /></ProtectedRoute>}></Route>
+            <Route path='/viewdetails/:orderid' element={<ProtectedRoute><ViewOrderDetailsPage /></ProtectedRoute>} />
             <Route path='/custom-workbook-details/:orderid' element={<ProtectedRoute><CustomWorkbookOrderDetails /></ProtectedRoute>} />
             <Route path="/order-success" element={<OrderSuccess />} />
             <Route path="/order-verify/:orderId" element={<OrderVerification />} />
@@ -162,7 +162,7 @@ createRoot(document.getElementById('root')).render(
             } />
 
             {/* navigation route */}
-            <Route path="/workbook" element={<ProtectedRoute><WorkbookPage /></ProtectedRoute>}>
+            <Route path="/workbook" element={<WorkbookPage />}>
               <Route index element={<Year1 />} />
               <Route path="all-workbooks" element={<Year year="All" sem="All" placeholder="Search all workbooks..." />} />
               <Route path="year1/firstyearoddsem" element={<FirstYearOddSem />} />
@@ -178,35 +178,15 @@ createRoot(document.getElementById('root')).render(
               <Route path="year1/fourthyearevensem" element={<FourthYearEvenSem />} />
               <Route path="year1/fourthyearallsem" element={<Year year="Fourth" sem="All" placeholder="Search Fourth Year workbooks..." />} />
             </Route>
-            <Route path="/notes" element={
-              <ProtectedRoute>
-                <NotesPage />
-              </ProtectedRoute>
-            }></Route>
+            <Route path="/notes" element={<NotesPage />}></Route>
 
-                <Route path="/firstyearnotes" element={
-                  <ProtectedRoute>
-                    <FirstYearNotes/>
-                  </ProtectedRoute>
-                }></Route> 
-                <Route path="/secondyearnotes" element={
-                  <ProtectedRoute>
-                    <SecondYearNotes/>
-                  </ProtectedRoute>
-                }></Route>
-                <Route path="/thirdyearnotes" element={
-                  <ProtectedRoute>
-                    <ThirdYearNotes/>
-                  </ProtectedRoute>
-                }></Route>
-                <Route path="/fourthyearnotes" element={
-                  <ProtectedRoute>
-                    <FourthYearNotes/>
-                  </ProtectedRoute>
-                }></Route> 
+                <Route path="/firstyearnotes" element={<FirstYearNotes/>}></Route>
+                <Route path="/secondyearnotes" element={<SecondYearNotes/>}></Route>
+                <Route path="/thirdyearnotes" element={<ThirdYearNotes/>}></Route>
+                <Route path="/fourthyearnotes" element={<FourthYearNotes/>}></Route>
             <Route path="/recycle" element={<RecycleaPage />}></Route>
-            <Route path="/project" element={<ProtectedRoute><ProjectPage /></ProtectedRoute>}></Route>
-            <Route path="/capstone-diary" element={<ProtectedRoute><ProjectPage variant="capstone" /></ProtectedRoute>}></Route>
+            <Route path="/project" element={<ProjectPage />}></Route>
+            <Route path="/capstone-diary" element={<ProjectPage variant="capstone" />}></Route>
 
 
             <Route path='/forgot-password' element={<ForgotPassword />} />
@@ -233,7 +213,11 @@ createRoot(document.getElementById('root')).render(
             />
             <Route
               path="/printed-orders/:semester"
-              element={<PrintedOrders />}
+              element={
+                <PrivateRoute allowedRoles={['admin', 'printer']}>
+                  <PrintedOrders />
+                </PrivateRoute>
+              }
             />
             <Route
               path="/delivery-dash"

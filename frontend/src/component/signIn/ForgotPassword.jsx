@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import './forgotpassword.css';
@@ -7,9 +7,17 @@ function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState(null); // { type: 'success' | 'error', text }
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [cooldown, setCooldown] = useState(0); // seconds until resend is allowed
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const id = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (cooldown > 0) return;
     setStatus(null);
     setIsSubmitting(true);
     try {
@@ -19,6 +27,7 @@ function ForgotPassword() {
       if (error) {
         setStatus({ type: 'error', text: error.message || 'There was a problem sending the reset link. Please try again.' });
       } else {
+        setCooldown(30);
         setStatus({
           type: 'success',
           text: 'If an account exists for this email, a password reset link has been sent. Please check your inbox (and spam folder).',
@@ -44,13 +53,13 @@ function ForgotPassword() {
           name="email"
           autoComplete="email"
           inputMode="email"
-          placeholder="enter your email"
+          placeholder="Enter your email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
         />
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Sending…' : 'Send Reset Link'}
+        <button type="submit" disabled={isSubmitting || cooldown > 0}>
+          {isSubmitting ? 'Sending…' : cooldown > 0 ? `Resend link in ${cooldown}s` : 'Send Reset Link'}
         </button>
         {status && (
           <p
@@ -61,7 +70,7 @@ function ForgotPassword() {
           </p>
         )}
         <p className="forgot-back-link">
-          Password yaad aa gaya? <Link to="/signin">Sign In</Link>
+          Remembered your password? <Link to="/signin">Sign In</Link>
         </p>
       </form>
     </div>

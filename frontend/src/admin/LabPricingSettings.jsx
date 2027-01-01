@@ -7,19 +7,22 @@ import './pricingSettings.css';
 // Lab Workbook Pricing — admin sets customer rates + printer payout rates.
 // Same settings drive book list, cart, checkout and backend payment, so
 // the price is identical everywhere. Defaults = old hardcoded values.
+// Hints explain what each field does only — the current value is shown
+// dynamically from the saved settings (see `field`), never hardcoded here,
+// so a hint can never go stale after admin changes a rate.
 const CUSTOMER_FIELDS = [
-  ['double_multiplier', 'Double-sided multiplier', 'Book price = per-page price × pages × ye number + binding. Abhi 0.75 hai.'],
-  ['single_multiplier', 'Single-sided multiplier', 'Single side ke liye. Abhi 1.30 hai.'],
-  ['binding_charge', 'Binding charge (₹ per book)', 'Har book par flat. Abhi ₹70 hai.'],
-  ['delivery_charge', 'Delivery charge (₹)', 'Abhi ₹40 hai.'],
-  ['free_delivery_threshold', 'Free delivery above (₹)', 'Isse upar ke order par delivery free. Abhi ₹700 hai.'],
-  ['processing_charge', 'Processing charge (₹)', 'Abhi ₹8 hai.'],
-  ['tax_rate_percent', 'Tax / GST (%)', 'Abhi 4% hai.'],
+  ['double_multiplier', 'Double-sided multiplier', 'Book price = per-page price × pages × ye number + binding.'],
+  ['single_multiplier', 'Single-sided multiplier', 'Single side ke liye multiplier.'],
+  ['binding_charge', 'Binding charge (₹ per book)', 'Har book par flat binding charge.'],
+  ['delivery_charge', 'Delivery charge (₹)', 'Order par lagne wala delivery charge.'],
+  ['free_delivery_threshold', 'Free delivery above (₹)', 'Isse upar ke order par delivery free.'],
+  ['processing_charge', 'Processing charge (₹)', 'Order par lagne wala processing charge.'],
+  ['tax_rate_percent', 'Tax / GST (%)', 'Order par lagne wala tax percent.'],
 ];
 const PRINTER_FIELDS = [
-  ['printer_double_rate', 'Printer double-sided rate (₹/page)', 'Printer ko per page. Abhi ₹0.43 hai.'],
-  ['printer_single_rate', 'Printer single-sided rate (₹/page)', 'Abhi ₹0.85 hai.'],
-  ['printer_book_charge', 'Printer per-book charge (₹)', 'Har book par flat. Abhi ₹53 hai.'],
+  ['printer_double_rate', 'Printer double-sided rate (₹/page)', 'Printer ko double-sided per page rate.'],
+  ['printer_single_rate', 'Printer single-sided rate (₹/page)', 'Printer ko single-sided per page rate.'],
+  ['printer_book_charge', 'Printer per-book charge (₹)', 'Har book par flat printer charge.'],
 ];
 
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:8080' : '');
@@ -29,6 +32,7 @@ export default function LabPricingSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [saved, setSaved] = useState(null); // last saved/loaded values, for hints
 
   const authHeaders = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -40,7 +44,8 @@ export default function LabPricingSettings() {
       try {
         const res = await fetch(`${API_URL}/api/lab-pricing/settings`, { headers: await authHeaders() });
         const data = await res.json().catch(() => ({}));
-        setForm({ ...DEFAULT_LAB_SETTINGS, ...(data.settings || {}) });
+        const loaded = { ...DEFAULT_LAB_SETTINGS, ...(data.settings || {}) };
+        setForm(loaded); setSaved(loaded);
         if (!data.configured)
           setMessage('Note: settings table abhi setup nahi hai — pehle SQL 006 run karo, tab tak purane default rates chal rahe hain.');
       } catch { setMessage('Settings load nahi hui, default rates dikh rahe hain.'); }
@@ -59,7 +64,8 @@ export default function LabPricingSettings() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Save failed');
       clearLabSettingsCache();
-      setForm({ ...DEFAULT_LAB_SETTINGS, ...data.settings });
+      const next = { ...DEFAULT_LAB_SETTINGS, ...data.settings };
+      setForm(next); setSaved(next);
       setMessage(`✅ Pricing save ho gayi. Book list, cart, checkout aur payment — har jagah naya rate lagega.${data.note ? ' ⚠️ ' + data.note : ''}`);
     } catch (e) { setMessage(`❌ ${e.message}`); }
     setSaving(false);
@@ -70,7 +76,7 @@ export default function LabPricingSettings() {
       {label}
       <input type="number" inputMode="decimal" step="any" min="0" value={form[key]}
         onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-      <span className="ps-hint">{hint}</span>
+      <span className="ps-hint">{hint}{saved && saved[key] !== undefined && saved[key] !== null ? ` Saved value: ${saved[key]}.` : ''}</span>
     </label>
   );
 

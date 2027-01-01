@@ -12,7 +12,7 @@ const SEOHead = ({
 }) => {
   const baseUrl = 'https://www.padhaixpress.in';
   const fullCanonicalUrl = canonicalUrl ? `${baseUrl}${canonicalUrl}` : baseUrl;
-  const fullOgImage = ogImage ? `${baseUrl}${ogImage}` : `${baseUrl}/logo.jpg`;
+  const fullOgImage = ogImage ? `${baseUrl}${ogImage}` : `${baseUrl}/hero_education_banner.jpg`;
 
   useEffect(() => {
     // Update document title
@@ -44,7 +44,14 @@ const SEOHead = ({
     updateMetaTag('description', description);
     updateMetaTag('keywords', keywords);
     updateMetaTag('author', 'PadhaiXpress');
-    updateMetaTag('robots', 'index, follow');
+    // Private/account pages must never be indexed.
+    const privatePrefixes = ['/admin-dashboard', '/printer-dashboard', '/delivery-dash',
+      '/profile', '/orders', '/cart', '/viewdetails', '/orderdetails', '/printed-orders',
+      '/custom-workbook-details', '/order-success', '/order-verify',
+      '/forgot-password', '/reset-password'];
+    const currentPath = canonicalUrl || window.location.pathname;
+    const isPrivate = privatePrefixes.some((prefix) => currentPath.startsWith(prefix));
+    updateMetaTag('robots', isPrivate ? 'noindex, nofollow' : 'index, follow');
     updateMetaTag('language', 'English');
 
     // Update Open Graph tags
@@ -56,12 +63,12 @@ const SEOHead = ({
     updatePropertyTag('og:site_name', 'PadhaiXpress');
     updatePropertyTag('og:locale', 'en_US');
 
-    // Update Twitter Card tags
-    updatePropertyTag('twitter:card', twitterCard);
-    updatePropertyTag('twitter:url', fullCanonicalUrl);
-    updatePropertyTag('twitter:title', title);
-    updatePropertyTag('twitter:description', description);
-    updatePropertyTag('twitter:image', fullOgImage);
+    // Update Twitter Card tags (Twitter uses name=, not property=)
+    updateMetaTag('twitter:card', twitterCard);
+    updateMetaTag('twitter:url', fullCanonicalUrl);
+    updateMetaTag('twitter:title', title);
+    updateMetaTag('twitter:description', description);
+    updateMetaTag('twitter:image', fullOgImage);
 
     // Update canonical URL
     let canonical = document.querySelector('link[rel="canonical"]');

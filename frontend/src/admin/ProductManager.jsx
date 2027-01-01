@@ -31,6 +31,21 @@ const DEFAULT_BOOK_IMAGE = Klimage;
 // Lab Pricing setup (default ₹1/page, same base the customer
 // calculation uses with the double/single multipliers + binding).
 const DEFAULT_PER_PAGE_PRICE = 1;
+// Exact values the year/semester sections filter on — form uses selects
+// with only these, so a typo can never hide a book from its section.
+const YEARS = ['First', 'Second', 'Third', 'Fourth'];
+const SEMESTERS = ['Odd', 'Even'];
+const MAX_PDF_BYTES = 50 * 1024 * 1024; // matches the dropzone text (50MB)
+
+function validatePdfFile(file) {
+  if (!file) return '';
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  if (!isPdf || (file.type && file.type !== 'application/pdf'))
+    return 'Sirf PDF file upload karo.';
+  if (!file.size) return 'PDF file khaali hai, sahi PDF chuno.';
+  if (file.size > MAX_PDF_BYTES) return 'PDF 50MB se badi hai, chhoti PDF upload karo.';
+  return '';
+}
 
 const initialForm = {
   id: '',
@@ -62,6 +77,8 @@ function ProductManager() {
   const [discountDrafts, setDiscountDrafts] = useState({});
   const [discountSavingId, setDiscountSavingId] = useState(null);
   const [discountSavedId, setDiscountSavedId] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [discountErrors, setDiscountErrors] = useState({});
 
   // Fetch products
   useEffect(() => {
@@ -79,8 +96,12 @@ function ProductManager() {
   // Handle form input
   function handleChange(e) {
     const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
+    setForm((f) => ({ ...f, [name]: name === 'code' ? value.toUpperCase() : value }));
+    setFieldErrors((errs) => ({ ...errs, [name]: '' }));
   }
+
+  const fieldError = (name) => fieldErrors[name]
+    ? <span className="pm-field-error" role="alert">{fieldErrors[name]}</span> : null;
 
   // Extract page count from PDF file
   async function extractPdfPageCount(file) {
@@ -90,7 +111,6 @@ function ProductManager() {
       return pdfDoc.getPageCount();
     } catch (error) {
       console.error('Error extracting page count:', error);
-      setError('Failed to extract page count from PDF');
       return null;
     }
   }
@@ -98,20 +118,26 @@ function ProductManager() {
   // Handle PDF file selection
   async function handlePdfChange(e) {
     const file = e.target.files[0];
-    setPdfFile(file);
-    
-    // Automatically extract page count when PDF is selected
-    if (file && file.type === 'application/pdf') {
-      setLoading(true);
-      const pageCount = await extractPdfPageCount(file);
-      if (pageCount !== null) {
-        setForm(prevForm => ({ 
-          ...prevForm, 
-          pages: pageCount.toString() 
-        }));
-      }
-      setLoading(false);
+    if (!file) return;
+    const pdfError = validatePdfFile(file);
+    if (pdfError) {
+      setPdfFile(null); e.target.value = '';
+      setFieldErrors((errs) => ({ ...errs, pdf: pdfError }));
+      return;
     }
+    setFieldErrors((errs) => ({ ...errs, pdf: '' }));
+    setLoading(true);
+    const pageCount = await extractPdfPageCount(file);
+    setLoading(false);
+    if (!pageCount || pageCount < 1) {
+      // Unreadable PDF: clear it so a broken file is never submitted.
+      setPdfFile(null); e.target.value = '';
+      setFieldErrors((errs) => ({ ...errs, pdf: 'PDF se pages nahi padhe gaye — file kharab ho sakti hai, dusri PDF chuno.' }));
+      return;
+    }
+    setPdfFile(file);
+    setForm(prevForm => ({ ...prevForm, pages: pageCount.toString() }));
+    setFieldErrors((errs) => ({ ...errs, pages: '' }));
   }
 
   // Upload image/pdf to Supabase Storage
@@ -129,34 +155,61 @@ function ProductManager() {
     return publicUrlData.publicUrl;
   }
 
+  // Validate everything before any upload/save; returns { errors, values }.
+  function validateForm() {
+    const errors = {};
+    const code = String(form.code || '').trim().toUpperCase();
+    const name = String(form.name || '').trim();
+    if (!code) errors.code = 'Product code zaroori hai.';
+    else if (products.some((prod) => prod.id !== editingId
+      && String(prod.code || '').trim().toUpperCase() === code))
+      errors.code = `Code ${code} pehle se kisi book ka hai — alag code likho.`;
+    if (!name) errors.name = 'Product name zaroori hai.';
+    const pagesRaw = String(form.pages ?? '').trim();
+    const pagesCount = /^\d+$/.test(pagesRaw) ? parseInt(pagesRaw, 10) : NaN;
+    if (!Number.isInteger(pagesCount) || pagesCount <= 0)
+      errors.pages = 'Pages zaroori hai — PDF upload karo ya sahi positive number likho.';
+    if (!YEARS.includes(form.year)) errors.year = 'Year chuno: First, Second, Third ya Fourth.';
+    if (!SEMESTERS.includes(form.sem)) errors.sem = 'Semester chuno: Odd ya Even.';
+    let discountValue = null;
+    if (form.discount_percent !== '' && form.discount_percent !== null && form.discount_percent !== undefined) {
+      discountValue = Number(form.discount_percent);
+      if (!Number.isFinite(discountValue) || discountValue < 0 || discountValue > 100)
+        errors.discount_percent = 'Discount 0 se 100 ke beech likho.';
+    }
+    const pdfError = validatePdfFile(pdfFile);
+    if (pdfError) errors.pdf = pdfError;
+    return { errors, code, name, pagesCount, discountValue };
+  }
+
   // Handle form submit (create or update)
   async function handleSubmit(e) {
     e.preventDefault();
+    const { errors, code, name, pagesCount, discountValue } = validateForm();
+    if (Object.keys(errors).length) { setFieldErrors(errors); return; }
+    setFieldErrors({});
     setLoading(true);
     setError('');
     let pdfUrl = form.image;
     if (pdfFile) {
       pdfUrl = await uploadPdf(pdfFile);
-      if (!pdfUrl) {
-        setLoading(false);
-        return;
-      }
+      if (!pdfUrl) { setLoading(false); return; } // form kept for retry
     }
-    const perPagePrice = DEFAULT_PER_PAGE_PRICE;
-    const pagesCount = form.pages ? parseInt(form.pages) : null;
+    // Editing keeps the book's existing per-page price; only a new book
+    // gets the default. (No price field in the form — upload stays minimal.)
+    const existing = editingId ? products.find((prod) => prod.id === editingId) : null;
+    const perPagePrice = existing?.per_page_price ?? form.per_page_price ?? DEFAULT_PER_PAGE_PRICE;
     const productData = {
-      code: form.code,
-      name: form.name,
+      code,
+      name,
       // One price system: customer price is calculated from
       // per_page_price x pages with the admin Lab Pricing rates.
       // products.price keeps the calculated double-side price so no
       // screen ever shows the old pages+50 figure.
       per_page_price: perPagePrice,
       // Per-book discount override; empty = global Lab Pricing discount.
-      discount_percent: form.discount_percent === '' || form.discount_percent === null || form.discount_percent === undefined
-        ? null
-        : Math.min(100, Math.max(0, Number(form.discount_percent) || 0)),
-      price: labBookPrice({ per_page_price: perPagePrice, pages: pagesCount, discount_percent: form.discount_percent === '' ? null : form.discount_percent }, 'double', labSettings),
+      discount_percent: discountValue,
+      price: labBookPrice({ per_page_price: perPagePrice, pages: pagesCount, discount_percent: discountValue }, 'double', labSettings),
       pages: pagesCount,
       image: pdfUrl,
       pagetype: 'single',
@@ -167,12 +220,20 @@ function ProductManager() {
       ? supabase.from('products').update(data).eq('id', editingId)
       : supabase.from('products').insert([{ ...data, id: crypto.randomUUID() }]);
     let { error } = await save(productData);
+    let saved = !error;
     if (error && /discount_percent/.test(error.message || '')) {
       // Migration 010 not run yet: save without the column.
       const { discount_percent, ...rest } = productData;
       ({ error } = await save(rest));
-      if (!error) setError('Book save ho gayi, lekin per-book discount ke liye pehle SQL 010 run karo.');
-    } else if (error) setError(error.message);
+      saved = !error;
+      if (saved) setError('Book save ho gayi, lekin per-book discount ke liye pehle SQL 010 run karo.');
+    }
+    if (!saved) {
+      // Keep the filled form + PDF so admin can fix and retry.
+      setError(error?.message || 'Save failed');
+      setLoading(false);
+      return;
+    }
     setForm(initialForm);
     setPdfFile(null);
     setEditingId(null);
@@ -182,7 +243,9 @@ function ProductManager() {
 
   // Edit product
   function handleEdit(product) {
-    setForm({ ...initialForm, ...product, pagetype: 'single', pages: product.pages ?? '', discount_percent: product.discount_percent ?? '' });
+    setForm({ ...initialForm, ...product, pagetype: 'single', pages: product.pages ?? '', discount_percent: product.discount_percent ?? '', per_page_price: product.per_page_price ?? DEFAULT_PER_PAGE_PRICE });
+    setPdfFile(null);
+    setFieldErrors({});
     setEditingId(product.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -201,6 +264,7 @@ function ProductManager() {
   function handleCancel() {
     setForm(initialForm);
     setPdfFile(null);
+    setFieldErrors({});
     setEditingId(null);
   }
 
@@ -208,10 +272,13 @@ function ProductManager() {
   // edit form uses (products.discount_percent), so both stay in sync.
   async function handleSaveDiscount(product) {
     const raw = discountDrafts[product.id] ?? (product.discount_percent ?? '');
-    const value = raw === '' || raw === null || raw === undefined
-      ? null
-      : Math.min(100, Math.max(0, Number(raw)));
-    if (value !== null && !Number.isFinite(value)) { setError('Discount % sahi number me likho (0-100).'); return; }
+    const value = raw === '' || raw === null || raw === undefined ? null : Number(raw);
+    if (value !== null && (!Number.isFinite(value) || value < 0 || value > 100)) {
+      // Reject, never silently clamp to 0/100.
+      setDiscountErrors((errs) => ({ ...errs, [product.id]: 'Discount 0-100 ke beech likho.' }));
+      return;
+    }
+    setDiscountErrors((errs) => ({ ...errs, [product.id]: '' }));
     setDiscountSavingId(product.id);
     setDiscountSavedId(null);
     setError('');
@@ -243,7 +310,7 @@ function ProductManager() {
           aria-label={`Discount percent for ${product.name || 'book'}`}
           placeholder={`${labSettings.discount_percent || 0}`}
           value={draft}
-          onChange={(e) => setDiscountDrafts((d) => ({ ...d, [product.id]: e.target.value }))}
+          onChange={(e) => { setDiscountDrafts((d) => ({ ...d, [product.id]: e.target.value })); setDiscountErrors((errs) => ({ ...errs, [product.id]: '' })); }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleSaveDiscount(product); } }}
           className="pm-input"
           style={{ width: '76px', minHeight: '40px', padding: '6px 8px' }}
@@ -258,6 +325,7 @@ function ProductManager() {
         >
           {discountSavingId === product.id ? 'Saving...' : discountSavedId === product.id ? 'Saved ✓' : 'Save'}
         </button>
+        {discountErrors[product.id] && <span className="pm-field-error" role="alert">{discountErrors[product.id]}</span>}
       </div>
     );
   }
@@ -351,17 +419,20 @@ function ProductManager() {
             {editingId && <span className="editing-badge">Editing Mode</span>}
           </div>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <div className="pm-form-grid">
               <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-code">Product Code</label>
+                <label className="pm-label" htmlFor="pm-code">Product Code <span className="required-star">*</span></label>
                 <input
                   id="pm-code" name="code"
                   placeholder="e.g. 25CS2101"
                   value={form.code}
                   onChange={handleChange}
+                  required
+                  aria-invalid={!!fieldErrors.code}
                   className="pm-input"
                 />
+                {fieldError('code')}
               </div>
 
               <div className="pm-form-field">
@@ -374,20 +445,24 @@ function ProductManager() {
                   value={form.name}
                   onChange={handleChange}
                   required
+                  aria-invalid={!!fieldErrors.name}
                   className="pm-input"
                 />
+                {fieldError('name')}
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-pages">Pages (auto from PDF)</label>
+                <label className="pm-label" htmlFor="pm-pages">Pages (auto from PDF) <span className="required-star">*</span></label>
                 <input
                   id="pm-pages" name="pages"
                   placeholder="PDF upload karte hi auto aa jayega"
-                  type="number"
+                  type="number" min="1" step="1" inputMode="numeric" required
                   value={form.pages}
                   onChange={handleChange}
+                  aria-invalid={!!fieldErrors.pages}
                   className="pm-input"
                 />
+                {fieldError('pages')}
               </div>
 
               <div className="pm-form-field">
@@ -402,25 +477,35 @@ function ProductManager() {
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-year">Year</label>
-                <input
+                <label className="pm-label" htmlFor="pm-year">Year <span className="required-star">*</span></label>
+                <select
                   id="pm-year" name="year"
-                  placeholder="First, Second, Third, Fourth"
                   value={form.year}
                   onChange={handleChange}
+                  required
+                  aria-invalid={!!fieldErrors.year}
                   className="pm-input"
-                />
+                >
+                  <option value="">Year chuno…</option>
+                  {YEARS.map((y) => <option key={y} value={y}>{y} Year</option>)}
+                </select>
+                {fieldError('year')}
               </div>
 
               <div className="pm-form-field">
-                <label className="pm-label" htmlFor="pm-sem">Semester</label>
-                <input
+                <label className="pm-label" htmlFor="pm-sem">Semester <span className="required-star">*</span></label>
+                <select
                   id="pm-sem" name="sem"
-                  placeholder="Odd or Even"
                   value={form.sem}
                   onChange={handleChange}
+                  required
+                  aria-invalid={!!fieldErrors.sem}
                   className="pm-input"
-                />
+                >
+                  <option value="">Semester chuno…</option>
+                  {SEMESTERS.map((sem) => <option key={sem} value={sem}>{sem} Sem</option>)}
+                </select>
+                {fieldError('sem')}
               </div>
 
               {editingId && (
@@ -431,8 +516,10 @@ function ProductManager() {
                     placeholder={`Khaali chhodo = sab books wala ${labSettings.discount_percent || 0}% lagega`}
                     value={form.discount_percent}
                     onChange={handleChange}
+                    aria-invalid={!!fieldErrors.discount_percent}
                     className="pm-input"
                   />
+                  {fieldError('discount_percent')}
                 </div>
               )}
 
@@ -456,7 +543,7 @@ function ProductManager() {
                       </div>
                       <button 
                         type="button" 
-                        onClick={() => setPdfFile(null)}
+                        onClick={() => { setPdfFile(null); setFieldErrors((errs) => ({ ...errs, pdf: '' })); }}
                         style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer' }}
                       >
                         <X size={16} />
@@ -471,6 +558,7 @@ function ProductManager() {
                   )}
                 </div>
 
+                {fieldError('pdf')}
                 {form.image && !pdfFile && (
                   <div style={{ marginTop: '8px' }}>
                     <a href={form.image} target="_blank" rel="noopener noreferrer" style={{ color: '#ea580c', fontSize: '0.85rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}>

@@ -712,3 +712,17 @@
 .nav-cart-pill.active{ background:#ea580c; color:#ffffff; }
 .drawer-menu-card.active{ border-color:rgba(234,88,12,0.55); background:#fff7ed; }
 .profile-trigger-btn{ min-width:44px; min-height:44px; }
+
+/* Extra service links (Lab Workbooks / Print PDFs / Capstone Diary /
+   Study Notes): compact the desktop bar, and switch to the drawer
+   earlier so links never overflow or wrap. */
+@media (max-width: 1280px) {
+  .navbar-list-modern { gap: 0.15rem; }
+  .navbar-list-modern .nav-link-item { padding: 0.5rem 0.55rem; font-size: 0.86rem; white-space: nowrap; }
+  .navbar-container { padding: 0.85rem 1rem; }
+}
+@media (max-width: 1100px) {
+  .navbar-toggle-modern { display: block; }
+  .navbar-links-modern.desktop-only { display: none; }
+  .mobile-drawer-panel { max-width: 360px; }
+}

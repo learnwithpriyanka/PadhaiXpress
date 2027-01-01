@@ -108,6 +108,27 @@ export const sitemapData = [
     changefreq: 'monthly'
   },
   {
+    url: '/capstone-diary',
+    title: 'Capstone Diary Printing - PadhaiXpress',
+    description: 'Upload your capstone diary PDF and get it printed, bound and delivered near KL University, Vijayawada.',
+    priority: 0.7,
+    changefreq: 'monthly'
+  },
+  {
+    url: '/shipping',
+    title: 'Shipping Policy - PadhaiXpress',
+    description: 'Read the PadhaiXpress shipping and delivery policy for workbooks, notes and print orders.',
+    priority: 0.4,
+    changefreq: 'yearly'
+  },
+  {
+    url: '/cancellation',
+    title: 'Cancellation Policy - PadhaiXpress',
+    description: 'Read the PadhaiXpress cancellation and refund policy for workbook and print orders.',
+    priority: 0.4,
+    changefreq: 'yearly'
+  },
+  {
     url: '/signin',
     title: 'Sign In - PadhaiXpress Account',
     description: 'Sign in to your PadhaiXpress account to access personalized study materials and track your learning progress.',
@@ -185,7 +206,10 @@ const generateKeywordsForPage = (pathname) => {
     '/workbook': 'workbooks, academic workbooks, study materials, semester workbooks, college workbooks, student workbooks',
     '/notes': 'study notes, academic notes, educational resources, student notes, learning materials',
     '/recycle': 'recycle education, donate books, sustainable education, educational donation, student support',
-    '/project': 'academic projects, student projects, educational projects, learning projects',
+    '/project': 'print PDF, project printing, custom printing, PadhaiXpress print',
+    '/capstone-diary': 'capstone diary printing, capstone diary binding, KL University capstone',
+    '/shipping': 'PadhaiXpress shipping policy, delivery policy',
+    '/cancellation': 'PadhaiXpress cancellation policy, refund policy',
     '/signin': 'PadhaiXpress login, sign in, account access, student portal',
     '/signup': 'PadhaiXpress registration, create account, student signup, educational platform account'
   };

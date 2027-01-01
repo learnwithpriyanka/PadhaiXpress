@@ -29,6 +29,11 @@ function SignIn() {
   const { login } = useContext(AuthContext);
   const location = useLocation();
 
+  // Only ever redirect inside this site: the target must be a local
+  // path starting with a single '/'.
+  const safeRedirect = (value, fallback = '/') =>
+    (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : fallback);
+
   const getDashboardPath = (role) => {
     if (role === 'admin') {
       return '/admin-dashboard';
@@ -42,7 +47,7 @@ function SignIn() {
       return '/delivery-dash';
     }
 
-    return location.state?.from || '/';
+    return safeRedirect(location.state?.from);
   };
 
   const syncGoogleProfile = async () => {
@@ -112,7 +117,7 @@ function SignIn() {
       }
 
       const savedRedirect = localStorage.getItem('google_oauth_redirect');
-      const destination = savedRedirect || getDashboardPath(role);
+      const destination = savedRedirect ? safeRedirect(savedRedirect, getDashboardPath(role)) : getDashboardPath(role);
       if (savedRedirect) {
         localStorage.removeItem('google_oauth_redirect');
       }
@@ -124,7 +129,7 @@ function SignIn() {
 
   const handleGoogleSignIn = async () => {
     try {
-      const redirectTarget = location.state?.from || '/';
+      const redirectTarget = safeRedirect(location.state?.from);
       localStorage.setItem('google_oauth_redirect', redirectTarget);
 
       const { error } = await supabase.auth.signInWithOAuth({

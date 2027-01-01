@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 const ToastContext = createContext();
 
@@ -6,17 +6,25 @@ export const useToast = () => useContext(ToastContext);
 
 export const ToastProvider = ({ children }) => {
   const [toast, setToast] = useState(null);
+  const timerRef = useRef(null);
 
   const showToast = (message, duration = 2000) => {
+    // Clear any pending hide so a new toast is never cut short by the
+    // previous toast's timer.
+    if (timerRef.current) clearTimeout(timerRef.current);
     setToast(message);
-    setTimeout(() => setToast(null), duration);
+    timerRef.current = setTimeout(() => setToast(null), duration);
   };
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
       {toast && (
-        <div style={{
+        <div role="status" aria-live="polite" style={{
           position: 'fixed',
           bottom: 30,
           left: '50%',

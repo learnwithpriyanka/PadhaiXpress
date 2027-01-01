@@ -37,8 +37,6 @@ function Year1() {
                 navigate('/workbook/year1/thirdyearallsem');
             } else if (year === '4') {
                 navigate('/workbook/year1/fourthyearallsem');
-            } else {
-                alert('Please select a Year or choose All Workbooks.');
             }
             return;
         }
@@ -66,13 +64,15 @@ function Year1() {
             else if(year === '4' && semester === '2') {
                 navigate("/workbook/year1/fourthyearevensem");
             }
-            else{
-            alert(`Selected Year: ${year}, Semester: ${semester}`);
-            }
-        } else {
-            alert('Please select both Year and Semester.');
         }
     };
+
+    const canProceed = year === 'all' || Boolean(year && semester);
+    const hint = !year
+        ? 'Select your year to continue — or choose All Workbooks.'
+        : year !== 'all' && !semester
+            ? 'Now select a semester to continue.'
+            : '';
 
     const years = [
         { value: '1', label: '1st Year' },
@@ -146,12 +146,13 @@ function Year1() {
                         )}
                     </div>
 
+                    {hint && <p className="portal-note portal-hint" role="status">{hint}</p>}
                     <div className="portal-button-group">
                         <button type="button" className="portal-btn-reset" onClick={handleReset}>
                             <RotateCcw size={16} />
                             <span>Reset</span>
                         </button>
-                        <button type="button" className="portal-btn-next" onClick={handleNext}>
+                        <button type="button" className="portal-btn-next" onClick={handleNext} disabled={!canProceed} aria-disabled={!canProceed}>
                             <span>Next</span>
                             <ArrowRight size={16} />
                         </button>

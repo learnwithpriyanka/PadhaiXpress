@@ -11,7 +11,7 @@ export function renderYearNotes({ heading, subheading, sections, loading = false
         </div>
       )}
       {loading ? (
-        <p className="notes-state" role="status">Notes load ho rahe hain…</p>
+        <p className="notes-state" role="status">Loading notes…</p>
       ) : error ? (
         <p className="notes-state notes-state-error" role="alert">{error}</p>
       ) : !sections || sections.length === 0 ? (
