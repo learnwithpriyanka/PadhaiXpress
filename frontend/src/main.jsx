@@ -66,6 +66,7 @@ const ShippingPolicy = lazy(() => import('./component/TermsOfService/ShippingPol
 import { ToastProvider } from './components/ToastContext';
 import ScrollToTop from './components/ScrollToTop';
 import InstallPrompt from './components/InstallPrompt.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 const TermsandConditions = lazy(() => import('./component/TermsOfService/TermsAndConditions.jsx'));
 const CancellationPolicy = lazy(() => import('./component/TermsOfService/CancellationPolicy.jsx'));
 const DeliveryDashboard = lazy(() => import('./delivery/DeliveryDashBoard.jsx'));
@@ -77,7 +78,13 @@ const NotesManager = lazy(() => import('./admin/NotesManager.jsx'));
 const IssueManager = lazy(() => import('./admin/IssueManager.jsx'));
 
 
+window.addEventListener('vite:preloadError', (e) => {
+  const key = 'px-chunk-reload';
+  if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); e.preventDefault(); window.location.reload(); }
+});
+
 createRoot(document.getElementById('root')).render(
+  <ErrorBoundary>
   <AuthProvider>
     <ToastProvider>
       <CartProvider>
@@ -241,6 +248,7 @@ createRoot(document.getElementById('root')).render(
       </CartProvider>
     </ToastProvider>
   </AuthProvider>
+  </ErrorBoundary>
 );
 
 // Register service worker (enables Install App on mobile).

@@ -243,8 +243,15 @@ app.use("/api/contact", require("./routes/contactRoutes"));
 // routing works on refresh/deep links. API misses stay JSON 404s.
 if (hasFrontend) {
   app.get(/^(?!\/api\/).*/, (req, res) => {
+    // Missing asset files (e.g. a stale tab requesting a hashed JS chunk
+    // removed by a newer deploy) must 404 — returning index.html for a
+    // .js request crashes the module loader and shows a blank page.
+    if (req.path.startsWith("/assets/") || /\.[a-z0-9]+$/i.test(req.path)) {
+      return res.status(404).send("Not found");
+    }
     // req.path is only compared against the fixed whitelist above; it is
     // never reflected into the HTML (no XSS/header injection surface).
+    res.set("Cache-Control", "no-cache");
     res.type("html").send(renderIndexHtml(req.path));
   });
 }

@@ -1,7 +1,7 @@
 // PadhaiXpress service worker — enables "Install app" on mobile.
 // Network-first for pages so students always see fresh prices/stock;
 // cache is only an offline fallback for the app shell.
-const CACHE = 'padhaixpress-v1';
+const CACHE = 'padhaixpress-v2';
 const SHELL = ['/', '/favicon.svg', '/site.webmanifest'];
 
 self.addEventListener('install', (event) => {
